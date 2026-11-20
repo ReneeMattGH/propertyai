@@ -69,6 +69,10 @@ MAX_FLOORS = 5
 # Storey pitch used to stack per-floor scenes in the walkthrough. Each floor is
 # built independently at the origin, so the frontend offsets it vertically.
 FLOOR_HEIGHT_M = 3.0
+# Upper storey floor build-up (geometry_builder.FLOOR_THICKNESS) and the head
+# height a walker needs under the upper slab at any point of a staircase.
+SLAB_THICKNESS_M = 0.06
+STAIR_HEADROOM_M = 2.0
 FLOOR_LABELS = (
     "Ground floor",
     "First floor",
@@ -523,6 +527,8 @@ def _floor_summaries(per_floor: List[Dict]) -> List[Dict]:
                 "scale_pixels_per_meter": plan.get("scale_pixels_per_meter"),
                 "scale_source": plan.get("scale_source"),
                 "scale_verified": bool(plan.get("scale_verified")),
+                "registration": plan.get("registration"),
+                "confidence": plan.get("confidence"),
                 "footprint_m": plan.get("footprint_m"),
                 "warnings": list(plan.get("warnings") or []),
             }
@@ -544,6 +550,8 @@ def _floor_plan_diagnostics(per_floor: List[Dict]) -> Dict:
                 "scale_pixels_per_meter": plan.get("scale_pixels_per_meter"),
                 "scale_source": plan.get("scale_source"),
                 "scale_verified": bool(plan.get("scale_verified")),
+                "registration": plan.get("registration"),
+                "confidence": plan.get("confidence"),
                 "footprint_m": plan.get("footprint_m"),
                 "warnings": list(plan.get("warnings") or []),
             }
@@ -560,6 +568,237 @@ def _rect_iou(first: Sequence[float], second: Sequence[float]) -> float:
     intersection = overlap_w * overlap_d
     union = aw * ad + bw * bd - intersection
     return intersection / union if union > 0 else 0.0
+
+
+def _shift_point(point: Sequence[float], dx: float, dz: float) -> List[float]:
+    return [round(float(point[0]) + dx, 3), round(float(point[1]) + dz, 3)]
+
+
+def _shift_rect(rect: Sequence[float], dx: float, dz: float) -> List[float]:
+    return [
+        round(float(rect[0]) + dx, 3),
+        round(float(rect[1]) + dz, 3),
+        round(float(rect[2]), 3),
+        round(float(rect[3]), 3),
+    ]
+
+
+def _apply_storey_offset(plan: Dict, dx: float, dz: float) -> None:
+    """Translate every metric coordinate in a parsed storey by (dx, dz)."""
+    if abs(dx) < 1e-4 and abs(dz) < 1e-4:
+        return
+    for room in plan.get("rooms") or []:
+        if room.get("bounds_m"):
+            room["bounds_m"] = _shift_rect(room["bounds_m"], dx, dz)
+        for key in ("center_m", "spawn_m"):
+            if room.get(key):
+                room[key] = _shift_point(room[key], dx, dz)
+        if room.get("polygon_m"):
+            room["polygon_m"] = [_shift_point(point, dx, dz) for point in room["polygon_m"]]
+    for wall in plan.get("wall_segments") or []:
+        for key in ("start_m", "end_m"):
+            if wall.get(key):
+                wall[key] = _shift_point(wall[key], dx, dz)
+    for key in ("doorways", "windows", "openings"):
+        for opening in plan.get(key) or []:
+            if opening.get("center_m"):
+                opening["center_m"] = _shift_point(opening["center_m"], dx, dz)
+    for stair in plan.get("stairs") or []:
+        if stair.get("bbox_m"):
+            stair["bbox_m"] = _shift_rect(stair["bbox_m"], dx, dz)
+        for key in ("bottom_m", "top_m"):
+            if stair.get(key):
+                stair[key] = _shift_point(stair[key], dx, dz)
+        if stair.get("path_m"):
+            stair["path_m"] = [_shift_point(point, dx, dz) for point in stair["path_m"]]
+        if stair.get("opening_m"):
+            stair["opening_m"] = _shift_rect(stair["opening_m"], dx, dz)
+        for flight in stair.get("flights") or []:
+            if flight.get("rect_m"):
+                flight["rect_m"] = _shift_rect(flight["rect_m"], dx, dz)
+
+
+def _register_storey(reference: Dict, plan: Dict) -> List[str]:
+    """Translate a storey onto the reference storey's metric grid.
+
+    Storeys are parsed from separate sheets, so each one has its own pixel
+    origin. Without registration, a stair opening cut in the upper slab would
+    be placed using the lower sheet's coordinates and miss the stair. An
+    offset is only applied when there is real evidence for it: a staircase
+    that exists on both sheets, or an exterior footprint that matches closely
+    enough to trust a centroid alignment. Anything else stays unregistered
+    and is reported.
+    """
+    warnings: List[str] = []
+    label = plan.get("floor_label") or _floor_label(int(plan.get("floor_index") or 0))
+    reference_label = reference.get("floor_label") or _floor_label(0)
+    candidates: Dict[tuple, Dict[str, Any]] = {}
+    for ref_stair in reference.get("stairs") or []:
+        ref_box = ref_stair.get("bbox_m")
+        if not ref_box:
+            continue
+        rx, rz, rw, rd = [float(value) for value in ref_box[:4]]
+        if rw <= 0 or rd <= 0:
+            continue
+        for stair in plan.get("stairs") or []:
+            box = stair.get("bbox_m")
+            if not box:
+                continue
+            sx, sz, sw, sd = [float(value) for value in box[:4]]
+            if sw <= 0 or sd <= 0:
+                continue
+            similarity = (min(rw, sw) / max(rw, sw)) * (min(rd, sd) / max(rd, sd))
+            if similarity < 0.6:
+                continue
+            dx = (rx + rw / 2) - (sx + sw / 2)
+            dz = (rz + rd / 2) - (sz + sd / 2)
+            key = (round(dx, 1), round(dz, 1))
+            entry = candidates.get(key)
+            if entry is None or similarity > entry["similarity"]:
+                candidates[key] = {"similarity": similarity, "dx": dx, "dz": dz}
+
+    method = ""
+    ambiguity = len(candidates) > 1
+    if candidates:
+        best = max(candidates.values(), key=lambda entry: entry["similarity"])
+        if not ambiguity:
+            method = "stair_anchor"
+            offset = (best["dx"], best["dz"])
+            confidence = best["similarity"]
+        else:
+            method = "stair_anchor_ambiguous"
+            offset = (best["dx"], best["dz"])
+            confidence = best["similarity"] * 0.5
+    if not candidates or ambiguity:
+        ref_footprint = reference.get("footprint_m") or {}
+        footprint = plan.get("footprint_m") or {}
+        rw = float(ref_footprint.get("width") or 0.0)
+        rd = float(ref_footprint.get("height") or 0.0)
+        sw = float(footprint.get("width") or 0.0)
+        sd = float(footprint.get("height") or 0.0)
+        if rw > 0 and rd > 0 and sw > 0 and sd > 0:
+            width_ratio = min(rw, sw) / max(rw, sw)
+            depth_ratio = min(rd, sd) / max(rd, sd)
+            if min(width_ratio, depth_ratio) >= 0.9:
+                method = "footprint_centroid"
+                offset = ((rw - sw) / 2, (rd - sd) / 2)
+                confidence = round(width_ratio * depth_ratio, 3)
+    if not method:
+        ref_footprint = reference.get("footprint_m") or {}
+        footprint = plan.get("footprint_m") or {}
+        measured = (
+            f"{reference_label} measures {float(ref_footprint.get('width') or 0.0):.2f} × "
+            f"{float(ref_footprint.get('height') or 0.0):.2f} m and {label} measures "
+            f"{float(footprint.get('width') or 0.0):.2f} × "
+            f"{float(footprint.get('height') or 0.0):.2f} m"
+            if ref_footprint and footprint
+            else "no usable footprint was measured on both sheets"
+        )
+        warnings.append(
+            f"{label}: could not be registered against {reference_label}; no "
+            "matching staircase or exterior footprint was found "
+            f"({measured}). The storey keeps its own sheet origin, so no "
+            "cross-floor slab openings are cut."
+        )
+        plan["registration"] = {
+            "method": "none",
+            "offset_m": [0.0, 0.0],
+            "confidence": 0.0,
+        }
+        return warnings
+
+    dx, dz = offset
+    _apply_storey_offset(plan, dx, dz)
+    if ambiguity:
+        warnings.append(
+            f"{label}: several staircases could align this storey with "
+            f"{reference_label}; it was registered by exterior footprint instead "
+            f"(offset {round(dx, 2)} m, {round(dz, 2)} m)."
+        )
+    else:
+        warnings.append(
+            f"{label}: registered against {reference_label} by "
+            f"{method.replace('_', ' ')} (offset {round(dx, 2)} m, {round(dz, 2)} m)."
+        )
+    plan["registration"] = {
+        "method": method,
+        "offset_m": [round(dx, 3), round(dz, 3)],
+        "confidence": round(float(confidence), 3),
+        "reference_floor": int(reference.get("floor_index") or 0),
+    }
+    return warnings
+
+
+def _point_in_room(x: float, z: float, room: Dict, tolerance: float = 0.0) -> bool:
+    polygon = room.get("polygon_m") or []
+    if len(polygon) >= 3:
+        inside = False
+        points = [(float(px), float(pz)) for px, pz in polygon]
+        j = len(points) - 1
+        for i, (xi, zi) in enumerate(points):
+            xj, zj = points[j]
+            if (zi > z) != (zj > z):
+                cross = (xj - xi) * (z - zi) / (zj - zi) + xi
+                if x < cross:
+                    inside = not inside
+            j = i
+        if inside:
+            return True
+    bounds = room.get("bounds_m")
+    if bounds:
+        bx, bz, bw, bd = [float(value) for value in bounds[:4]]
+        if (
+            bx - tolerance <= x <= bx + bw + tolerance
+            and bz - tolerance <= z <= bz + bd + tolerance
+        ):
+            return True
+    return False
+
+
+def _rect_contains(rect: Sequence[float], x: float, z: float) -> bool:
+    rx, rz, rw, rd = [float(value) for value in rect[:4]]
+    return rx <= x <= rx + rw and rz <= z <= rz + rd
+
+
+def _stair_headroom(lower_stair: Dict, opening_rects: List[Sequence[float]]) -> Dict:
+    """Check which part of a stair needs an opening in the upper floor slab.
+
+    A person standing on the stair occupies STAIR_HEADROOM_M above its
+    surface; every path point whose surface is close enough to the upper slab
+    that the head would pass through it must sit inside a slab opening.
+    """
+    path = lower_stair.get("path_m") or []
+    rises = lower_stair.get("path_rise") or []
+    rise_m = float(lower_stair.get("rise_m") or FLOOR_HEIGHT_M)
+    if len(path) < 2 or len(rises) != len(path):
+        return {"required": None, "clear": True, "clearance_m": None}
+    slab_underside = FLOOR_HEIGHT_M - SLAB_THICKNESS_M
+    width = float(lower_stair.get("width_m") or 1.0)
+    required_points = []
+    min_clearance = None
+    for point, fraction in zip(path, rises):
+        surface = float(fraction) * rise_m
+        clearance = slab_underside - surface
+        if min_clearance is None or clearance < min_clearance:
+            min_clearance = clearance
+        if clearance < STAIR_HEADROOM_M:
+            required_points.append((float(point[0]), float(point[1])))
+    if not required_points:
+        return {"required": None, "clear": True, "clearance_m": min_clearance}
+    pad = width / 2 + 0.15
+    xs = [point[0] for point in required_points]
+    zs = [point[1] for point in required_points]
+    required = [
+        round(min(xs) - pad, 3),
+        round(min(zs) - pad, 3),
+        round(max(xs) - min(xs) + pad * 2, 3),
+        round(max(zs) - min(zs) + pad * 2, 3),
+    ]
+    clear = all(
+        any(_rect_contains(rect, x, z) for rect in opening_rects)
+        for x, z in required_points
+    )
+    return {"required": required, "clear": clear, "clearance_m": min_clearance}
 
 
 def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
@@ -581,13 +820,29 @@ def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
             stair.setdefault("render", False)
         for stair in upper_stairs:
             stair.setdefault("render", False)
-        candidates = [
-            (stair, other, _rect_iou(stair.get("bbox_m") or [], other.get("bbox_m") or []))
-            for stair in lower_stairs
-            if not stair.get("ambiguous_width")
-            for other in upper_stairs
-            if not other.get("ambiguous_width")
-        ]
+        registration = upper.get("registration") or {}
+        registered = registration.get("method") not in (None, "none")
+        if not registered and (lower_stairs or upper_stairs):
+            warnings.append(
+                f"{upper.get('floor_label') or _floor_label(upper_index)}: staircases "
+                "are not linked because this storey could not be registered against "
+                "the storey below; walking them would leave the building footprint."
+            )
+        candidates = (
+            [
+                (
+                    stair,
+                    other,
+                    _rect_iou(stair.get("bbox_m") or [], other.get("bbox_m") or []),
+                )
+                for stair in lower_stairs
+                if not stair.get("ambiguous_width")
+                for other in upper_stairs
+                if not other.get("ambiguous_width")
+            ]
+            if registered
+            else []
+        )
         candidates.sort(key=lambda entry: entry[2], reverse=True)
         for lower_stair, upper_stair, score in candidates:
             if score < 0.45 or lower_stair.get("link_floor") is not None:
@@ -596,20 +851,49 @@ def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
             if upper_key in used_upper:
                 continue
             used_upper.add(upper_key)
+
+            # The top of the run has to land inside a real room on the upper
+            # storey; otherwise walking up would put the player inside a wall
+            # or outside the building.
+            top_point = lower_stair.get("top_m") or []
+            landing_room = None
+            if len(top_point) >= 2:
+                landing_room = next(
+                    (
+                        room
+                        for room in upper.get("rooms") or []
+                        if _point_in_room(
+                            float(top_point[0]), float(top_point[1]), room, 0.4
+                        )
+                    ),
+                    None,
+                )
+
             lower_stair.update(
                 {
                     "render": True,
-                    "walkable": True,
+                    "walkable": landing_room is not None,
                     "direction": "up",
                     "link_floor": upper_index,
                     "rise_m": FLOOR_HEIGHT_M,
+                    "link_confidence": round(score, 3),
+                    "top_landing_room": (
+                        int(landing_room["id"]) if landing_room is not None else None
+                    ),
                 }
             )
+            if landing_room is None:
+                warnings.append(
+                    f"{lower.get('floor_label') or _floor_label(lower_index)}: "
+                    f"staircase top does not land inside a room on "
+                    f"{upper.get('floor_label') or _floor_label(upper_index)}, so the "
+                    "stair is drawn but not walkable."
+                )
             down_stair = copy.deepcopy(lower_stair)
             down_stair.update(
                 {
                     "render": False,
-                    "walkable": True,
+                    "walkable": lower_stair["walkable"],
                     "direction": "down",
                     "link_floor": lower_index,
                     "rise_m": FLOOR_HEIGHT_M,
@@ -622,14 +906,16 @@ def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
             upper_stairs[index] = down_stair
             upper["stairs"] = upper_stairs
             opening = lower_stair.get("opening_m")
+            opening_entries: List[Dict[str, Any]] = []
             if opening:
-                # The two storeys are parsed and scaled independently, so the
-                # upper slab cut is padded to tolerate a small registration
-                # offset without the top treads intersecting the slab.
-                upper.setdefault("stair_openings", []).append(
+                # The two storeys have independent pixel origins, so the upper
+                # slab cut is padded to tolerate a small registration offset
+                # without the top treads intersecting the slab.
+                opening_entries.append(
                     {
                         "id": lower_stair.get("id"),
                         "from_floor": lower_index,
+                        "reason": "stairwell",
                         "rect_m": [
                             round(float(opening[0]) - 0.15, 3),
                             round(float(opening[1]) - 0.15, 3),
@@ -638,6 +924,34 @@ def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
                         ],
                     }
                 )
+            headroom = _stair_headroom(
+                lower_stair, [entry["rect_m"] for entry in opening_entries]
+            )
+            if headroom["required"] and not headroom["clear"]:
+                opening_entries.append(
+                    {
+                        "id": lower_stair.get("id"),
+                        "from_floor": lower_index,
+                        "reason": "headroom_repair",
+                        "rect_m": headroom["required"],
+                    }
+                )
+                warnings.append(
+                    f"{lower.get('floor_label') or _floor_label(lower_index)}: "
+                    "the upper slab opening did not clear the staircase headroom; "
+                    "it was extended so a walker can pass under the slab."
+                )
+                headroom["clear"] = True
+            if opening_entries:
+                upper.setdefault("stair_openings", []).extend(opening_entries)
+            lower_stair["headroom"] = {
+                "clearance_m": (
+                    round(float(headroom["clearance_m"]), 3)
+                    if headroom["clearance_m"] is not None
+                    else None
+                ),
+                "opening_clear": bool(headroom["clear"]),
+            }
             warnings.append(
                 f"{lower.get('floor_label') or _floor_label(lower_index)}: staircase "
                 f"linked to {upper.get('floor_label') or _floor_label(upper_index)} "
@@ -650,6 +964,104 @@ def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
                     "leads to a level outside this reconstruction and is left unwalkable."
                 )
     return warnings
+
+
+def _validate_cross_floor_navigation(
+    floor_results: List[Dict], merged_graph: Dict
+) -> Dict[str, Any]:
+    """Verify that storeys are joined by walkable stairs in both directions.
+
+    A one-way link would leave the player stranded on the upper storey, so an
+    up-stair only counts as a floor connection when the upper storey carries
+    its matching down-stair, the top of the run lands inside a real room, and
+    the slab opening supplies headroom.
+    """
+    errors: List[str] = []
+    warnings: List[str] = []
+    links: List[Dict[str, Any]] = []
+    stairs_by_floor: Dict[int, List[Dict]] = {
+        int(result["index"]): list(result["plan"].get("stairs") or [])
+        for result in floor_results
+    }
+    connected_floors = {0} if floor_results else set()
+    for result in floor_results:
+        index = int(result["index"])
+        label = result.get("label") or _floor_label(index)
+        for stair in stairs_by_floor.get(index, []):
+            if str(stair.get("direction") or "up") != "up":
+                continue
+            link_floor = stair.get("link_floor")
+            if link_floor is None:
+                continue
+            link_floor = int(link_floor)
+            returns = [
+                other
+                for other in stairs_by_floor.get(link_floor, [])
+                if str(other.get("direction")) == "down"
+                and other.get("link_floor") == index
+                and str(other.get("id")) == str(stair.get("id"))
+            ]
+            headroom = stair.get("headroom") or {}
+            entry = {
+                "floor": index,
+                "floor_label": label,
+                "link_floor": link_floor,
+                "stair_id": stair.get("id"),
+                "walkable": bool(stair.get("walkable")),
+                "direction_round_trip": bool(returns),
+                "top_landing_room": stair.get("top_landing_room"),
+                "headroom_m": headroom.get("clearance_m"),
+                "opening_clear": headroom.get("opening_clear"),
+            }
+            links.append(entry)
+            if not stair.get("walkable"):
+                warnings.append(
+                    f"{label}: the staircase towards {_floor_label(link_floor)} is "
+                    "rendered but not walkable; use the floor switcher for that storey."
+                )
+                continue
+            if not returns:
+                errors.append(
+                    f"{label}: staircase climbs to {_floor_label(link_floor)} but no "
+                    "return path exists on that storey, so the player would be "
+                    "stranded."
+                )
+                continue
+            if stair.get("top_landing_room") is None:
+                errors.append(
+                    f"{label}: staircase top does not land inside a room on "
+                    f"{_floor_label(link_floor)}."
+                )
+                continue
+            if headroom.get("opening_clear") is False:
+                errors.append(
+                    f"{label}: the slab opening does not clear the staircase "
+                    "headroom."
+                )
+                continue
+            connected_floors.add(link_floor)
+
+    unconnected = [
+        int(result["index"])
+        for result in floor_results
+        if int(result["index"]) not in connected_floors
+    ]
+    for index in unconnected:
+        warnings.append(
+            f"{_floor_label(index)}: no walkable staircase connects this storey to "
+            "the ground floor; it is reachable only with the floor switcher."
+        )
+    cross_floor_reachable = bool(floor_results) and not unconnected and not errors
+    return {
+        "cross_floor_reachable": cross_floor_reachable,
+        "links": links,
+        "connected_floors": sorted(connected_floors),
+        "unconnected_floors": unconnected,
+        "spawn_room": merged_graph.get("spawn_room"),
+        "reachable_rooms": len(merged_graph.get("reachable_rooms") or []),
+        "errors": errors,
+        "warnings": warnings,
+    }
 
 
 def _combine_floor_plans(per_floor: List[Dict]) -> Dict:
@@ -702,6 +1114,8 @@ def _combine_floor_plans(per_floor: List[Dict]) -> Dict:
                 "scale_pixels_per_meter": plan.get("scale_pixels_per_meter"),
                 "scale_source": plan.get("scale_source"),
                 "scale_verified": bool(plan.get("scale_verified")),
+                "registration": plan.get("registration"),
+                "confidence": plan.get("confidence"),
                 "footprint_m": plan.get("footprint_m"),
                 "source_filename": plan.get("source_filename"),
                 "page_index": int(plan.get("page_index") or 0),
@@ -767,6 +1181,44 @@ def _combine_floor_plans(per_floor: List[Dict]) -> Dict:
     for key in ("wall_segments", "doorways", "windows", "openings"):
         for position, entry in enumerate(combined[key]):
             entry["id"] = position
+    reference_footprint = per_floor[0].get("footprint_m") or {}
+    ref_width = float(reference_footprint.get("width") or 0.0)
+    ref_depth = float(reference_footprint.get("height") or 0.0)
+    if ref_width > 0 and ref_depth > 0:
+        for index, plan in enumerate(per_floor[1:], start=1):
+            footprint = plan.get("footprint_m") or {}
+            width = float(footprint.get("width") or 0.0)
+            depth = float(footprint.get("height") or 0.0)
+            if width <= 0 or depth <= 0:
+                continue
+            width_ratio = min(ref_width, width) / max(ref_width, width)
+            depth_ratio = min(ref_depth, depth) / max(ref_depth, depth)
+            if min(width_ratio, depth_ratio) < 0.88:
+                label = plan.get("floor_label") or _floor_label(index)
+                combined["warnings"].append(
+                    f"{label}: exterior footprint {width:.2f} × {depth:.2f} m "
+                    f"differs from the ground floor ({ref_width:.2f} × "
+                    f"{ref_depth:.2f} m). Storeys can legitimately differ, but a "
+                    "large difference can also mean the sheet was measured at a "
+                    "different scale; check the registered outline in the walkthrough."
+                )
+    floor_confidences = [plan.get("confidence") or {} for plan in per_floor]
+    overall_values = [
+        float(entry["overall"])
+        for entry in floor_confidences
+        if entry.get("overall") is not None
+    ]
+    combined["confidence"] = {
+        "overall": (
+            round(sum(overall_values) / len(overall_values), 2)
+            if overall_values
+            else None
+        ),
+        "floors": [
+            {"floor": index, "floor_label": _floor_label(index), **entry}
+            for index, entry in enumerate(floor_confidences)
+        ],
+    }
     combined["warnings"] = list(dict.fromkeys(combined["warnings"]))
     return combined
 
@@ -1553,6 +2005,17 @@ class ReconstructionPipeline:
                     result["floor_index"] = index
                     result["floor_label"] = label
                     result["source_filename"] = source_name
+                    if multi_floor:
+                        if index == 0:
+                            result["registration"] = {
+                                "method": "reference",
+                                "offset_m": [0.0, 0.0],
+                                "confidence": 1.0,
+                            }
+                        else:
+                            for message in _register_storey(per_floor[0], result):
+                                log_event(job_id, message)
+                                result["warnings"].append(message)
                     per_floor.append(result)
                     if multi_floor:
                         (
@@ -2669,6 +3132,53 @@ class ReconstructionPipeline:
             "written",
             {"assets": [asset["name"] for asset in merged["assets"]]},
         )
+        floor_validations = [item.get("validation") or {} for item in floor_results]
+        combined_checks: Dict[str, bool] = {}
+        for validation in floor_validations:
+            for key, ok in (validation.get("checks") or {}).items():
+                combined_checks[key] = bool(combined_checks.get(key, True)) and bool(ok)
+        staircase_summary = merged.get("stairs") or {}
+        combined_checks["cross_floor_reachable"] = bool(
+            staircase_summary.get("cross_floor_reachable")
+        )
+        combined_stats = {
+            "floors": len(floor_results),
+            "rooms": merged["room_count"],
+            "doors": sum(
+                int((validation.get("stats") or {}).get("doors") or 0)
+                for validation in floor_validations
+            ),
+            "furniture_items": merged["furniture_count"],
+            "walkable_stairs": sum(
+                int(floor.get("walkable_stairs") or 0)
+                for floor in merged.get("floors") or []
+            ),
+            "cross_floor_reachable": bool(
+                staircase_summary.get("cross_floor_reachable")
+            ),
+        }
+        scene_validation = {
+            "status": "completed",
+            "geometry_valid": all(
+                bool(validation.get("geometry_valid"))
+                for validation in floor_validations
+            ),
+            "navigation_available": all(
+                bool(validation.get("navigation_available"))
+                for validation in floor_validations
+            ),
+            "scale_verified": all(
+                bool(item["plan"].get("scale_verified")) for item in floor_results
+            ),
+            "checks": combined_checks,
+            "errors": [
+                f"{item['label']}: {error}"
+                for item in floor_results
+                for error in (item["validation"].get("errors") or [])
+            ],
+            "warnings": merged["warnings"],
+            "stats": combined_stats,
+        }
         update_job(
             job_id,
             status=JobStatus.COMPLETED,
@@ -2679,6 +3189,15 @@ class ReconstructionPipeline:
             error_code=None,
             review_required=False,
             assignments_confirmed=False,
+            diagnostics={
+                **((get_job(job_id) or {}).get("diagnostics") or {}),
+                "scene_validation": scene_validation,
+                "furnishing": {
+                    "style": style,
+                    "variant": variant,
+                    "summary": merged.get("furnishing_summary"),
+                },
+            },
             geometry_valid=all(bool(item["validation"].get("geometry_valid")) for item in floor_results),
             navigation_available=all(
                 bool(item["validation"].get("navigation_available")) for item in floor_results
@@ -2719,7 +3238,7 @@ class ReconstructionPipeline:
     ) -> Dict[str, Any]:
         """Merge per-floor artifacts into the root scene consumed by the frontend."""
         from furniture_assets import STYLE_LABELS
-        from geometry_builder import build_asset_entries
+        from geometry_builder import build_asset_entries, confidence_provenance
         from room_types import ROOM_TYPE_LABELS
 
         output_root = OUTPUT_DIR / job_id
@@ -2956,6 +3475,14 @@ class ReconstructionPipeline:
                         result["validation"].get("navigation_available")
                     ),
                     "scale": metadata.get("scale"),
+                    "scale_source": result["plan"].get("scale_source"),
+                    "registration": result["plan"].get("registration"),
+                    "stairs": len(result["plan"].get("stairs") or []),
+                    "walkable_stairs": sum(
+                        1
+                        for stair in result["plan"].get("stairs") or []
+                        if stair.get("walkable")
+                    ),
                     "spawn": collision.get("spawn"),
                     "asset_dir": f"floors/floor_{index}",
                     "model_url": f"/reconstructions/{job_id}/assets/floors/floor_{index}/scene.glb",
@@ -3018,6 +3545,15 @@ class ReconstructionPipeline:
             json.dumps({"multi_floor": True, "floors": house_models}, indent=2)
         )
 
+        cross_floor = _validate_cross_floor_navigation(floor_results, merged_graph)
+        confidence_values = [
+            float(value)
+            for value in (
+                (result["plan"].get("confidence") or {}).get("overall")
+                for result in floor_results
+            )
+            if value is not None
+        ]
         metadata = dict(base_metadata)
         metadata.update(
             {
@@ -3068,24 +3604,61 @@ class ReconstructionPipeline:
                     dict.fromkeys(
                         list(base_metadata.get("inferred") or [])
                         + [
-                            "Each storey was parsed from its own plan sheet and "
-                            "stacked at a fixed 3.0 m height; stair and lift "
-                            "geometry is not modelled."
+                            "Each storey was parsed from its own plan sheet, "
+                            "registered onto the ground floor's metric grid and "
+                            "stacked at a fixed 3.0 m height. Staircases are real "
+                            "detected geometry where a connecting storey exists; "
+                            "ramps and lift cores are not modelled."
                         ]
                     )
                 ),
+                "stairs": {
+                    "cross_floor_reachable": cross_floor["cross_floor_reachable"],
+                    "links": cross_floor["links"],
+                    "connected_floors": cross_floor["connected_floors"],
+                    "unconnected_floors": cross_floor["unconnected_floors"],
+                },
+                "confidence": {
+                    "overall": (
+                        round(sum(confidence_values) / len(confidence_values), 2)
+                        if confidence_values
+                        else None
+                    ),
+                    "floors": [
+                        {
+                            "floor": result["index"],
+                            "floor_label": result["label"],
+                            **(result["plan"].get("confidence") or {}),
+                            "provenance": confidence_provenance(
+                                result["plan"].get("confidence")
+                            ),
+                        }
+                        for result in floor_results
+                    ],
+                },
                 "footprint_m": merged_collision["footprint"],
             }
         )
         # Point every floor at its own published sub-directory.
         metadata["method"] = dict(base_metadata.get("method") or {})
         metadata["method"]["multi_floor"] = {
-            "strategy": "per-floor parse + per-floor 3D build, stacked at a fixed "
-            "storey height in the viewer",
+            "strategy": "per-floor parse + per-floor 3D build, registered onto a "
+            "shared metric grid and stacked at a fixed storey height in the viewer",
             "storey_height_m": FLOOR_HEIGHT_M,
+            "scale_calibration": "per_sheet",
         }
         (output_root / "metadata.json").write_text(json.dumps(metadata, indent=2))
 
+        root_errors = list(
+            dict.fromkeys(
+                [
+                    f"{result['label']}: {error}"
+                    for result in floor_results
+                    for error in (result["validation"].get("errors") or [])
+                ]
+                + cross_floor["errors"]
+            )
+        )
         root_validation = {
             "status": "completed",
             "geometry_valid": all(
@@ -3096,6 +3669,7 @@ class ReconstructionPipeline:
                 bool(result["validation"].get("navigation_available"))
                 for result in floor_results
             ),
+            "cross_floor_reachable": cross_floor["cross_floor_reachable"],
             "checks": {
                 "floors_built": len(floor_results),
                 "floors_valid": sum(
@@ -3103,9 +3677,19 @@ class ReconstructionPipeline:
                     for result in floor_results
                     if result["validation"].get("geometry_valid")
                 ),
+                "stair_links": len(cross_floor["links"]),
+                "stair_links_walkable": sum(
+                    1 for link in cross_floor["links"] if link["walkable"]
+                ),
+                "cross_floor_reachable": cross_floor["cross_floor_reachable"],
             },
-            "warnings": list(dict.fromkeys(warning_items)),
-            "errors": [],
+            "stairs": cross_floor["links"],
+            "connected_floors": cross_floor["connected_floors"],
+            "unconnected_floors": cross_floor["unconnected_floors"],
+            "warnings": list(
+                dict.fromkeys(warning_items + cross_floor["warnings"])
+            ),
+            "errors": root_errors,
             "stats": {
                 "rooms": len(merged_rooms),
                 "furniture_items": len(merged_furniture),
@@ -3113,6 +3697,7 @@ class ReconstructionPipeline:
                 "faces": total_faces,
             },
         }
+        warning_items = root_validation["warnings"]
         (output_root / "validation_report.json").write_text(
             json.dumps(root_validation, indent=2)
         )
@@ -3207,6 +3792,8 @@ class ReconstructionPipeline:
                 "limitations": limitation_items,
             },
             "validation": root_validation,
+            "confidence": metadata.get("confidence"),
+            "stairs": metadata.get("stairs"),
             "repair": {
                 "floors": [
                     {
@@ -3232,6 +3819,7 @@ class ReconstructionPipeline:
             "assets": assets,
             "floors": floors,
             "room_count": len(merged_rooms),
+            "stairs": metadata.get("stairs"),
             "room_types": [
                 {
                     "room_id": entry["room_id"],
@@ -4718,8 +5306,14 @@ async def get_scene_metadata(job_id: str):
             floor_collision = json.loads((floor_dir / "collision.json").read_text())
             floor_graph = json.loads((floor_dir / "room_graph.json").read_text())
             floor_metadata = json.loads((floor_dir / "metadata.json").read_text())
-        except (OSError, json.JSONDecodeError):
-            continue
+        except (OSError, json.JSONDecodeError) as exc:
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    f"{entry.get('label') or _floor_label(index)} is listed in the "
+                    f"manifest but its scene assets are missing or malformed: {exc}"
+                ),
+            ) from exc
         floors.append(
             {
                 "index": index,
@@ -4749,6 +5343,9 @@ async def get_scene_metadata(job_id: str):
         "room_assignments": manifest.get("room_assignments", []),
         "furniture": (furniture or {}).get("items") or [],
         "furnishing": manifest.get("furnishing"),
+        "validation": manifest.get("validation"),
+        "confidence": manifest.get("confidence") or metadata.get("confidence"),
+        "stairs": metadata.get("stairs"),
         "photo_manifest": manifest.get("photo_manifest"),
     }
 

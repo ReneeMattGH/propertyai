@@ -497,6 +497,16 @@ function stairKey(stair: StairRun): string {
     : `${stair.direction}:${stair.bottom_m[0]},${stair.bottom_m[1]}`
 }
 
+function stairExitYaw(stair: StairRun, end: 'top' | 'bottom'): number | null {
+  const path = stair.path_m
+  const from = end === 'top' ? path[path.length - 2] : path[1]
+  const to = end === 'top' ? path[path.length - 1] : path[0]
+  const dx = to[0] - from[0]
+  const dz = to[1] - from[1]
+  if (Math.hypot(dx, dz) < 1e-6) return null
+  return Math.atan2(-dx, -dz)
+}
+
 function stairLanding(stair: StairRun, end: 'top' | 'bottom', floor: FloorState): Point2 {
   const path = stair.path_m
   const from = end === 'top' ? path[path.length - 2] : path[1]
@@ -2475,8 +2485,13 @@ async function buildRuntime(
         link == null ? null : floorStates.find((entry) => entry.index === link) ?? null
       if (target && stair.direction === 'up' && stairSample.fraction >= 0.985) {
         const landing = stairLanding(stair, 'top', target)
+        const exitYaw = stairExitYaw(stair, 'top')
         activateFloor(target.index)
         state.position.set(landing.x, target.yOffset + EYE_HEIGHT, landing.z)
+        // Arrive looking the way the flight points, not back at the treads or
+        // into whichever wall the walker happened to be facing.
+        if (exitYaw !== null) state.yaw = exitYaw
+        state.pitch = spawnPitch
         state.velocity.set(0, 0)
         state.velocityY = 0
         state.stairId = null
@@ -2486,8 +2501,11 @@ async function buildRuntime(
         stairHeight = null
       } else if (target && stair.direction === 'down' && stairSample.fraction <= 0.015) {
         const landing = stairLanding(stair, 'bottom', target)
+        const exitYaw = stairExitYaw(stair, 'bottom')
         activateFloor(target.index)
         state.position.set(landing.x, target.yOffset + EYE_HEIGHT, landing.z)
+        if (exitYaw !== null) state.yaw = exitYaw
+        state.pitch = spawnPitch
         state.velocity.set(0, 0)
         state.velocityY = 0
         state.stairId = null

@@ -26,7 +26,7 @@ import math
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import trimesh
@@ -79,6 +79,24 @@ TILE_ROOM_TYPES = {
 
 class GeometryBuildError(Exception):
     pass
+
+
+def confidence_provenance(confidence: Optional[Dict]) -> Optional[Dict]:
+    """Split confidence into scores backed by measurement vs inference."""
+    if not confidence:
+        return None
+    evidence = confidence.get("evidence") or {}
+    measured: Dict[str, Any] = {}
+    for key in ("rooms", "openings", "stairs"):
+        if confidence.get(key) is not None:
+            measured[key] = confidence[key]
+    inferred: Dict[str, Any] = {}
+    if confidence.get("scale") is not None:
+        if evidence.get("scale_verified"):
+            measured["scale"] = confidence["scale"]
+        else:
+            inferred["scale"] = confidence["scale"]
+    return {"measured": measured, "inferred": inferred or None}
 
 
 def _rgba(rgb: Tuple[int, int, int]) -> List[int]:
@@ -397,17 +415,12 @@ def _textured_polygon(
     top_y: float,
     image: Image.Image,
     tile: float = TEXTURE_TILE_M,
-) -> trimesh.Trimesh:
+) -> Optional[trimesh.Trimesh]:
     """Planar room floor with UVs derived from plan coordinates."""
     try:
         points, faces = trimesh.creation.triangulate_polygon(polygon)
     except Exception:
-        min_x, min_z, max_x, max_z = polygon.bounds
-        points = np.asarray(
-            [[min_x, min_z], [max_x, min_z], [max_x, max_z], [min_x, max_z]],
-            dtype=np.float64,
-        )
-        faces = np.asarray([[0, 1, 2], [0, 2, 3]], dtype=np.int64)
+        return None
     vertices = np.column_stack(
         [points[:, 0], np.full(len(points), top_y), points[:, 1]]
     )
@@ -487,17 +500,12 @@ def _uv_polygon(
     tile: float,
     material,
     downward: bool = False,
-) -> trimesh.Trimesh:
+) -> Optional[trimesh.Trimesh]:
     """Planar surface with plan-space UVs, optionally facing down."""
     try:
         points, faces = trimesh.creation.triangulate_polygon(polygon)
     except Exception:
-        min_x, min_z, max_x, max_z = polygon.bounds
-        points = np.asarray(
-            [[min_x, min_z], [max_x, min_z], [max_x, max_z], [min_x, max_z]],
-            dtype=np.float64,
-        )
-        faces = np.asarray([[0, 1, 2], [0, 2, 3]], dtype=np.int64)
+        return None
     vertices = np.column_stack(
         [points[:, 0], np.full(len(points), top_y), points[:, 1]]
     )
@@ -765,6 +773,7 @@ class GeometryBuilder:
             floor_openings=floor_openings,
             ceiling_openings=ceiling_openings,
         )
+        warnings.extend(geometry.get("warnings") or [])
         if furnishing.get("items"):
             emit("placing_furniture")
             geometry["furniture"] = self._add_furniture(
@@ -978,7 +987,27 @@ class GeometryBuilder:
                 "walkable_links": sum(1 for stair in stairs if stair.get("walkable")),
                 "floor_openings": len(floor_openings),
                 "ceiling_openings": len(ceiling_openings),
+                "details": [
+                    {
+                        "id": stair.get("id"),
+                        "direction": stair.get("direction"),
+                        "link_floor": stair.get("link_floor"),
+                        "top_landing_room": stair.get("top_landing_room"),
+                        "headroom": stair.get("headroom"),
+                    }
+                    for stair in stairs
+                ],
             },
+            "confidence": (
+                {
+                    **(floor_plan_result.get("confidence") or {}),
+                    "provenance": confidence_provenance(
+                        floor_plan_result.get("confidence")
+                    ),
+                }
+                if floor_plan_result.get("confidence")
+                else None
+            ),
             "footprint_m": floor_plan_result.get("footprint_m"),
         }
         (output_dir / "metadata.json").write_text(json.dumps(metadata, indent=2))
@@ -1292,6 +1321,7 @@ class GeometryBuilder:
         room_polygons: List[Tuple[int, Polygon]] = []
         textured_wall_boxes = 0
         rendered_windows = 0
+        warnings: List[str] = []
         wall_material = surface_material("wall_plaster", style)
         ceiling_material = surface_material("ceiling_plaster", style)
         trim_material = surface_material("arch_trim", style)
@@ -1307,41 +1337,32 @@ class GeometryBuilder:
             room_id = int(room["id"])
             floor_polygons = _subtract_openings(polygon, floor_openings)
             ceiling_polygons = _subtract_openings(polygon, ceiling_openings)
+            floor_parts: List[trimesh.Trimesh] = []
+            ceiling_parts: List[trimesh.Trimesh] = []
             try:
                 for slab in floor_polygons:
-                    floor_meshes.append(
+                    floor_parts.append(
                         _extrude_flat(slab, -FLOOR_THICKNESS, FLOOR_THICKNESS)
                     )
                 for slab in ceiling_polygons:
-                    ceiling_meshes.append(
+                    ceiling_parts.append(
                         _extrude_flat(
                             slab,
                             WALL_HEIGHT - CEILING_THICKNESS,
                             CEILING_THICKNESS,
                         )
                     )
-            except Exception:
-                # Degenerate contours can defeat triangulation; fall back to the room bounds.
-                x, z, w, d = room["bounds_m"]
-                fallback = Polygon([[x, z], [x + w, z], [x + w, z + d], [x, z + d]])
-                floor_polygons = _subtract_openings(fallback, floor_openings)
-                ceiling_polygons = _subtract_openings(fallback, ceiling_openings)
-                try:
-                    for slab in floor_polygons:
-                        floor_meshes.append(
-                            _extrude_flat(slab, -FLOOR_THICKNESS, FLOOR_THICKNESS)
-                        )
-                    for slab in ceiling_polygons:
-                        ceiling_meshes.append(
-                            _extrude_flat(
-                                slab,
-                                WALL_HEIGHT - CEILING_THICKNESS,
-                                CEILING_THICKNESS,
-                            )
-                        )
-                except Exception:
-                    continue
-                polygon = fallback
+            except Exception as exc:
+                # Never substitute the room's bounding box for its real
+                # outline: that would invent floor area the plan does not show.
+                warnings.append(
+                    f"Room {room_id + 1}: floor/ceiling slab could not be "
+                    f"triangulated from its detected outline ({exc}); the room "
+                    "surface is left open instead of being approximated."
+                )
+                floor_polygons, ceiling_polygons = [], []
+            floor_meshes.extend(floor_parts)
+            ceiling_meshes.extend(ceiling_parts)
             room_polygons.append((room_id, polygon))
             room_type = str(
                 (room_metadata.get(room_id) or {}).get("room_type")
@@ -1351,36 +1372,37 @@ class GeometryBuilder:
             texture = room_textures.get(room.get("id"))
             floor_kind = "floor_tile" if room_type in TILE_ROOM_TYPES else "floor_wood"
             for slab in floor_polygons:
-                floor_surfaces[floor_kind].append(
-                    _uv_polygon(
-                        slab,
-                        0.004,
-                        tile_size(floor_kind),
-                        floor_materials[floor_kind],
-                    )
+                surface = _uv_polygon(
+                    slab,
+                    0.004,
+                    tile_size(floor_kind),
+                    floor_materials[floor_kind],
                 )
+                if surface is not None:
+                    floor_surfaces[floor_kind].append(surface)
             for slab in ceiling_polygons:
-                ceiling_surfaces.append(
-                    _uv_polygon(
-                        slab,
-                        WALL_HEIGHT - CEILING_THICKNESS - 0.004,
-                        tile_size("ceiling_plaster"),
-                        ceiling_material,
-                        downward=True,
-                    )
+                surface = _uv_polygon(
+                    slab,
+                    WALL_HEIGHT - CEILING_THICKNESS - 0.004,
+                    tile_size("ceiling_plaster"),
+                    ceiling_material,
+                    downward=True,
                 )
+                if surface is not None:
+                    ceiling_surfaces.append(surface)
             if texture and use_photo_floor_textures and texture.get("floor_image") is not None:
                 try:
                     photo_plane = _textured_polygon(
                         polygon, 0.014, texture["floor_image"], TEXTURE_TILE_M
                     )
+                except Exception:
+                    photo_plane = None
+                if photo_plane is not None:
                     group = textured_floors.setdefault(
                         texture["index"],
                         {"image": texture["floor_image"], "meshes": []},
                     )
                     group["meshes"].append(photo_plane)
-                except Exception:
-                    pass
 
         stair_steps: List[trimesh.Trimesh] = []
         stair_trim: List[trimesh.Trimesh] = []
@@ -1395,10 +1417,17 @@ class GeometryBuilder:
                     floor_materials["floor_wood"],
                     tile_size("floor_wood"),
                 )
-            except Exception:
-                continue
+            except Exception as exc:
+                # A walkable stair with no geometry would be an invisible
+                # shortcut between storeys; fail instead of publishing it.
+                raise GeometryBuildError(
+                    f"Staircase {stair.get('id')} could not be built: {exc}"
+                ) from exc
             if not steps:
-                continue
+                raise GeometryBuildError(
+                    f"Staircase {stair.get('id')} produced no walkable geometry "
+                    "from its detected path."
+                )
             rendered_stairs += 1
             stair_steps.extend(steps)
             stair_trim.extend(trim)
@@ -1441,7 +1470,11 @@ class GeometryBuilder:
                 segments = [(run_start, run_end)]
                 for door in doors_by_orientation[orientation]:
                     door_pos = door["center_m"][line_axis]
-                    if abs(door_pos - line_pos) > thickness + 0.2:
+                    # Only cut walls this opening actually belongs to: a
+                    # centreline within half the wall thickness (plus a small
+                    # tolerance for double-line drawings). A wider tolerance
+                    # would also cut a separate parallel wall.
+                    if abs(door_pos - line_pos) > thickness / 2 + 0.12:
                         continue
                     door_run = door["center_m"][run_axis]
                     half = door_geometry_widths[door["id"]] / 2
@@ -1451,7 +1484,7 @@ class GeometryBuilder:
                 base_segments = list(segments)
                 for window in windows_by_orientation[orientation]:
                     window_pos = window["center_m"][line_axis]
-                    if abs(window_pos - line_pos) > thickness + 0.25:
+                    if abs(window_pos - line_pos) > thickness / 2 + 0.12:
                         continue
                     window_run = window["center_m"][run_axis]
                     half = float(window.get("width_m", 1.0)) / 2
@@ -1881,6 +1914,7 @@ class GeometryBuilder:
             "scene": scene,
             "vertex_count": int(vertex_count),
             "face_count": int(face_count),
+            "warnings": warnings,
             "summary": {
                 "wall_boxes": len(wall_boxes) + textured_wall_boxes,
                 "textured_wall_boxes": textured_wall_boxes,

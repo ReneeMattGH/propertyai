@@ -540,8 +540,10 @@ function TourViewerContent() {
                 <dd className="truncate">{job.floor_plan_filename || 'uploaded plan'}</dd>
               </div>
               <div className="flex justify-between gap-3 border-b border-line/70 py-1">
-                <dt className="text-stone">Requested floors</dt>
-                <dd>{job.num_floors ?? 1} (ground floor modelled)</dd>
+                <dt className="text-stone">Storeys modelled</dt>
+                <dd>
+                  {job.num_floors ?? 1} {(job.num_floors ?? 1) > 1 ? 'storeys' : 'storey'}
+                </dd>
               </div>
               <div className="flex justify-between gap-3 border-b border-line/70 py-1">
                 <dt className="text-stone">Room types</dt>

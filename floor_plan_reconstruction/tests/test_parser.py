@@ -53,6 +53,35 @@ def test_validate_inputs_rejects_a_tiny_plan(tmp_path, fixture_photos):
     assert any("too small" in error for error in result["errors"])
 
 
+def test_validate_inputs_accepts_light_lines_on_a_dark_plan(tmp_path):
+    canvas = np.full((1000, 800, 3), 68, dtype=np.uint8)
+    canvas[120:132, 150:650] = 255
+    canvas[120:700, 150:162] = 255
+    canvas[688:700, 150:650] = 255
+    canvas[120:700, 638:650] = 255
+    canvas[400:412, 162:638] = 255
+    inverted_plan = tmp_path / "light-lines.png"
+    Image.fromarray(canvas).save(inverted_plan)
+
+    parser = ImprovedFloorPlanParser()
+    result = run(parser.validate_inputs(str(inverted_plan), []))
+
+    assert result["errors"] == []
+    assert result["floor_plan_valid"] is True
+    assert result["floor_plan"]["polarity"] == "light"
+
+
+def test_validate_inputs_still_rejects_a_nearly_black_image(tmp_path):
+    near_black = tmp_path / "near-black.png"
+    Image.fromarray(np.full((1000, 800, 3), 8, dtype=np.uint8)).save(near_black)
+
+    parser = ImprovedFloorPlanParser()
+    result = run(parser.validate_inputs(str(near_black), []))
+
+    assert result["floor_plan_valid"] is False
+    assert any("too dark" in error for error in result["errors"])
+
+
 def test_validate_inputs_rejects_unreadable_photos(fixture_plan, tmp_path):
     bad_photo = tmp_path / "broken.jpg"
     bad_photo.write_bytes(b"not an image")

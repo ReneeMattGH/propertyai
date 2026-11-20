@@ -52,6 +52,16 @@ MAX_SKEW_ANGLE_DEG = 20.0
 MIN_SKEW_ANGLE_DEG = 1.0
 MIN_SKEW_SUPPORT = 0.35
 
+# Confidence attached to each way the metric scale can be established. These
+# are evidence weights, not probabilities of plan correctness.
+SCALE_CONFIDENCE = {
+    "provided_dimensions": 0.97,
+    "estimated_from_dimensions": 0.85,
+    "estimated_from_labels": 0.75,
+    "estimated_from_rooms": 0.55,
+    "estimated_from_footprint": 0.35,
+}
+
 
 class FloorPlanParseError(Exception):
     pass
@@ -211,7 +221,7 @@ def label_room_type(name: str) -> Optional[str]:
 
 
 def _run_lengths(mask: np.ndarray) -> np.ndarray:
-    """Length of the horizontal foreground run ending at each pixel."""
+    """Total length of the horizontal foreground run containing each pixel."""
     out = np.zeros(mask.shape, dtype=np.int32)
     for y in range(mask.shape[0]):
         row = mask[y] > 0
@@ -224,12 +234,11 @@ def _run_lengths(mask: np.ndarray) -> np.ndarray:
 
 
 def _clean_specks(binary: np.ndarray, min_area: int) -> np.ndarray:
-    count, labels, stats, _ = cv2.connectedComponentsWithStats(binary, 8)
-    clean = np.zeros_like(binary)
-    for label in range(1, count):
-        if stats[label, cv2.CC_STAT_AREA] >= min_area:
-            clean[labels == label] = 255
-    return clean
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(binary, 8)
+    keep = stats[:, cv2.CC_STAT_AREA] >= min_area
+    # Label 0 is the background and is never part of the ink mask.
+    keep[0] = False
+    return np.where(keep[labels], 255, 0).astype(binary.dtype)
 
 
 class ImprovedFloorPlanParser:
@@ -286,11 +295,22 @@ class ImprovedFloorPlanParser:
                 image = self._read_plan_image(plan_path, "validation")
                 height, width = image.shape[:2]
                 gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-                wall_ratio = float(np.mean(gray < 128))
+                dark_ratio = float(np.mean(gray < 128))
+                light_ratio = 1.0 - dark_ratio
+                wall_ratio = dark_ratio
+                polarity = "dark"
+                if (
+                    wall_ratio > MAX_WALL_PIXEL_RATIO
+                    and MIN_WALL_PIXEL_RATIO <= light_ratio <= MAX_WALL_PIXEL_RATIO
+                ):
+                    # Some real plans invert the drawing: light walls on a dark fill.
+                    polarity = "light"
+                    wall_ratio = light_ratio
                 plan_info = {
                     "width_px": int(width),
                     "height_px": int(height),
                     "wall_pixel_ratio": round(wall_ratio, 4),
+                    "polarity": polarity,
                     "contrast": round(float(np.std(gray)), 2),
                 }
                 errors = []
@@ -765,7 +785,9 @@ class ImprovedFloorPlanParser:
                 "Scale was calibrated from the printed room dimensions in the PDF "
                 "text layer."
             )
+        rooms_detected = len(rooms)
         rooms = self._drop_unusable_rooms(rooms, scale, warnings)
+        rooms_dropped = max(0, rooms_detected - len(rooms))
         label_hints: List[Dict] = []
         if matched_labels:
             by_id = {int(room["id"]): room for room in rooms}
@@ -926,6 +948,66 @@ class ImprovedFloorPlanParser:
             attempts,
         )
 
+        fill_values = [
+            float(room.get("fill_ratio", 1.0)) for room in rooms if rooms
+        ]
+        connected_ratio = (
+            sum(1 for room in rooms if room.get("connected", True)) / len(rooms)
+            if rooms
+            else 0.0
+        )
+        retention = (
+            len(rooms) / rooms_detected if rooms_detected else 0.0
+        )
+        room_confidence = float(
+            np.clip(
+                0.5 * (float(np.mean(fill_values)) if fill_values else 0.0)
+                + 0.3 * connected_ratio
+                + 0.2 * retention,
+                0.0,
+                1.0,
+            )
+        )
+        opening_confidence = float(
+            np.clip(
+                0.4 * (1.0 if doorways else 0.0)
+                + 0.6 * connected_ratio,
+                0.0,
+                1.0,
+            )
+        )
+        stair_confidence = (
+            float(np.mean([float(stair.get("confidence") or 0.0) for stair in stairs]))
+            if stairs
+            else 0.0
+        )
+        weights = [
+            (SCALE_CONFIDENCE.get(scale_source, 0.4), 0.4),
+            (room_confidence, 0.3),
+            (opening_confidence, 0.2),
+        ]
+        if stairs:
+            weights.append((stair_confidence, 0.1))
+        overall_confidence = float(
+            sum(value * weight for value, weight in weights)
+            / sum(weight for _, weight in weights)
+        )
+        confidence = {
+            "scale": round(SCALE_CONFIDENCE.get(scale_source, 0.4), 2),
+            "rooms": round(room_confidence, 2),
+            "openings": round(opening_confidence, 2),
+            "stairs": round(stair_confidence, 2) if stairs else None,
+            "overall": round(overall_confidence, 2),
+            "evidence": {
+                "scale_source": scale_source,
+                "scale_verified": bool(scale_verified),
+                "rooms_detected": rooms_detected,
+                "rooms_dropped": rooms_dropped,
+                "rooms_connected": round(connected_ratio, 3),
+                "stair_regions": len(stairs),
+            },
+        }
+
         segmentation_info = {
             "selected_attempt": attempt["name"],
             "preprocessing": options_used,
@@ -965,6 +1047,7 @@ class ImprovedFloorPlanParser:
             "windows": windows,
             "openings": openings,
             "stairs": stairs,
+            "confidence": confidence,
             "segmentation": segmentation_info,
             "warnings": warnings,
         }
@@ -2062,7 +2145,10 @@ class ImprovedFloorPlanParser:
             y = int(stats[label, cv2.CC_STAT_TOP])
             w = int(stats[label, cv2.CC_STAT_WIDTH])
             h = int(stats[label, cv2.CC_STAT_HEIGHT])
-            component = (labels == label).astype(np.uint8) * 255
+            # Work on the label's bounding box rather than the full sheet: the
+            # distance transform and contour search are ~O(area), and a sheet
+            # can carry a hundred labels.
+            component = (labels[y : y + h, x : x + w] == label).astype(np.uint8) * 255
             distance = cv2.distanceTransform(component, cv2.DIST_L2, 5)
             _, max_val, _, max_loc = cv2.minMaxLoc(distance)
             if max_val < 3:
@@ -2072,7 +2158,9 @@ class ImprovedFloorPlanParser:
                 continue
             contour = max(contours, key=cv2.contourArea)
             epsilon = max(1.5, 0.002 * cv2.arcLength(contour, True))
-            approx = cv2.approxPolyDP(contour, epsilon, True).reshape(-1, 2)
+            approx = cv2.approxPolyDP(contour, epsilon, True).reshape(-1, 2) + np.array(
+                [x, y], dtype=np.int32
+            )
             if len(approx) < 4:
                 approx = np.array(
                     [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], dtype=np.int32
@@ -2084,7 +2172,7 @@ class ImprovedFloorPlanParser:
                     "component_label": int(label),
                     "bounds_px": [x, y, w, h],
                     "center_px": [float(centroids[label][0]), float(centroids[label][1])],
-                    "spawn_px": [float(max_loc[0]), float(max_loc[1])],
+                    "spawn_px": [float(max_loc[0] + x), float(max_loc[1] + y)],
                     "area_px": area,
                     "fill_ratio": round(fill_ratio, 3),
                     "polygon_px": [[int(px), int(py)] for px, py in approx],
