@@ -378,7 +378,9 @@ app = FastAPI(
 )
 
 frontend_urls = os.getenv(
-    "FRONTEND_URLS", "http://localhost:3000,http://127.0.0.1:3000"
+    "FRONTEND_URLS",
+    "http://localhost:3000,http://127.0.0.1:3000,"
+    "http://localhost:3001,http://127.0.0.1:3001",
 ).split(",")
 frontend_url_regex = os.getenv("FRONTEND_URL_REGEX", "").strip() or None
 app.add_middleware(
@@ -560,14 +562,25 @@ def _floor_plan_diagnostics(per_floor: List[Dict]) -> Dict:
     }
 
 
-def _rect_iou(first: Sequence[float], second: Sequence[float]) -> float:
-    ax, az, aw, ad = [float(value) for value in first[:4]]
-    bx, bz, bw, bd = [float(value) for value in second[:4]]
-    overlap_w = max(0.0, min(ax + aw, bx + bw) - max(ax, bx))
-    overlap_d = max(0.0, min(az + ad, bz + bd) - max(az, bz))
-    intersection = overlap_w * overlap_d
-    union = aw * ad + bw * bd - intersection
-    return intersection / union if union > 0 else 0.0
+def _stair_match_score(lower: Sequence[float], upper: Sequence[float]) -> float:
+    """How strongly two sheets' stair detections describe one staircase.
+
+    The lower sheet often draws only the flight that leaves that storey, while
+    the upper sheet outlines the whole stairwell (both flights and the landing),
+    so a squared IoU reports two unrelated stairs even when they align. The share
+    of the smaller footprint that the larger one covers is the correct test, and
+    it still separates staircase locations that do not overlap at all.
+    """
+    lx, lz, lw, ld = [float(value) for value in lower[:4]]
+    ux, uz, uw, ud = [float(value) for value in upper[:4]]
+    if min(lw, ld, uw, ud) <= 0:
+        return 0.0
+    overlap_w = max(0.0, min(lx + lw, ux + uw) - max(lx, ux))
+    overlap_d = max(0.0, min(lz + ld, uz + ud) - max(lz, uz))
+    smaller = min(lw * ld, uw * ud)
+    containment = (overlap_w * overlap_d) / smaller if smaller > 0 else 0.0
+    proportional = (min(lw, uw) / max(lw, uw)) * (min(ld, ud) / max(ld, ud))
+    return max(proportional, containment)
 
 
 def _shift_point(point: Sequence[float], dx: float, dz: float) -> List[float]:
@@ -618,16 +631,215 @@ def _apply_storey_offset(plan: Dict, dx: float, dz: float) -> None:
                 flight["rect_m"] = _shift_rect(flight["rect_m"], dx, dz)
 
 
+def _footprint_extent_m(plan: Dict) -> Optional[tuple]:
+    """Exterior width and depth of a parsed sheet in metres."""
+    pixels = plan.get("footprint_px") or {}
+    scale = float(plan.get("scale_pixels_per_meter") or 0.0)
+    if scale <= 0 or not pixels:
+        return None
+    try:
+        width = float(pixels["width"]) / scale
+        height = float(pixels["height"]) / scale
+    except (KeyError, TypeError, ValueError):
+        return None
+    if width <= 0 or height <= 0:
+        return None
+    return width, height
+
+
+def _scale_point(point: Sequence[float], factor: float) -> List[float]:
+    return [round(float(point[0]) * factor, 3), round(float(point[1]) * factor, 3)]
+
+
+def _scale_rect(rect: Sequence[float], factor: float) -> List[float]:
+    return [round(float(value) * factor, 3) for value in rect[:4]]
+
+
+def _scale_storey(plan: Dict, factor: float) -> None:
+    """Multiply every metric coordinate in a parsed storey by ``factor``.
+
+    Two sheets of one building are sometimes printed at different drawing
+    scales, and each sheet's pixels-per-metre is estimated on its own. When the
+    estimates disagree, the storeys cannot be aligned by translation alone: one
+    sheet's metres are simply shorter than the other's. Every metric field is
+    scaled so the storey keeps its internal proportions; pixel fields and
+    physical constants (treads, rise, sill heights) are untouched.
+    """
+    if abs(factor - 1.0) < 1e-4:
+        return
+    for room in plan.get("rooms") or []:
+        if room.get("bounds_m"):
+            room["bounds_m"] = _scale_rect(room["bounds_m"], factor)
+        if room.get("polygon_m"):
+            room["polygon_m"] = [_scale_point(point, factor) for point in room["polygon_m"]]
+        for key in ("center_m", "spawn_m"):
+            if room.get(key):
+                room[key] = _scale_point(room[key], factor)
+        if room.get("area_m2") is not None:
+            room["area_m2"] = round(float(room["area_m2"]) * factor * factor, 3)
+    for wall in plan.get("wall_segments") or []:
+        for key in ("start_m", "end_m"):
+            if wall.get(key):
+                wall[key] = _scale_point(wall[key], factor)
+        if wall.get("thickness_m") is not None:
+            wall["thickness_m"] = round(float(wall["thickness_m"]) * factor, 3)
+    for key in ("doorways", "windows", "openings"):
+        for opening in plan.get(key) or []:
+            if opening.get("center_m"):
+                opening["center_m"] = _scale_point(opening["center_m"], factor)
+            if opening.get("width_m") is not None:
+                opening["width_m"] = round(float(opening["width_m"]) * factor, 3)
+    for stair in plan.get("stairs") or []:
+        for key in ("bbox_m", "opening_m"):
+            if stair.get(key):
+                stair[key] = _scale_rect(stair[key], factor)
+        for key in ("bottom_m", "top_m"):
+            if stair.get(key):
+                stair[key] = _scale_point(stair[key], factor)
+        if stair.get("path_m"):
+            stair["path_m"] = [_scale_point(point, factor) for point in stair["path_m"]]
+        for key in ("run_m", "width_m", "band_width_m"):
+            if stair.get(key) is not None:
+                stair[key] = round(float(stair[key]) * factor, 3)
+        for flight in stair.get("flights") or []:
+            if flight.get("rect_m"):
+                flight["rect_m"] = _scale_rect(flight["rect_m"], factor)
+            for key in ("run_m", "width_m", "spacing_m"):
+                if flight.get(key) is not None:
+                    flight[key] = round(float(flight[key]) * factor, 3)
+    footprint = plan.get("footprint_m") or {}
+    if footprint.get("width") and footprint.get("height"):
+        plan["footprint_m"] = {
+            "width": round(float(footprint["width"]) * factor, 3),
+            "height": round(float(footprint["height"]) * factor, 3),
+        }
+    scale = float(plan.get("scale_pixels_per_meter") or 0.0)
+    if scale > 0:
+        plan["scale_pixels_per_meter"] = round(scale / factor, 4)
+
+
+def _normalized_centre(box: Sequence[float], extent: tuple) -> tuple:
+    x, z, width, depth = [float(value) for value in box[:4]]
+    return ((x + width / 2) / extent[0], (z + depth / 2) / extent[1])
+
+
+def _stair_tread_spacing(stair: Dict) -> Optional[float]:
+    """Median drawn tread pitch of a detected staircase, in metres."""
+    spacings = sorted(
+        float(flight["spacing_m"])
+        for flight in stair.get("flights") or []
+        if flight.get("spacing_m")
+    )
+    if spacings:
+        return spacings[len(spacings) // 2]
+    spacing = stair.get("spacing_m")
+    return float(spacing) if spacing else None
+
+
+def _uniform_scale_evidence(
+    reference: Dict, plan: Dict, ref_extent: tuple, plan_extent: tuple
+) -> Optional[Dict]:
+    """Detect a storey drawn at a different print scale than the reference.
+
+    A genuine setback preserves the reference aspect ratio only by accident, so
+    the outline test alone cannot tell a smaller storey from a differently
+    scaled sheet. The staircase settles it: the same physical staircase appears
+    on both sheets, so its treads must measure the same distance. When one
+    sheet's estimated pixels-per-metre is off, the same stair is drawn at the
+    same size in pixels but is converted to a different size in metres.
+
+    The two sheets often detect different portions of that staircase (the whole
+    dog-leg below, only the arriving flight above), so shape labels and tread
+    counts cannot be compared directly. A footprint that falls inside the other
+    once a candidate scale is applied is the correct test.
+    """
+    rw, rd = ref_extent
+    sw, sd = plan_extent
+    if min(rw, rd, sw, sd) <= 0:
+        return None
+    width_factor = rw / sw
+    depth_factor = rd / sd
+    if min(width_factor, depth_factor) <= 0:
+        return None
+    uniform = max(width_factor, depth_factor) / min(width_factor, depth_factor)
+    if uniform > 1.08:
+        return None
+    aspect_ref = rw / rd
+    aspect_plan = sw / sd
+    if abs(aspect_ref - aspect_plan) / max(aspect_ref, aspect_plan) > 0.03:
+        return None
+    outline_factor = (width_factor + depth_factor) / 2.0
+    if not 0.5 <= outline_factor <= 2.0:
+        return None
+    best: Optional[Dict] = None
+    for ref_stair in reference.get("stairs") or []:
+        ref_box = ref_stair.get("bbox_m")
+        if not ref_box:
+            continue
+        ref_centre = _normalized_centre(ref_box, ref_extent)
+        ref_spacing = _stair_tread_spacing(ref_stair)
+        for stair in plan.get("stairs") or []:
+            box = stair.get("bbox_m")
+            if not box:
+                continue
+            factor = outline_factor
+            spacing_factor = None
+            plan_spacing = _stair_tread_spacing(stair)
+            if ref_spacing and plan_spacing:
+                # The same physical tread is drawn on both sheets, so the ratio
+                # of the two tread pitches is what one sheet's metres are worth
+                # in the other's. Only trust it while it agrees with the outline
+                # evidence; otherwise the two stairs are not one staircase.
+                candidate = ref_spacing / plan_spacing
+                if 0.8 <= candidate / outline_factor <= 1.25:
+                    factor = candidate
+                    spacing_factor = candidate
+            # The candidate factor is exactly what makes one sheet's metres
+            # comparable to the other's, so the footprints are compared after
+            # scaling; before scaling the boxes of two different print scales
+            # never line up.
+            similarity = _stair_match_score(ref_box, _scale_rect(box, factor))
+            if similarity < 0.5:
+                continue
+            centre = _normalized_centre(box, plan_extent)
+            drift = max(abs(centre[0] - ref_centre[0]), abs(centre[1] - ref_centre[1]))
+            # A detected flight that covers only one arm of a dog-leg sits at
+            # that end of the larger footprint, so its centre is offset by
+            # design and cannot be held to the same tolerance.
+            if drift > (0.15 if similarity >= 0.7 else 0.06):
+                continue
+            if best is None or similarity > best["similarity"]:
+                best = {
+                    "factor": factor,
+                    "similarity": similarity,
+                    "drift": drift,
+                    "spacing_factor": spacing_factor,
+                }
+    # A staircase that already matches at the sheets' own metres is a setback,
+    # not a scale difference; translating it is the other registration paths'
+    # job.
+    if best is None or abs(best["factor"] - 1.0) < 0.03:
+        return None
+    return best
+
+
 def _register_storey(reference: Dict, plan: Dict) -> List[str]:
     """Translate a storey onto the reference storey's metric grid.
 
     Storeys are parsed from separate sheets, so each one has its own pixel
     origin. Without registration, a stair opening cut in the upper slab would
     be placed using the lower sheet's coordinates and miss the stair. An
-    offset is only applied when there is real evidence for it: a staircase
-    that exists on both sheets, or an exterior footprint that matches closely
-    enough to trust a centroid alignment. Anything else stays unregistered
-    and is reported.
+    offset is only applied when there is real evidence for it: an exterior
+    outline drawn to the same dimensions on both sheets, a staircase that
+    exists on both, or a footprint that matches closely enough to trust a
+    centroid alignment. Anything else stays unregistered and is reported.
+
+    The exterior outline is the strongest anchor because it is measured in
+    metres on each sheet: when both storeys are drawn at the same size, their
+    walls physically coincide and the offset is exact. A staircase covers only
+    part of the plan and the two sheets often draw different portions of it
+    (the departing flight below, the whole stairwell above), so its centre is
+    only an approximate anchor and is used when the footprints differ.
     """
     warnings: List[str] = []
     label = plan.get("floor_label") or _floor_label(int(plan.get("floor_index") or 0))
@@ -647,7 +859,7 @@ def _register_storey(reference: Dict, plan: Dict) -> List[str]:
             sx, sz, sw, sd = [float(value) for value in box[:4]]
             if sw <= 0 or sd <= 0:
                 continue
-            similarity = (min(rw, sw) / max(rw, sw)) * (min(rd, sd) / max(rd, sd))
+            similarity = _stair_match_score(ref_box, box)
             if similarity < 0.6:
                 continue
             dx = (rx + rw / 2) - (sx + sw / 2)
@@ -657,9 +869,54 @@ def _register_storey(reference: Dict, plan: Dict) -> List[str]:
             if entry is None or similarity > entry["similarity"]:
                 candidates[key] = {"similarity": similarity, "dx": dx, "dz": dz}
 
+    ref_extent = _footprint_extent_m(reference)
+    plan_extent = _footprint_extent_m(plan)
+    same_outline = False
+    footprint_ratio = 0.0
+    scale_evidence: Optional[Dict] = None
+    drawn_extent: Optional[tuple] = None
+    if ref_extent and plan_extent:
+        rw, rd = ref_extent
+        sw, sd = plan_extent
+        width_ratio = min(rw, sw) / max(rw, sw)
+        depth_ratio = min(rd, sd) / max(rd, sd)
+        footprint_ratio = width_ratio * depth_ratio
+        same_outline = (
+            min(width_ratio, depth_ratio) >= 0.98
+            and abs(rw - sw) <= 0.35
+            and abs(rd - sd) <= 0.35
+        )
+        if not same_outline:
+            scale_evidence = _uniform_scale_evidence(
+                reference, plan, ref_extent, plan_extent
+            )
+            if scale_evidence:
+                drawn_extent = plan_extent
+                _scale_storey(plan, scale_evidence["factor"])
+                plan_extent = _footprint_extent_m(plan)
+
     method = ""
-    ambiguity = len(candidates) > 1
-    if candidates:
+    offset: Optional[tuple] = None
+    confidence = 0.0
+    if same_outline:
+        # Every metric coordinate on a sheet is measured from its own exterior
+        # wall outline, so two sheets that draw the same outline already share
+        # a frame: no translation is needed, and a staircase that is drawn only
+        # partly on one sheet cannot bias the storey position.
+        method = "footprint_extent"
+        offset = (0.0, 0.0)
+        confidence = footprint_ratio
+    elif scale_evidence and plan_extent:
+        # Both sheets draw the same building but at different print scales, so
+        # one sheet's estimated pixels-per-metre is off. The storey has already
+        # been rescaled; centre the scaled outline on the reference.
+        rw, rd = ref_extent
+        sw, sd = plan_extent
+        method = "footprint_scale"
+        offset = ((rw - sw) / 2, (rd - sd) / 2)
+        confidence = footprint_ratio * scale_evidence["similarity"]
+    ambiguity = len(candidates) > 1 and offset is None
+    if offset is None and candidates:
         best = max(candidates.values(), key=lambda entry: entry["similarity"])
         if not ambiguity:
             method = "stair_anchor"
@@ -669,7 +926,7 @@ def _register_storey(reference: Dict, plan: Dict) -> List[str]:
             method = "stair_anchor_ambiguous"
             offset = (best["dx"], best["dz"])
             confidence = best["similarity"] * 0.5
-    if not candidates or ambiguity:
+    if offset is None:
         ref_footprint = reference.get("footprint_m") or {}
         footprint = plan.get("footprint_m") or {}
         rw = float(ref_footprint.get("width") or 0.0)
@@ -720,12 +977,39 @@ def _register_storey(reference: Dict, plan: Dict) -> List[str]:
             f"{label}: registered against {reference_label} by "
             f"{method.replace('_', ' ')} (offset {round(dx, 2)} m, {round(dz, 2)} m)."
         )
+    if scale_evidence and drawn_extent:
+        pitch = scale_evidence.get("spacing_factor")
+        evidence = (
+            "its staircase is drawn at the same tread pitch, so both sheets "
+            "share one drawing scale"
+            if pitch
+            else "it carries the same outline proportions and the same staircase "
+            "in the same relative position"
+        )
+        warnings.append(
+            f"{label}: this sheet is drawn at a different metric scale than "
+            f"{reference_label} ({drawn_extent[0]:.2f} × {drawn_extent[1]:.2f} m "
+            f"against {ref_extent[0]:.2f} × {ref_extent[1]:.2f} m), but {evidence}, "
+            f"so the storey was scaled by {scale_evidence['factor']:.3f} to match. "
+            "Measurements on this floor are approximate."
+        )
     plan["registration"] = {
         "method": method,
         "offset_m": [round(dx, 3), round(dz, 3)],
         "confidence": round(float(confidence), 3),
         "reference_floor": int(reference.get("floor_index") or 0),
     }
+    if scale_evidence:
+        plan["registration"]["scale"] = round(scale_evidence["factor"], 4)
+        plan["registration"]["scale_evidence"] = {
+            "drawn_extent_m": [round(value, 3) for value in drawn_extent],
+            "stair_similarity": round(scale_evidence["similarity"], 3),
+            "relative_position_drift": round(scale_evidence["drift"], 3),
+        }
+        if scale_evidence.get("spacing_factor"):
+            plan["registration"]["scale_evidence"]["tread_pitch_ratio"] = round(
+                scale_evidence["spacing_factor"], 4
+            )
     return warnings
 
 
@@ -801,6 +1085,44 @@ def _stair_headroom(lower_stair: Dict, opening_rects: List[Sequence[float]]) -> 
     return {"required": required, "clear": clear, "clearance_m": min_clearance}
 
 
+def _orient_stair_for_landing(stair: Dict, upper_stair: Dict) -> bool:
+    """Flip a flight whose climb direction disagrees with the upper sheet.
+
+    A straight run's tread lines look the same from either end, so the parser
+    assumes the first end is the bottom. The upper sheet, however, draws the
+    part of the stair that emerges through its floor slab; the end of the run
+    that lies inside that drawing is the top. When the assumed top sits outside
+    it while the assumed bottom sits inside, the flight is inverted.
+    """
+    box = upper_stair.get("bbox_m")
+    bottom = stair.get("bottom_m")
+    top = stair.get("top_m")
+    if not box or not bottom or not top:
+        return False
+    bx, bz, bw, bd = [float(value) for value in box[:4]]
+    if bw <= 0 or bd <= 0:
+        return False
+    tolerance = 0.25
+
+    def inside(point: Sequence[float]) -> bool:
+        return (
+            bx - tolerance <= float(point[0]) <= bx + bw + tolerance
+            and bz - tolerance <= float(point[1]) <= bz + bd + tolerance
+        )
+
+    if inside(top) or not inside(bottom):
+        return False
+    path = stair.get("path_m") or []
+    rises = stair.get("path_rise") or []
+    if len(path) >= 2 and len(rises) == len(path):
+        stair["path_m"] = [list(point) for point in reversed(path)]
+        stair["path_rise"] = [
+            round(1.0 - float(value), 4) for value in reversed(rises)
+        ]
+    stair["bottom_m"], stair["top_m"] = list(top), list(bottom)
+    return True
+
+
 def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
     """Pair stairs that occupy the same footprint on consecutive storeys.
 
@@ -833,10 +1155,12 @@ def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
                 (
                     stair,
                     other,
-                    _rect_iou(stair.get("bbox_m") or [], other.get("bbox_m") or []),
+                    _stair_match_score(
+                        stair.get("bbox_m") or [], other.get("bbox_m") or []
+                    ),
                 )
                 for stair in lower_stairs
-                if not stair.get("ambiguous_width")
+                if not stair.get("ambiguous_width") and not stair.get("partial")
                 for other in upper_stairs
                 if not other.get("ambiguous_width")
             ]
@@ -851,6 +1175,14 @@ def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
             if upper_key in used_upper:
                 continue
             used_upper.add(upper_key)
+
+            if _orient_stair_for_landing(lower_stair, upper_stair):
+                warnings.append(
+                    f"{lower.get('floor_label') or _floor_label(lower_index)}: the "
+                    "staircase climb direction was corrected so its top lands on "
+                    f"{upper.get('floor_label') or _floor_label(upper_index)} where "
+                    "that sheet draws the arriving treads."
+                )
 
             # The top of the run has to land inside a real room on the upper
             # storey; otherwise walking up would put the player inside a wall
@@ -900,28 +1232,48 @@ def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
                     "source_floor": lower_index,
                 }
             )
-            # Replace the duplicate detection on the upper storey; the stair
-            # itself is drawn once in the lower floor's GLB.
-            index = upper_stairs.index(upper_stair)
-            upper_stairs[index] = down_stair
-            upper["stairs"] = upper_stairs
-            opening = lower_stair.get("opening_m")
+            # The upper detection serves two links: it returns to this storey
+            # and, when another storey exists above, it also climbs from it.
+            # Keep it in place for the next pairing and add the return stair
+            # beside it; the stair is drawn once, in the lower floor's GLB.
+            if upper_index < len(per_floor) - 1:
+                upper_stair["direction"] = "up"
+                upper_stair["render"] = False
+            upper_stairs.append(down_stair)
             opening_entries: List[Dict[str, Any]] = []
-            if opening:
-                # The two storeys have independent pixel origins, so the upper
-                # slab cut is padded to tolerate a small registration offset
-                # without the top treads intersecting the slab.
+            upper_box = upper_stair.get("bbox_m") or []
+            stairwell = None
+            if len(upper_box) >= 4:
+                ux, uz, uw, ud = [float(value) for value in upper_box[:4]]
+                if uw > 0 and ud > 0:
+                    # The upper sheet draws the stairwell exactly where the
+                    # flight passes through its slab, so its bbox is the hole
+                    # the architecture shows. Padding only absorbs the small
+                    # registration tolerance between the two sheets.
+                    stairwell = [
+                        round(ux - 0.15, 3),
+                        round(uz - 0.15, 3),
+                        round(uw + 0.3, 3),
+                        round(ud + 0.3, 3),
+                    ]
+            if stairwell is None:
+                opening = lower_stair.get("opening_m")
+                if opening:
+                    # No stairwell drawing on the upper sheet to measure the
+                    # hole; fall back to the padded footprint of the flight.
+                    stairwell = [
+                        round(float(opening[0]) - 0.15, 3),
+                        round(float(opening[1]) - 0.15, 3),
+                        round(float(opening[2]) + 0.3, 3),
+                        round(float(opening[3]) + 0.3, 3),
+                    ]
+            if stairwell:
                 opening_entries.append(
                     {
                         "id": lower_stair.get("id"),
                         "from_floor": lower_index,
                         "reason": "stairwell",
-                        "rect_m": [
-                            round(float(opening[0]) - 0.15, 3),
-                            round(float(opening[1]) - 0.15, 3),
-                            round(float(opening[2]) + 0.3, 3),
-                            round(float(opening[3]) + 0.3, 3),
-                        ],
+                        "rect_m": stairwell,
                     }
                 )
             headroom = _stair_headroom(
@@ -957,6 +1309,29 @@ def _link_floor_stairs(per_floor: List[Dict]) -> List[str]:
                 f"linked to {upper.get('floor_label') or _floor_label(upper_index)} "
                 f"({lower_stair.get('treads', '?')} treads, rise {FLOOR_HEIGHT_M:.1f} m)."
             )
+        # A detection on this storey that still has no direction is either a
+        # staircase paired upward (kept for the storey above) or the raw
+        # footprint of the run whose down copy was just created.  The latter adds
+        # no traversal and would make the walker choose between two entries for
+        # one flight, so it is dropped.
+        down_copies = [
+            stair for stair in upper_stairs if stair.get("direction") == "down"
+        ]
+        if down_copies:
+            upper_stairs = [
+                stair
+                for stair in upper_stairs
+                if stair.get("direction")
+                or stair.get("link_floor") is not None
+                or not any(
+                    _stair_match_score(
+                        stair.get("bbox_m") or [], other.get("bbox_m") or []
+                    )
+                    >= 0.45
+                    for other in down_copies
+                )
+            ]
+            upper["stairs"] = upper_stairs
         for stair in upper_stairs:
             if not stair.get("walkable"):
                 warnings.append(
@@ -1988,6 +2363,7 @@ class ReconstructionPipeline:
                         progress_callback=self._parser_progress(job_id),
                         preprocessing=preprocessing,
                         page_index=source["page_index"],
+                        detect_partial_stairs=multi_floor,
                     )
                     self._check_cancelled(job_id)
                     if result.get("status") != "completed":
@@ -2103,6 +2479,17 @@ class ReconstructionPipeline:
             label_names = {
                 int(hint["room_id"]): hint["name"] for hint in label_hints if hint.get("name")
             }
+            # Rooms the parser added from structural evidence (a stairwell around
+            # a detected staircase) carry their type on the room itself because
+            # no text label exists for them on the sheet.
+            for room in rooms:
+                room_id = int(room["id"])
+                hint_type = room.get("room_type_hint")
+                if hint_type and room_id not in explicit:
+                    explicit[room_id] = hint_type
+                hint_name = room.get("name_hint")
+                if hint_name and room_id not in label_names:
+                    label_names[room_id] = hint_name
             inference = await asyncio.to_thread(
                 infer_room_types,
                 rooms,

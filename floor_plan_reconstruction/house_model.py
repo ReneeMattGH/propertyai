@@ -32,6 +32,7 @@ from shapely.geometry import Point, Polygon, box as shapely_box
 
 from structure_repair import (
     HARD_MIN_PASSAGE_M,
+    absorb_unusable_slivers,
     infer_missing_connections,
     reconcile_openings,
 )
@@ -44,7 +45,29 @@ WALL_HEIGHT = 2.8
 DOOR_HEIGHT = 2.1
 DOOR_CLEAR_DEPTH = 0.85
 DOOR_SIDE_MARGIN = 0.25
+# Door leaves and swing arcs are thin line-work, not structure.  They are
+# allowed to overlap the opening span by this much before they count as
+# drawing marks rather than a jamb.
+DOOR_INTRUDER_MARGIN_M = 0.12
+# A short wall crossing a doorway that stays within one door width of the wall
+# line is the door leaf or its swing arc; real partitions at a doorway are
+# longer than the opening.
+DOOR_SWING_FRAGMENT_MAX_M = 1.3
+DOOR_SWING_FRAGMENT_MARGIN_M = 0.15
+# A short wall fragment that touches no other wall is furniture line-work (a
+# basin, a hob, a dimension tick), not a partition.
+ISOLATED_FRAGMENT_MAX_M = 0.6
+ISOLATED_FRAGMENT_GAP_M = 0.10
 WALL_LINE_TOLERANCE_M = 0.45
+# A doorway may only be cut from walls whose centreline is this close to the
+# doorway line.  The geometry builder and the wall model must use exactly the
+# same value or a doorway can be recorded in the model while the mesh and
+# collision volumes keep the wall solid.
+DOOR_LINE_TOLERANCE_M = WALL_LINE_TOLERANCE_M
+# Fallback search radius used when the parser placed a doorway off the wall
+# line it belongs to (thick double-line walls, clustered wall pixels).  A match
+# found at this distance is reported as a repair, never silently accepted.
+RELAXED_WALL_LINE_TOLERANCE_M = 0.90
 WALL_TRIM_CLEARANCE_M = 0.05
 MIN_WALL_PIECE_M = 0.08
 MIN_ROOM_AREA_M2 = 0.35
@@ -185,31 +208,252 @@ def _normalize_room(room: Dict, repairs: List[Dict], warnings: List[str]) -> boo
 
 def _matching_walls(
     door: Dict, walls: List[Dict], orientation: str
-) -> List[Tuple[int, Dict, float]]:
+) -> Tuple[List[Tuple[int, Dict, float]], bool]:
+    """Return walls that can host a doorway, closest match first.
+
+    The strict pass keeps openings on their detected wall line.  When nothing
+    is found there, a second pass searches a slightly wider band so a doorway
+    that the parser placed on the opposite face of a thick wall, or a few
+    centimetres off a dashed wall line, still gets a real wall to be cut from.
+    The boolean result is True when the relaxed pass had to be used.
+    """
+
+    def candidates(extra: float, reach: float) -> List[Tuple[int, Dict, float]]:
+        run_axis, line_axis = _axes(orientation)
+        center = door.get("center_m") or [0.0, 0.0]
+        line = _value(center, line_axis)
+        run = _value(center, run_axis)
+        width = float(door.get("detected_width_m") or door.get("width_m") or 0.9)
+        half = min(MAX_DOOR_CLEAR_M, max(HARD_MIN_PASSAGE_M, width)) / 2
+        scored: List[Tuple[bool, float, float, int, Dict]] = []
+        for index, wall in enumerate(walls):
+            if wall.get("orientation") != orientation:
+                continue
+            start = wall.get("start_m") or [0.0, 0.0]
+            end = wall.get("end_m") or [0.0, 0.0]
+            wall_line = _value(start, line_axis)
+            run_start = min(_value(start, run_axis), _value(end, run_axis))
+            run_end = max(_value(start, run_axis), _value(end, run_axis))
+            thickness = float(wall.get("thickness_m") or 0.12)
+            if abs(wall_line - line) > max(reach, thickness + extra):
+                continue
+            if run < run_start - half - 0.3 or run > run_end + half + 0.3:
+                continue
+            overlap = min(run_end, run + half) - max(run_start, run - half)
+            fully_spans = run_end >= run + half - 0.05 and run_start <= run - half + 0.05
+            scored.append(
+                (not fully_spans, abs(wall_line - line), -overlap, index, wall)
+            )
+        scored.sort(key=lambda item: item[:4])
+        return [(index, wall, distance) for _, distance, _, index, wall in scored]
+
+    matches = candidates(0.30, WALL_LINE_TOLERANCE_M)
+    if matches:
+        return matches, False
+    return candidates(0.60, RELAXED_WALL_LINE_TOLERANCE_M), True
+
+
+def _crosses_doorway(
+    door: Dict, wall: Dict, orientation: str, line_reach: float = 0.55
+) -> bool:
+    """True when a collinear wall physically crosses the doorway clearance."""
+    if wall.get("orientation") != orientation:
+        return False
     run_axis, line_axis = _axes(orientation)
     center = door.get("center_m") or [0.0, 0.0]
-    line = _value(center, line_axis)
-    run = _value(center, run_axis)
-    width = float(door.get("detected_width_m") or door.get("width_m") or 0.9)
+    width = float(door.get("effective_width_m") or door.get("width_m") or 0.9)
     half = min(MAX_DOOR_CLEAR_M, max(HARD_MIN_PASSAGE_M, width)) / 2
-    matches: List[Tuple[int, Dict, float]] = []
-    for index, wall in enumerate(walls):
-        if wall.get("orientation") != orientation:
+    start = wall.get("start_m") or [0.0, 0.0]
+    end = wall.get("end_m") or [0.0, 0.0]
+    thickness = float(wall.get("thickness_m") or 0.12)
+    if abs(_value(start, line_axis) - _value(center, line_axis)) > line_reach:
+        return False
+    run_start = min(_value(start, run_axis), _value(end, run_axis))
+    run_end = max(_value(start, run_axis), _value(end, run_axis))
+    run = _value(center, run_axis)
+    overlap = min(run_end, run + half) - max(run_start, run - half)
+    return overlap > 0.05 and thickness > 0.0
+
+
+def _clear_doorway_intruders(
+    walls: List[Dict], doors: List[Dict], repairs: List[Dict]
+) -> None:
+    """Drop wall fragments lying wholly inside a doorway's walking volume.
+
+    A doorway the parser reported as passable cannot contain a wall across its
+    clear span.  Plans draw door leaves, swing-arc chords and leader lines
+    through the opening, and a line detector can read one of those strokes as
+    a short wall.  Such a fragment sits inside the opening and blocks the
+    player even though the doorway itself was cut correctly.  Only pieces
+    fully contained in the opening span and the door clearance depth are
+    removed; jamb walls and partitions reaching outside the opening are never
+    touched.
+    """
+    kept: List[Dict] = []
+    for wall in walls:
+        orientation = wall.get("orientation")
+        if orientation not in ("horizontal", "vertical"):
+            kept.append(wall)
             continue
         start = wall.get("start_m") or [0.0, 0.0]
         end = wall.get("end_m") or [0.0, 0.0]
-        wall_line = _value(start, line_axis)
-        run_start = min(_value(start, run_axis), _value(end, run_axis))
-        run_end = max(_value(start, run_axis), _value(end, run_axis))
-        thickness = float(wall.get("thickness_m") or 0.12)
-        if abs(wall_line - line) > max(WALL_LINE_TOLERANCE_M, thickness + 0.3):
+        x_low, x_high = sorted((_value(start, 0), _value(end, 0)))
+        z_low, z_high = sorted((_value(start, 1), _value(end, 1)))
+        intruder = None
+        reason = None
+        length = max(x_high - x_low, z_high - z_low)
+        for door in doors:
+            door_orientation = door.get("orientation")
+            if door_orientation not in ("horizontal", "vertical"):
+                continue
+            center = door.get("center_m") or [0.0, 0.0]
+            width = float(door.get("effective_width_m") or door.get("width_m") or 0.9)
+            run_axis, line_axis = _axes(door_orientation)
+            run_low = _value(center, run_axis) - width / 2
+            run_high = _value(center, run_axis) + width / 2
+            line = _value(center, line_axis)
+            line_low = _value((x_low, z_low), line_axis)
+            line_high = _value((x_high, z_high), line_axis)
+            depth_low = line - DOOR_CLEAR_DEPTH
+            depth_high = line + DOOR_CLEAR_DEPTH
+            if door_orientation == "horizontal":
+                inside = (
+                    x_low >= run_low - DOOR_INTRUDER_MARGIN_M
+                    and x_high <= run_high + DOOR_INTRUDER_MARGIN_M
+                    and z_low >= depth_low - DOOR_INTRUDER_MARGIN_M
+                    and z_high <= depth_high + DOOR_INTRUDER_MARGIN_M
+                )
+            else:
+                inside = (
+                    z_low >= run_low - DOOR_INTRUDER_MARGIN_M
+                    and z_high <= run_high + DOOR_INTRUDER_MARGIN_M
+                    and x_low >= depth_low - DOOR_INTRUDER_MARGIN_M
+                    and x_high <= depth_high + DOOR_INTRUDER_MARGIN_M
+                )
+            if inside:
+                intruder = door.get("id")
+                reason = "line_work_inside_opening"
+                break
+            if wall.get("orientation") == door_orientation:
+                continue
+            # A door leaf and its swing arc are drawn perpendicular to the wall,
+            # are about one door wide, and stay within the swing radius of the
+            # door line.  A real perpendicular partition is longer than that.
+            if length > min(DOOR_SWING_FRAGMENT_MAX_M, width + DOOR_SWING_FRAGMENT_MARGIN_M):
+                continue
+            fragment_line = (line_low + line_high) / 2
+            run_position = (
+                (x_low + x_high) / 2 if door_orientation == "horizontal" else (z_low + z_high) / 2
+            )
+            if (
+                run_low - DOOR_INTRUDER_MARGIN_M
+                <= run_position
+                <= run_high + DOOR_INTRUDER_MARGIN_M
+                and line - width - DOOR_INTRUDER_MARGIN_M
+                <= fragment_line
+                <= line + width + DOOR_INTRUDER_MARGIN_M
+            ):
+                intruder = door.get("id")
+                reason = "door_swing_line_work"
+                break
+        if intruder is None:
+            kept.append(wall)
+        else:
+            repairs.append(
+                {
+                    "code": "doorway_intruder_removed",
+                    "object_ids": [intruder],
+                    "door_id": intruder,
+                    "reason": reason,
+                    "detail": (
+                        f"A short wall fragment lay inside doorway {intruder}'s clear "
+                        "opening or swing; it was drawing line-work, not structure, and "
+                        "was removed so the doorway stays passable."
+                    ),
+                }
+            )
+    walls[:] = kept
+
+
+def _drop_isolated_line_work(walls: List[Dict], repairs: List[Dict]) -> None:
+    """Drop short wall fragments that touch nothing else.
+
+    Line detectors read furniture symbols (basins, hobs, shelving), dimension
+    ticks and swing-arc fragments as short walls.  Such a fragment floats in
+    the middle of a room without meeting any wall at either end, where a real
+    partition always meets another wall, a jamb or the building envelope.
+    Connected components are judged as a whole so a symbol drawn as several
+    strokes is removed together, while a genuine short pier that meets the wall
+    network is kept.
+    """
+    count = len(walls)
+    if count == 0:
+        return
+
+    boxes: List[Tuple[float, float, float, float]] = []
+    lengths: List[float] = []
+    for wall in walls:
+        start = wall.get("start_m") or [0.0, 0.0]
+        end = wall.get("end_m") or [0.0, 0.0]
+        thickness = max(0.0, float(wall.get("thickness_m") or 0.12))
+        x_low, x_high = sorted((_value(start, 0), _value(end, 0)))
+        z_low, z_high = sorted((_value(start, 1), _value(end, 1)))
+        if wall.get("orientation") == "horizontal":
+            z_low, z_high = z_low - thickness / 2, z_high + thickness / 2
+        else:
+            x_low, x_high = x_low - thickness / 2, x_high + thickness / 2
+        boxes.append((x_low, z_low, x_high, z_high))
+        lengths.append(max(x_high - x_low, z_high - z_low))
+
+    parent = list(range(count))
+
+    def find(node: int) -> int:
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    def union(a: int, b: int) -> None:
+        root_a, root_b = find(a), find(b)
+        if root_a != root_b:
+            parent[root_b] = root_a
+
+    gap = ISOLATED_FRAGMENT_GAP_M
+    for first in range(count):
+        a = boxes[first]
+        for second in range(first + 1, count):
+            b = boxes[second]
+            if (
+                a[0] <= b[2] + gap
+                and b[0] <= a[2] + gap
+                and a[1] <= b[3] + gap
+                and b[1] <= a[3] + gap
+            ):
+                union(first, second)
+
+    structural: Dict[int, bool] = {}
+    for index, wall in enumerate(walls):
+        root = find(index)
+        structural[root] = structural.get(root, False) or bool(wall.get("exterior")) or (
+            lengths[index] >= ISOLATED_FRAGMENT_MAX_M
+        )
+
+    kept: List[Dict] = []
+    for index, wall in enumerate(walls):
+        if structural.get(find(index), False):
+            kept.append(wall)
             continue
-        if run < run_start - half - 0.3 or run > run_end + half + 0.3:
-            continue
-        distance = abs(wall_line - line)
-        matches.append((index, wall, distance))
-    matches.sort(key=lambda item: (item[2], -float(item[1].get("thickness_m") or 0.0)))
-    return matches
+        repairs.append(
+            {
+                "code": "isolated_line_fragment_removed",
+                "object_ids": [wall.get("id")],
+                "detail": (
+                    "A short wall fragment touched no other wall; it was furniture or "
+                    "annotation line-work and was removed so it cannot block a room."
+                ),
+            }
+        )
+    walls[:] = kept
 
 
 def _trim_walls_at_openings(
@@ -223,6 +467,8 @@ def _trim_walls_at_openings(
     blocks the player.  Those walls are trimmed back to the opening edge before
     any mesh or collision volume is generated.
     """
+    _clear_doorway_intruders(walls, doors, repairs)
+    _drop_isolated_line_work(walls, repairs)
     for _ in range(3):
         changed = False
         for door in doors:
@@ -255,11 +501,11 @@ def _trim_walls_at_openings(
                     wall_run_start = min(_value(start, run_axis), _value(end, run_axis))
                     wall_run_end = max(_value(start, run_axis), _value(end, run_axis))
                     line_distance = abs(wall_line - door_line)
-                    if line_distance <= wall_thickness + 0.2:
-                        # Host wall: the builder subtracts this opening itself.
+                    if line_distance <= max(wall_thickness + 0.2, DOOR_LINE_TOLERANCE_M):
+                        # Host wall: the geometry builder subtracts this opening.
                         replacement.append(wall)
                         continue
-                    if line_distance > 0.55:
+                    if line_distance > RELAXED_WALL_LINE_TOLERANCE_M:
                         replacement.append(wall)
                         continue
                     overlap = min(wall_run_end, door_run + half) - max(
@@ -398,6 +644,83 @@ def _trim_walls_at_openings(
             walls[:] = replacement
         if not changed:
             break
+
+
+def _drop_stair_tread_line_work(
+    walls: List[Dict], stairs: List[Dict], repairs: List[Dict]
+) -> None:
+    """Remove tread strokes that the wall detector read as partitions.
+
+    A staircase is drawn as a run of parallel tread lines.  Once the stair
+    detector has located the flight, any crossing stroke that lies almost
+    entirely inside its footprint is a tread, not a wall.  Keeping it would
+    build a wall across the stair and make the flight unwalkable.  Only
+    strokes that stay inside the footprint are removed; the stringer walls
+    along the sides run parallel to the flight and are untouched.
+    """
+    regions: List[Tuple[float, float, float, float, str]] = []
+    for stair in stairs:
+        if stair.get("partial"):
+            continue
+        box = stair.get("bbox_m") or []
+        if len(box) < 4:
+            continue
+        x, z, width, depth = (float(value) for value in box[:4])
+        if width <= 0 or depth <= 0:
+            continue
+        tread_orientation = "horizontal" if depth >= width else "vertical"
+        regions.append((x, z, x + width, z + depth, tread_orientation))
+    if not regions:
+        return
+
+    kept: List[Dict] = []
+    for wall in walls:
+        orientation = wall.get("orientation")
+        if orientation not in ("horizontal", "vertical"):
+            kept.append(wall)
+            continue
+        start = wall.get("start_m") or [0.0, 0.0]
+        end = wall.get("end_m") or [0.0, 0.0]
+        x_low, x_high = sorted((_value(start, 0), _value(end, 0)))
+        z_low, z_high = sorted((_value(start, 1), _value(end, 1)))
+        removed = False
+        for region_x0, region_z0, region_x1, region_z1, tread_orientation in regions:
+            if orientation != tread_orientation:
+                continue
+            if orientation == "horizontal":
+                run_low, run_high = x_low, x_high
+                line_low, line_high = z_low, z_high
+                region_run = (region_x0, region_x1)
+                region_line = (region_z0, region_z1)
+            else:
+                run_low, run_high = z_low, z_high
+                line_low, line_high = x_low, x_high
+                region_run = (region_z0, region_z1)
+                region_line = (region_x0, region_x1)
+            length = run_high - run_low
+            if length <= 0:
+                continue
+            overlap = min(run_high, region_run[1]) - max(run_low, region_run[0])
+            if overlap / length < 0.6:
+                continue
+            if line_low < region_line[0] - 0.10 or line_high > region_line[1] + 0.10:
+                continue
+            removed = True
+            break
+        if removed:
+            repairs.append(
+                {
+                    "code": "stair_tread_line_removed",
+                    "object_ids": [wall.get("id")],
+                    "detail": (
+                        "A stroke inside a detected staircase footprint was a tread "
+                        "line, not a wall, and was removed so the flight stays walkable."
+                    ),
+                }
+            )
+        else:
+            kept.append(wall)
+    walls[:] = kept
 
 
 def _available_span(
@@ -541,27 +864,86 @@ def _normalize_door(
     provisional = min(MAX_DOOR_CLEAR_M, max(MIN_DOOR_CLEAR_M, requested))
 
     run_axis, line_axis = _axes(orientation)
-    matches = _matching_walls(door, walls, orientation)
+    matches, relaxed = _matching_walls(door, walls, orientation)
     host = matches[0][1] if matches else None
+    open_passage = bool(door.get("open_plan"))
     thickness = float(host.get("thickness_m") or 0.12) if host else _median(
         [float(wall.get("thickness_m") or 0.12) for wall in walls]
     )
     wall_line = _value(center, line_axis)
     union_start: Optional[float] = None
     union_end: Optional[float] = None
-    if host is None:
-        ambiguities.append(
-            {
-                "code": "doorway_without_wall_support",
-                "object_ids": [door.get("id")],
-                "door_id": door.get("id"),
-                "message": (
-                    f"Doorway {door.get('id')} is not supported by a detected wall; "
-                    "the opening cannot be cut into wall geometry."
-                ),
-            }
+    if host is None and not open_passage:
+        # No wall line is close enough to snap to.  Distinguish a genuine open
+        # passage (the detected gap simply has no wall across it) from a wall
+        # that physically blocks the clearance and must be trimmed open.
+        crossing = next(
+            (
+                wall
+                for wall in walls
+                if _crosses_doorway(door, wall, orientation)
+            ),
+            None,
         )
+        if crossing is None:
+            open_passage = True
+            repairs.append(
+                {
+                    "code": "doorway_open_passage",
+                    "object_ids": [door.get("id")],
+                    "door_id": door.get("id"),
+                    "detail": (
+                        f"Doorway {door.get('id')} sits in a gap between wall "
+                        "segments; no wall crosses the opening, so it is already "
+                        "passable and no cut is required."
+                    ),
+                }
+            )
+        else:
+            repairs.append(
+                {
+                    "code": "doorway_wall_overlap_cleared",
+                    "object_ids": [door.get("id"), crossing.get("id")],
+                    "door_id": door.get("id"),
+                    "detail": (
+                        f"Doorway {door.get('id')} was crossed by a wall segment "
+                        "that is not aligned with its centreline; the blocking span "
+                        "is removed so the opening is open."
+                    ),
+                }
+            )
+    if host is None:
+        if not open_passage:
+            ambiguities.append(
+                {
+                    "code": "doorway_without_wall_support",
+                    "object_ids": [door.get("id")],
+                    "door_id": door.get("id"),
+                    "message": (
+                        f"Doorway {door.get('id')} is not supported by a detected "
+                        "wall and no wall crosses its opening; the doorway has no "
+                        "wall geometry to cut."
+                    ),
+                }
+            )
     else:
+        if relaxed:
+            repairs.append(
+                {
+                    "code": "doorway_wall_realigned",
+                    "object_ids": [door.get("id")],
+                    "door_id": door.get("id"),
+                    "detail": (
+                        f"Doorway {door.get('id')} was {matches[0][2]:.2f} m off "
+                        "the nearest wall line; it was realigned onto that wall so "
+                        "the opening is actually cut."
+                    ),
+                    "before_m": round(_value(center, line_axis), 3),
+                    "after_m": round(
+                        _value(host.get("start_m") or [0, 0], line_axis), 3
+                    ),
+                }
+            )
         wall_line = _value(host.get("start_m") or [0, 0], line_axis)
         # A doorway usually sits in a gap between two collinear wall segments
         # that the parser emitted separately.  Treating either segment as the
@@ -844,7 +1226,9 @@ def _wall_model(walls: List[Dict], doors: List[Dict]) -> List[Dict]:
             if door.get("orientation") != orientation:
                 continue
             center = door.get("center_m") or [0.0, 0.0]
-            if abs(_value(center, line_axis) - line) > thickness + 0.2:
+            if abs(_value(center, line_axis) - line) > max(
+                thickness + 0.2, DOOR_LINE_TOLERANCE_M
+            ):
                 continue
             width = float(door.get("effective_width_m") or door.get("width_m") or 0.9)
             run = _value(center, run_axis)
@@ -880,6 +1264,41 @@ def _wall_model(walls: List[Dict], doors: List[Dict]) -> List[Dict]:
             }
         )
     return result
+
+
+def _doorway_blocking_walls(door: Dict, wall_models: Sequence[Dict]) -> List[Dict]:
+    """Return wall runs that still cross a doorway's clear span.
+
+    A doorway with no recorded wall opening is only a defect when a wall
+    physically crosses its passage.  A doorway in a genuine gap between wall
+    segments has nothing to cut and is passable already.
+    """
+    orientation = door.get("orientation")
+    if orientation not in ("horizontal", "vertical"):
+        return []
+    run_axis, line_axis = _axes(orientation)
+    passage = door.get("passage") or {}
+    span = passage.get("run_m") or []
+    line = passage.get("line_m")
+    if len(span) < 2 or line is None:
+        return []
+    low, high = float(span[0]), float(span[1])
+    blocking = []
+    for wall in wall_models:
+        if wall.get("orientation") != orientation:
+            continue
+        thickness = float(wall.get("thickness_m") or 0.12)
+        if abs(
+            float(wall.get("line_m") or 0.0) - float(line)
+        ) > max(DOOR_LINE_TOLERANCE_M, thickness + 0.2):
+            continue
+        wall_run = wall.get("run_m") or []
+        if len(wall_run) < 2:
+            continue
+        overlap = min(float(wall_run[1]), high) - max(float(wall_run[0]), low)
+        if overlap > 0.05:
+            blocking.append(wall)
+    return blocking
 
 
 def validate_house_model(model: Dict) -> Dict:
@@ -932,10 +1351,13 @@ def validate_house_model(model: Dict) -> Dict:
                 }
             )
         if not door.get("wall_openings"):
-            warnings.append(
-                f"Doorway {door.get('id')} has no matching wall opening; it is an open "
-                "passage between rooms."
-            )
+            blockers = _doorway_blocking_walls(door, model.get("walls") or [])
+            if blockers:
+                warnings.append(
+                    f"Doorway {door.get('id')} is blocked: wall run(s) "
+                    f"{', '.join(str(block.get('index')) for block in blockers)} "
+                    "cross its clear span and no opening could be cut."
+                )
     provided = {(item.get("code"), tuple(item.get("object_ids") or [])) for item in ambiguities}
     adjacency = model.get("adjacency") or {}
     for room in rooms:
@@ -1006,6 +1428,11 @@ def normalize_house(
     reconcile_openings(doorways, windows, repairs, ambiguities)
     for door in doorways:
         _normalize_door(door, walls, polygons, bounds_by_room, repairs, ambiguities)
+    existing_inferred = {
+        int(door["id"])
+        for door in doorways
+        if door.get("inferred") and door.get("id") is not None
+    }
     infer_missing_connections(
         usable_rooms,
         polygons,
@@ -1016,8 +1443,23 @@ def normalize_house(
         ambiguities,
         room_metadata=room_metadata,
     )
+    # Inferred connections are positioned from shared wall faces rather than a
+    # detected opening, so they go through the same snapping, sizing and room
+    # reconciliation as detected doorways before any geometry is cut.
+    for door in doorways:
+        if not door.get("inferred") or door.get("id") is None:
+            continue
+        if int(door["id"]) in existing_inferred:
+            continue
+        _normalize_door(door, walls, polygons, bounds_by_room, repairs, ambiguities)
+
+    # Furniture and fixture outlines can segment slivers out of real rooms.
+    # Those fragments are merged back before any wall is cut, so navigation is
+    # never asked to route a player into an area too small to stand in.
+    absorb_unusable_slivers(usable_rooms, polygons, doorways, repairs, ambiguities)
 
     _trim_walls_at_openings(walls, doorways, repairs)
+    _drop_stair_tread_line_work(walls, plan.get("stairs") or [], repairs)
     plan["wall_segments"] = walls
     plan["doorways"] = doorways
     plan["windows"] = windows

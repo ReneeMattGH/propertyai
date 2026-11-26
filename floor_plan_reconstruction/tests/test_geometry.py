@@ -15,6 +15,7 @@ import trimesh
 from PIL import Image
 
 from geometry_builder import GeometryBuilder
+from house_model import normalize_house
 from improved_floor_plan_parser import ImprovedFloorPlanParser
 from main import BASE_DIR as ENGINE_DIR
 from photo_analyzer import PhotoAnalyzer
@@ -58,6 +59,69 @@ def point_hits_wall(x: float, z: float, walls, margin: float = 0.24) -> bool:
         if min_x - margin <= x <= max_x + margin and min_z - margin <= z <= max_z + margin:
             return True
     return False
+
+
+def test_collision_is_cut_through_a_double_line_wall_doorway():
+    plan = {
+        "rooms": [
+            {
+                "id": 0,
+                "polygon_m": [[0, 0], [4, 0], [4, 4], [0, 4]],
+                "bounds_m": [0, 0, 4, 4],
+            },
+            {
+                "id": 1,
+                "polygon_m": [[4.36, 0], [8.36, 0], [8.36, 4], [4.36, 4]],
+                "bounds_m": [4.36, 0, 4, 4],
+            },
+        ],
+        "wall_segments": [
+            {
+                "orientation": "vertical",
+                "start_m": [4.0, 0],
+                "end_m": [4.0, 4],
+                "thickness_m": 0.06,
+            },
+            {
+                "orientation": "vertical",
+                "start_m": [4.3, 0],
+                "end_m": [4.3, 4],
+                "thickness_m": 0.06,
+            },
+        ],
+        "doorways": [
+            {
+                "id": 0,
+                "orientation": "vertical",
+                "center_m": [4.15, 2.0],
+                "width_m": 0.9,
+                "detected_width_m": 0.9,
+                "rooms": [0, 1],
+                "exterior": False,
+            }
+        ],
+        "windows": [],
+    }
+    normalization = normalize_house(plan)
+    assert normalization["valid"]
+    door = normalization["plan"]["doorways"][0]
+    assert len(door["wall_openings"]) == 2
+    builder = GeometryBuilder()
+    collision = builder._build_collision(
+        normalization["plan"]["rooms"],
+        normalization["plan"]["wall_segments"],
+        normalization["plan"]["doorways"],
+        normalization["plan"],
+        spawn=normalization["model"]["spawn"],
+    )
+    assert collision["walls"]
+    # Both faces of the wall must be split at the doorway run, not only the
+    # face the doorway centreline happened to snap to.
+    for box in collision["walls"]:
+        assert not (
+            box["min"][1] - 1e-6 <= 2.0 <= box["max"][1] + 1e-6
+        ), f"wall box still covers the doorway: {box}"
+
 
 
 def copy_photos_into_job(job_id: str, photo_paths) -> tuple[list[dict], list[str]]:
@@ -887,3 +951,34 @@ def test_real_room_classifier_runs_on_real_photographs():
             candidate["room_type"] in ROOM_TYPES
             for candidate in result["candidates"]
         )
+
+
+def test_room_graph_skips_openings_that_do_not_join_two_rooms():
+    builder = GeometryBuilder()
+    rooms = [
+        {
+            "id": 0,
+            "center_m": [1, 1],
+            "bounds_m": [0, 0, 2, 2],
+            "polygon_m": [[0, 0], [2, 0], [2, 2], [0, 2]],
+            "area_m2": 4,
+        },
+        {
+            "id": 1,
+            "center_m": [3, 1],
+            "bounds_m": [2, 0, 2, 2],
+            "polygon_m": [[2, 0], [4, 0], [4, 2], [2, 2]],
+            "area_m2": 4,
+        },
+    ]
+    doorways = [
+        {"id": 0, "rooms": [0, 1], "center_m": [2, 1], "width_m": 0.9},
+        # Both probe points landed in the same leaked room; not an edge.
+        {"id": 1, "rooms": [0, 0], "center_m": [1, 1], "width_m": 0.9},
+        # Only one side resolved; not an edge.
+        {"id": 2, "rooms": [1, None], "center_m": [4, 1], "width_m": 0.9},
+    ]
+    graph = builder._build_room_graph(rooms, doorways, {"room_id": 0})
+    assert [edge["door_id"] for edge in graph["edges"]] == [0]
+    assert graph["connected"] is True
+    assert graph["reachable_rooms"] == [0, 1]

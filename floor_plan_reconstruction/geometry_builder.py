@@ -46,6 +46,7 @@ from furniture_assets import (
 from surface_materials import surface_material, tile_size
 from furnishing import furniture_collision_items, validate_furnishing
 from house_model import (
+    DOOR_LINE_TOLERANCE_M,
     HARD_MIN_PASSAGE_M,
     PLAYER_RADIUS,
     clear_spawn_in_room,
@@ -252,6 +253,15 @@ def _stair_parts(
         segments[1] = (*segments[1][:3], landing_fraction, 1.0)
         landing = [(path[1], path[2], float(flights[0]["width_m"])),
                    (path[2], path[3], float(flights[-1]["width_m"]))]
+    elif len(path) == 4:
+        # Half-turn stair: out along the first flight, across the landing and
+        # back along the parallel second flight.  Each flight carries half the
+        # rise, so the landing sits at mid height.
+        segments = [
+            (path[0], path[1], float(flights[0]["width_m"]), 0.0, 0.5),
+            (path[2], path[3], float(flights[-1]["width_m"]), 0.5, 1.0),
+        ]
+        landing = [(path[1], path[2], float(flights[0]["width_m"]))]
     else:
         segments = [(path[0], path[-1], float(flights[0]["width_m"]), 0.0, 1.0)]
         landing = []
@@ -1470,11 +1480,13 @@ class GeometryBuilder:
                 segments = [(run_start, run_end)]
                 for door in doors_by_orientation[orientation]:
                     door_pos = door["center_m"][line_axis]
-                    # Only cut walls this opening actually belongs to: a
-                    # centreline within half the wall thickness (plus a small
-                    # tolerance for double-line drawings). A wider tolerance
-                    # would also cut a separate parallel wall.
-                    if abs(door_pos - line_pos) > thickness / 2 + 0.12:
+                    # Only cut walls this opening actually belongs to.  The
+                    # tolerance matches the house-model doorway/wall
+                    # reconciliation so a doorway recorded there is always cut
+                    # from the mesh, and only from walls on its own line.
+                    if abs(door_pos - line_pos) > max(
+                        thickness / 2 + 0.12, DOOR_LINE_TOLERANCE_M
+                    ):
                         continue
                     door_run = door["center_m"][run_axis]
                     half = door_geometry_widths[door["id"]] / 2
@@ -2097,7 +2109,9 @@ class GeometryBuilder:
             thickness = float(wall.get("thickness_m", 0.12)) * thickness_scale
             segments = [(run_start, run_end)]
             for door in doors_by_orientation.get(orientation, []):
-                if abs(door["position"][line_axis] - line_pos) > thickness + 0.2:
+                if abs(door["position"][line_axis] - line_pos) > max(
+                    thickness + 0.2, DOOR_LINE_TOLERANCE_M
+                ):
                     continue
                 door_run = door["position"][run_axis]
                 segments = self._subtract_interval(
@@ -2405,7 +2419,10 @@ class GeometryBuilder:
         adjacency = {room["id"]: set() for room in rooms}
         for door in doorways:
             a, b = door.get("rooms", [None, None])
-            if a is None or b is None:
+            if a is None or b is None or int(a) == int(b):
+                # An opening whose two probe points fall in the same room does
+                # not join two spaces; recording it as an edge would make the
+                # room graph disagree with the plan and fail staleness checks.
                 continue
             edges.append(
                 {

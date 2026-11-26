@@ -27,7 +27,7 @@ import json
 import math
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -41,10 +41,27 @@ DEFAULT_HOUSE_WIDTH_M = 12.0
 DEFAULT_ROOM_MIN_SIDE_M = 3.2
 MIN_DOOR_M = 0.45
 MAX_DOOR_M = 2.2
+# Residential leaf doors are drawn at roughly this width; the median drawn door
+# is a far steadier scale anchor than the mix of room sizes on a sheet.
+REFERENCE_DOOR_WIDTH_M = 0.86
+# Drawn wall strokes are masonry: partitions are about 0.10 m and exterior
+# walls about 0.30 m. A candidate scale that turns the drawn stroke into a
+# thicker wall than this is physically impossible, which lets the parser
+# reject room-size estimates that drift several times off the sheet.
+REFERENCE_WALL_THICKNESS_M = 0.19
+MIN_WALL_THICKNESS_M = 0.06
+MAX_WALL_THICKNESS_M = 0.36
+# Below this stroke the mask is tracing the wall's edge line rather than its
+# poché, so it cannot anchor the scale; it is only used when the mask actually
+# carries the full wall band.
+MIN_STROKE_SCALE_PX = 6.0
 # Gaps wider than a doorway are open passages, not walls. Sealing them turns
 # furniture outlines and dashed annotation into phantom room divisions.
 MAX_SEALED_GAP_M = 1.8
-MIN_SEAL_FLANK_RATIO = 0.02
+# A doorway separates two substantial wall runs. When both flanks are short the
+# gap is between fixtures, arcs or leaves that happened to line up, and sealing
+# it invents a partition. Drawing gaps (a few pixels) still seal unconditionally.
+MIN_SEAL_FLANK_RATIO = 0.08
 DOOR_ARC_THRESHOLD = 0.30
 MIN_USABLE_ROOM_AREA_M2 = 0.55
 MIN_USABLE_ROOM_SIDE_M = 0.45
@@ -52,12 +69,64 @@ MAX_SKEW_ANGLE_DEG = 20.0
 MIN_SKEW_ANGLE_DEG = 1.0
 MIN_SKEW_SUPPORT = 0.35
 
+
+def _merge_duplicate_openings(entries: List[Dict]) -> List[Dict]:
+    """Collapse detections of one opening that landed on both faces of a wall.
+
+    Thick walls are drawn as two parallel lines, so a single doorway can be
+    reported once per face. Left alone, the duplicate reserves a second
+    furniture-clearance zone and doubles the room's doorway count, which makes
+    small rooms impossible to furnish.
+    """
+    kept: List[Dict] = []
+    for entry in entries:
+        orientation = entry.get("orientation")
+        center = entry.get("center_px") or [0.0, 0.0]
+        width = float(entry.get("width_px") or 0.0)
+        axis = 0 if orientation == "horizontal" else 1
+        low = float(center[axis]) - width / 2.0
+        high = float(center[axis]) + width / 2.0
+        rooms = sorted(rid for rid in (entry.get("rooms") or []) if rid is not None)
+        match = None
+        match_span = None
+        for existing in kept:
+            if existing.get("orientation") != orientation:
+                continue
+            other_rooms = sorted(
+                rid for rid in (existing.get("rooms") or []) if rid is not None
+            )
+            if rooms != other_rooms:
+                continue
+            other_center = existing.get("center_px") or [0.0, 0.0]
+            other_width = float(existing.get("width_px") or 0.0)
+            other_low = float(other_center[axis]) - other_width / 2.0
+            other_high = float(other_center[axis]) + other_width / 2.0
+            overlap = min(high, other_high) - max(low, other_low)
+            if overlap >= max(1.0, 0.6 * min(width, other_width)):
+                match = existing
+                match_span = (other_low, other_high)
+                break
+        if match is None:
+            kept.append(entry)
+            continue
+
+        def support(item: Dict) -> float:
+            return max(
+                float(item.get("arc_support") or 0.0),
+                float(item.get("leaf_support") or 0.0),
+            )
+
+        if support(entry) > support(match):
+            kept[kept.index(match)] = entry
+    return kept
+
 # Confidence attached to each way the metric scale can be established. These
 # are evidence weights, not probabilities of plan correctness.
 SCALE_CONFIDENCE = {
     "provided_dimensions": 0.97,
     "estimated_from_dimensions": 0.85,
     "estimated_from_labels": 0.75,
+    "estimated_from_wall_thickness": 0.6,
     "estimated_from_rooms": 0.55,
     "estimated_from_footprint": 0.35,
 }
@@ -159,15 +228,38 @@ def extract_pdf_plan_labels(path: Path, page_index: int = 0) -> Dict:
             for block in page.get_text("dict")["blocks"]:
                 if block.get("type") != 0:
                     continue
-                text = "\n".join(
-                    "".join(span["text"] for span in line["spans"]) for line in block["lines"]
-                )
+                # A block can hold two labels side by side (two small rooms in a
+                # row), so each match is located from the lines that actually
+                # carry its name and dimensions rather than the whole block.
+                # Using the block centre would put both labels on the wall
+                # between the rooms, and both would be assigned to whichever
+                # larger room happens to enclose that point.
+                line_bounds: List[Tuple[int, int, Tuple]] = []
+                pieces: List[str] = []
+                cursor = 0
+                for line in block["lines"]:
+                    text = "".join(span["text"] for span in line["spans"])
+                    line_bounds.append((cursor, cursor + len(text), line["bbox"]))
+                    pieces.append(text)
+                    cursor += len(text) + 1
+                text = "\n".join(pieces)
                 for match in _LABEL_RE.finditer(text):
                     width_m = _feet_inches_to_m(match.group("fw"), match.group("fi"))
                     height_m = _feet_inches_to_m(match.group("hw"), match.group("hi"))
                     if not (0.5 <= width_m <= 40 and 0.5 <= height_m <= 40):
                         continue
-                    x0, y0, x1, y1 = block["bbox"]
+                    covered = [
+                        bbox
+                        for start, end, bbox in line_bounds
+                        if start < match.end() and end > match.start()
+                    ]
+                    if covered:
+                        x0 = min(bbox[0] for bbox in covered)
+                        y0 = min(bbox[1] for bbox in covered)
+                        x1 = max(bbox[2] for bbox in covered)
+                        y1 = max(bbox[3] for bbox in covered)
+                    else:
+                        x0, y0, x1, y1 = block["bbox"]
                     labels.append(
                         {
                             "name": " ".join(match.group("name").split()),
@@ -191,6 +283,31 @@ def extract_pdf_plan_labels(path: Path, page_index: int = 0) -> Dict:
                         "center_pt": [round((x0 + x1) / 2.0, 2), round((y0 + y1) / 2.0, 2)],
                     }
                 )
+            # Some CAD exports split ``41'-6"`` across several text runs, so the
+            # word scan sees ``41'`` and ``6"`` separately and the overall
+            # dimension is lost. Re-scan whole text lines to recover it.
+            for block in page.get_text("dict")["blocks"]:
+                if block.get("type") != 0:
+                    continue
+                for line in block["lines"]:
+                    text = "".join(span["text"] for span in line["spans"]).strip()
+                    match = _DIM_ONLY_RE.match(text)
+                    if not match:
+                        continue
+                    value_m = _feet_inches_to_m(match.group("feet"), match.group("inch"))
+                    if not (2.0 <= value_m <= 100.0):
+                        continue
+                    bx0, by0, bx1, by1 = line["bbox"]
+                    overall_dims.append(
+                        {
+                            "value_m": round(value_m, 3),
+                            "axis": "h" if (bx1 - bx0) >= (by1 - by0) else "v",
+                            "center_pt": [
+                                round((bx0 + bx1) / 2.0, 2),
+                                round((by0 + by1) / 2.0, 2),
+                            ],
+                        }
+                    )
             return {
                 "labels": labels,
                 "overall_dims": overall_dims,
@@ -384,6 +501,7 @@ class ImprovedFloorPlanParser:
         progress_callback=None,
         preprocessing: Optional[Dict] = None,
         page_index: int = 0,
+        detect_partial_stairs: bool = False,
     ) -> Dict:
         return await asyncio.to_thread(
             self._parse_floor_plan_sync,
@@ -394,6 +512,7 @@ class ImprovedFloorPlanParser:
             progress_callback,
             preprocessing,
             page_index,
+            detect_partial_stairs,
         )
 
     def _parse_floor_plan_sync(
@@ -405,6 +524,7 @@ class ImprovedFloorPlanParser:
         progress_callback=None,
         preprocessing: Optional[Dict] = None,
         page_index: int = 0,
+        detect_partial_stairs: bool = False,
     ) -> Dict:
         def emit(stage: str):
             if progress_callback is None:
@@ -603,9 +723,14 @@ class ImprovedFloorPlanParser:
             local_probe = probe_for_layout or {}
             local_lines = local_probe.get("lines") or []
             local_bbox = local_probe.get("bbox") or self._bounds_of_lines(local_lines)
+            local_hint = float(
+                (local_probe.get("line_diagnostics") or {}).get("thickness_hint_px") or 0.0
+            )
             local_provisional = local_probe.get(
                 "provisional_scale"
-            ) or self._provisional_scale(local_bbox, known_width, known_length)
+            ) or self._provisional_scale(
+                local_bbox, known_width, known_length, thickness_hint=local_hint or None
+            )
             local_door_max = max(10, int(MAX_SEALED_GAP_M * local_provisional))
             local_caps = local_probe.get("caps") or {
                 "interior_px": max(
@@ -628,6 +753,23 @@ class ImprovedFloorPlanParser:
                 rooms_local, labels_local, stats_local = self._segment_rooms(
                     built_local["barrier"], (height, width), local_warnings
                 )
+                facade_sealed = 0
+                if self._border_leak_ratio(
+                    labels_local, local_bbox, (height, width)
+                ) > 0.45:
+                    closed, facade_sealed = self._close_facade_leaks(
+                        built_local["barrier"], local_bbox
+                    )
+                    closed_rooms, closed_labels, closed_stats = self._segment_rooms(
+                        closed, (height, width), local_warnings
+                    )
+                    if len(closed_rooms) > len(rooms_local):
+                        built_local["barrier"] = closed
+                        rooms_local, labels_local, stats_local = (
+                            closed_rooms,
+                            closed_labels,
+                            closed_stats,
+                        )
                 local_attempts.append(
                     {
                         "name": attempt["name"],
@@ -638,6 +780,7 @@ class ImprovedFloorPlanParser:
                         "gap_count": len(built_local["gaps"]),
                         "border_leak_area": stats_local["border_area"],
                         "largest_component_area": stats_local["largest_area"],
+                        "facade_gaps_sealed": facade_sealed,
                     }
                 )
                 if rooms_local and local_selected is None:
@@ -647,6 +790,7 @@ class ImprovedFloorPlanParser:
                         "rooms": rooms_local,
                         "labels": labels_local,
                         "stats": stats_local,
+                        "facade_gaps_sealed": facade_sealed,
                     }
                     if attempt["kernel"] == 0 and not attempt.get("seal_all"):
                         break
@@ -762,18 +906,91 @@ class ImprovedFloorPlanParser:
             result["correction_supported"] = True
             return result
 
+        # A drawn building is outlined by long continuous wall runs. When the
+        # bounding box instead comes from scattered short marks and the only
+        # enclosed area is a single blob against the outline, the "room" is page
+        # texture closed along the bbox edge. Completing that would report an
+        # unusable model as a success, so fail with the structural evidence.
+        if not (probe or {}).get("valid"):
+            longest_h = max(
+                (
+                    end - start
+                    for line in lines
+                    if line["orientation"] == "horizontal"
+                    for start, end in line.get("intervals") or []
+                ),
+                default=0,
+            )
+            longest_v = max(
+                (
+                    end - start
+                    for line in lines
+                    if line["orientation"] == "vertical"
+                    for start, end in line.get("intervals") or []
+                ),
+                default=0,
+            )
+            layout_rooms = selected["rooms"]
+            bbox_area = max(1, walls_bbox["width"] * walls_bbox["height"])
+            free_area = sum(int(room["area_px"]) for room in layout_rooms)
+            if (
+                len(layout_rooms) <= 1
+                and free_area / bbox_area >= 0.9
+                and longest_h < 0.5 * walls_bbox["width"]
+                and longest_v < 0.5 * walls_bbox["height"]
+            ):
+                return self._fail_with_diagnostics(
+                    job_id,
+                    diagnostics_dir,
+                    image,
+                    wall_mask,
+                    selected["built"]["barrier"],
+                    "The detected marks do not outline a building: no wall run spans even "
+                    "half of the detected extent, so the closed area is page texture rather "
+                    "than a room. Upload a clear orthographic floor plan.",
+                    "no_wall_lines",
+                    warnings,
+                    {
+                        "mask": mask_meta,
+                        "longest_horizontal_run_px": longest_h,
+                        "longest_vertical_run_px": longest_v,
+                        "walls_bbox": walls_bbox,
+                        "room_count": len(layout_rooms),
+                        "free_area_share": round(free_area / bbox_area, 3),
+                    },
+                )
+
         attempt = selected["attempt"]
         built = selected["built"]
         rooms = selected["rooms"]
         room_labels = selected["labels"]
         gaps = built["gaps"]
         wall_segments = built["wall_segments"]
+        if selected.get("facade_gaps_sealed"):
+            warnings.append(
+                "The drawn facade left "
+                f"{int(selected['facade_gaps_sealed'])} opening(s) to the page border; "
+                "the building outline was closed along the exterior wall so the rooms "
+                "behind those openings could be segmented."
+            )
+
+        # Use the drawn outer walls as the sheet origin, so metre coordinates
+        # are measured from the building corner on every storey and stray
+        # dimension arrows cannot inflate the footprint.
+        walls_bbox = self._facade_bbox(wall_segments, walls_bbox)
 
         matched_labels, label_scale, dimension_scale = self._match_plan_labels(
             rooms, pdf_labels, (height, width), walls_bbox
         )
         scale, scale_source, scale_verified = self._resolve_scale(
-            walls_bbox, rooms, known_width, known_length, warnings, dimension_scale, label_scale
+            walls_bbox,
+            rooms,
+            known_width,
+            known_length,
+            warnings,
+            dimension_scale,
+            label_scale,
+            thickness_hint=float(line_diagnostics.get("thickness_hint_px") or 0.0) or None,
         )
         if scale_source == "estimated_from_dimensions":
             warnings.append(
@@ -787,23 +1004,6 @@ class ImprovedFloorPlanParser:
             )
         rooms_detected = len(rooms)
         rooms = self._drop_unusable_rooms(rooms, scale, warnings)
-        rooms_dropped = max(0, rooms_detected - len(rooms))
-        label_hints: List[Dict] = []
-        if matched_labels:
-            by_id = {int(room["id"]): room for room in rooms}
-            for hint in matched_labels:
-                room = by_id.get(int(hint["room_id"]))
-                if room is None:
-                    continue
-                room["label_name"] = hint["name"]
-                if hint.get("room_type"):
-                    room["label_room_type"] = hint["room_type"]
-                label_hints.append(hint)
-            if label_hints:
-                warnings.append(
-                    f"{len(label_hints)} room label(s) were read from the PDF text "
-                    "layer and used for naming and scale."
-                )
         if not rooms:
             return self._fail_with_diagnostics(
                 job_id,
@@ -819,9 +1019,80 @@ class ImprovedFloorPlanParser:
             )
 
         edge_mask = self._build_arc_edge_mask(gray, built["barrier"])
+        opening_warnings: List[str] = []
         openings, doorways, windows = self._classify_openings(
-            gaps, room_labels, rooms, built["barrier"], edge_mask, scale, warnings
+            gaps, room_labels, rooms, built["barrier"], edge_mask, scale, opening_warnings
         )
+        printed_scale = scale_source in (
+            "estimated_from_dimensions",
+            "estimated_from_labels",
+        )
+        if not scale_verified and not printed_scale:
+            # Doorways are classified from drawn geometry, so their pixel widths
+            # are known before the sheet's scale is. Re-derive the scale from
+            # those widths and reclassify once, so every metre value on the
+            # model uses the corrected scale. A scale read from the dimensions
+            # printed on the sheet is stronger evidence than the door-width
+            # prior, so it is never overridden.
+            calibration = self._calibrate_scale_from_doors(doorways, walls_bbox, scale)
+            if calibration:
+                previous_scale = scale
+                scale = calibration["scale"]
+                scale_source = "estimated_from_doors"
+                warnings.append(
+                    f"Scale was calibrated from {calibration['doors']} interior door "
+                    f"openings (median {calibration['median_door_px']:.0f} px wide) instead "
+                    "of room sizes."
+                )
+                rooms = self._drop_unusable_rooms(rooms, scale, warnings)
+                if not rooms:
+                    return self._fail_with_diagnostics(
+                        job_id,
+                        diagnostics_dir,
+                        image,
+                        wall_mask,
+                        built["barrier"],
+                        "Only wall cavities or slivers were detected; no usable room remains. "
+                        "Upload a clearer plan with visible room outlines.",
+                        "no_usable_rooms",
+                        warnings,
+                        {"walls_bbox": walls_bbox, "mask": mask_meta},
+                    )
+                opening_warnings = []
+                openings, doorways, windows = self._classify_openings(
+                    gaps, room_labels, rooms, built["barrier"], edge_mask, scale, opening_warnings
+                )
+                if abs(scale / previous_scale - 1.0) > 0.5:
+                    warnings.append(
+                        "The previous scale, estimated from room sizes, disagreed with the "
+                        f"drawing by {scale / previous_scale:.2f}x; all dimensions now use "
+                        "the door-calibrated scale."
+                    )
+        warnings.extend(opening_warnings)
+        rooms_dropped = max(0, rooms_detected - len(rooms))
+        label_hints: List[Dict] = []
+        if matched_labels:
+            by_component = {
+                int(room.get("component_label", -1)): room for room in rooms
+            }
+            for hint in matched_labels:
+                room = by_component.get(int(hint.get("component_label", -1)))
+                if room is None:
+                    continue
+                # Rooms dropped as unusable renumber the survivors, so the id
+                # recorded when the label was matched is stale. Consumers key
+                # label types by this id, and a stale id would type the wrong
+                # room (a toilet labelled as the bedroom beside it).
+                hint["room_id"] = int(room["id"])
+                room["label_name"] = hint["name"]
+                if hint.get("room_type"):
+                    room["label_room_type"] = hint["room_type"]
+                label_hints.append(hint)
+            if label_hints:
+                warnings.append(
+                    f"{len(label_hints)} room label(s) were read from the PDF text "
+                    "layer and used for naming and scale."
+                )
         emit("validating_layout")
 
         self._flag_diagonals(wall_mask, warnings)
@@ -912,8 +1183,14 @@ class ImprovedFloorPlanParser:
 
         scale_verified = bool(scale_verified)
         if not scale_verified:
+            if scale_source == "estimated_from_doors":
+                reasons = "the drawn door widths"
+            elif scale_source == "estimated_from_wall_thickness":
+                reasons = "the drawn wall thickness"
+            else:
+                reasons = "room sizes"
             warnings.append(
-                "Scale was estimated from room sizes, not from verified dimensions. All "
+                f"Scale was estimated from {reasons}, not from verified dimensions. All "
                 "measurements are approximate."
             )
 
@@ -925,18 +1202,65 @@ class ImprovedFloorPlanParser:
             )
 
         warnings = list(dict.fromkeys(warnings))
+        footprint_dimensions = {
+            "width": walls_bbox["width"] / scale,
+            "height": walls_bbox["height"] / scale,
+        }
+        metric_scale = scale_source in {
+            "provided_dimensions",
+            "estimated_from_doors",
+            "estimated_from_dimensions",
+            "estimated_from_labels",
+        }
         stairs: List[Dict] = []
         try:
             from stairs import detect_stairs
 
-            stairs = detect_stairs(image, (origin_x, origin_y), scale)
+            stairs = detect_stairs(
+                image,
+                (origin_x, origin_y),
+                scale,
+                scale_verified=scale_verified,
+                metric_scale=metric_scale,
+                light_lines=bool(mask_meta.get("inverted")),
+                entry_points=[
+                    (float(door["center_m"][0]), float(door["center_m"][1]))
+                    for door in doorways
+                    if door.get("center_m")
+                ],
+                detect_partial=detect_partial_stairs,
+            )
         except Exception as exc:  # Detection is additive; never block a plan.
             warnings.append(f"Stair detection was skipped: {exc}")
-        if stairs:
+        stairs = self._reject_stairs_outside_envelope(stairs, walls_bbox, warnings)
+        complete_stairs = [stair for stair in stairs if not stair.get("partial")]
+        partial_stairs = [stair for stair in stairs if stair.get("partial")]
+        if complete_stairs:
             warnings.append(
-                f"{len(stairs)} staircase region(s) were detected in the plan and will be "
-                "reconstructed with treads and a slab opening where a connecting floor exists."
+                f"{len(complete_stairs)} staircase region(s) were detected in the plan "
+                "and will be reconstructed with treads and a slab opening where a "
+                "connecting floor exists."
             )
+        if partial_stairs:
+            warnings.append(
+                f"{len(partial_stairs)} stairwell location(s) were identified from the "
+                "treads that arrive at this storey. They are used to align the storeys; "
+                "the flight itself is built from the storey it leaves."
+            )
+        if stairs:
+            self._merge_stair_fragments(rooms, complete_stairs, doorways, warnings)
+            if self._add_stairwell_rooms(
+                rooms,
+                complete_stairs,
+                warnings,
+                origin=(origin_x, origin_y),
+                scale=scale,
+                footprint_m=footprint_dimensions,
+            ):
+                warnings.append(
+                    "Stairwell circulation space was added around the staircase so the "
+                    "flight starts and ends on walkable floor."
+                )
         self._save_success_diagnostics(
             diagnostics_dir,
             image,
@@ -1143,6 +1467,90 @@ class ImprovedFloorPlanParser:
         """
         return max(3, int(round(min_side * ratio)) | 1)
 
+    @staticmethod
+    def _strip_site_frames(mask: np.ndarray) -> Tuple[np.ndarray, Dict]:
+        """Remove thin page/site frames that enclose the whole drawing.
+
+        Presentation sheets often draw a plot boundary or title-block frame
+        around the plan. That frame is a closed outline with a large bounding
+        box, so it survives thickness filtering and then sets the footprint of
+        the building, which cascades into a wrong scale and an unregisterable
+        storey. A building facade is a *thick* outline that shares its stroke
+        width with the interior walls, so only frames that are both thin and
+        far larger than the rest of the line work are removed.
+        """
+        height, width = mask.shape
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, 8)
+        if count <= 2:
+            return mask, {"frames_removed": 0}
+        image_area = float(height * width)
+        components = []
+        for label in range(1, count):
+            x, y, w, h, area = [int(value) for value in stats[label]]
+            if area <= 0 or w <= 0 or h <= 0:
+                continue
+            crop = (labels[y : y + h, x : x + w] == label).astype(np.uint8)
+            distance = cv2.distanceTransform(crop, cv2.DIST_L2, 5)
+            components.append(
+                {
+                    "label": label,
+                    "bbox": (x, y, w, h),
+                    "area": area,
+                    "fill": area / float(max(1, w * h)),
+                    "stroke_px": float(distance.max()) * 2.0,
+                }
+            )
+        if not components:
+            return mask, {"frames_removed": 0}
+        solid = [
+            entry
+            for entry in components
+            if entry["fill"] >= 0.01 and entry["area"] >= 0.0003 * image_area
+        ]
+        if not solid:
+            return mask, {"frames_removed": 0}
+        max_stroke = max(entry["stroke_px"] for entry in solid)
+        thick = [entry for entry in solid if entry["stroke_px"] >= 0.55 * max_stroke]
+        if not thick:
+            return mask, {"frames_removed": 0}
+        thick_area = sum(entry["area"] for entry in thick)
+        if thick_area < 0.002 * image_area:
+            return mask, {"frames_removed": 0}
+        tx0 = min(entry["bbox"][0] for entry in thick)
+        ty0 = min(entry["bbox"][1] for entry in thick)
+        tx1 = max(entry["bbox"][0] + entry["bbox"][2] for entry in thick)
+        ty1 = max(entry["bbox"][1] + entry["bbox"][3] for entry in thick)
+        remove = np.zeros_like(labels)
+        removed_strokes = []
+        for entry in components:
+            x, y, w, h = entry["bbox"]
+            if w * h < 0.45 * image_area:
+                continue
+            # A frame is nearly all empty space inside its own bounding box.
+            if entry["fill"] > 0.02:
+                continue
+            # ...its stroke is a hairline next to the building's walls...
+            if entry["stroke_px"] > max(5.0, 0.5 * max_stroke):
+                continue
+            # ...and it encloses the thick wall work instead of being it.
+            if not (
+                x <= tx0 + 2
+                and y <= ty0 + 2
+                and x + w >= tx1 - 2
+                and y + h >= ty1 - 2
+            ):
+                continue
+            remove[labels == entry["label"]] = 1
+            removed_strokes.append(entry["stroke_px"])
+        if not removed_strokes:
+            return mask, {"frames_removed": 0}
+        cleaned = mask.copy()
+        cleaned[remove > 0] = 0
+        return cleaned, {
+            "frames_removed": len(removed_strokes),
+            "removed_stroke_px": round(max(removed_strokes), 2),
+        }
+
     def _extract_wall_mask(
         self,
         gray: np.ndarray,
@@ -1183,6 +1591,7 @@ class ImprovedFloorPlanParser:
             _, binary = cv2.threshold(source, threshold, 255, cv2.THRESH_BINARY_INV)
             binary = close_hatching(binary)
             binary = _clean_specks(binary, max(20, int(0.00002 * height * width)))
+            binary, _ = self._strip_site_frames(binary)
             foreground = float(np.count_nonzero(binary)) / float(height * width)
             if foreground < 0.0005 or foreground > 0.72:
                 return
@@ -1214,6 +1623,7 @@ class ImprovedFloorPlanParser:
             )
             adaptive = close_hatching(adaptive)
             adaptive = _clean_specks(adaptive, max(20, int(0.00002 * height * width)))
+            adaptive, _ = self._strip_site_frames(adaptive)
             foreground = float(np.count_nonzero(adaptive)) / float(height * width)
             if 0.0005 <= foreground <= 0.72:
                 score, detail = self._mask_structure_score(adaptive, min_line, max_thickness)
@@ -1250,6 +1660,21 @@ class ImprovedFloorPlanParser:
                     "analysis found no usable wall candidates in this floor plan."
                 )
             candidates = matching
+        else:
+            # A sheet whose pixels are mostly dark is a light-on-dark drawing:
+            # the line work is white.  Adaptive thresholds on such a sheet trace
+            # the dark floor fill instead and yield a doubled, fragmented wall
+            # model, so only the inverted candidates are kept.  This is the same
+            # polarity test the plan validator reports.
+            dark_ratio = float(np.mean(smooth < 128))
+            light_ratio = 1.0 - dark_ratio
+            if (
+                dark_ratio > MAX_WALL_PIXEL_RATIO
+                and MIN_WALL_PIXEL_RATIO <= light_ratio <= MAX_WALL_PIXEL_RATIO
+            ):
+                matching = [item for item in candidates if item["inverted"]]
+                if matching:
+                    candidates = matching
 
         if not candidates:
             fallback = np.zeros_like(gray)
@@ -1301,6 +1726,18 @@ class ImprovedFloorPlanParser:
                 known_length,
                 color_image=color_image,
             )
+            # Wall poché is a minority of a floor-plan sheet. A mask whose ink
+            # covers a quarter of the page has read the room fill as wall, which
+            # is what an inverted mask does to a dark-on-light drawing. Such a
+            # mask encloses a few arbitrary blobs and would pass the layout gate
+            # while losing every real room.
+            if candidate["foreground_ratio"] > 0.22:
+                probe = candidate["probe"]
+                probe.setdefault("issues", []).append(
+                    f"wall work covers {candidate['foreground_ratio']:.0%} of the "
+                    "sheet, so floor or background fill is being read as wall"
+                )
+                probe["valid"] = False
 
         def layout_distance(a: Dict, b: Dict) -> int:
             probe_a, probe_b = a.get("probe") or {}, b.get("probe") or {}
@@ -1331,29 +1768,47 @@ class ImprovedFloorPlanParser:
             else:
                 clusters.append([candidate])
 
+        def cluster_key(cluster: List[Dict]) -> Tuple[float, float]:
+            # Consensus across thresholds is evidence that a layout is stable,
+            # but a layout that loses rooms to a missing facade is reproduced
+            # just as faithfully as an intact one. Rank by the completeness of
+            # the layout the cluster actually produces and give agreement only
+            # a bounded bonus, so it cannot outweigh a materially better parse.
+            layout_score = max(
+                float(item["probe"].get("score") or 0) for item in cluster
+            )
+            consensus = min(len(cluster) - 1, 3) * 0.10
+            return (
+                round(layout_score + consensus, 4),
+                max(item["score"] for item in cluster),
+            )
+
         best: Dict
         cluster_size = 0
         cluster_count = 0
         if clusters:
-            best_cluster = max(
-                clusters,
-                key=lambda cluster: (
-                    len(cluster),
-                    max(float(item["probe"].get("score") or 0) for item in cluster),
-                    max(item["score"] for item in cluster),
-                ),
-            )
+            best_cluster = max(clusters, key=cluster_key)
             cluster_size = len(best_cluster)
             cluster_count = len(clusters)
             best = max(
                 best_cluster,
                 key=lambda item: (
-                    round(float((item["probe"].get("coverage") or 0)), 2),
+                    float(item["probe"].get("score") or 0),
                     item["score"],
                 ),
             )
         else:
-            best = max(candidates, key=lambda item: item["score"])
+            # No candidate cleared the validity gate. Rank the fallback by the
+            # completeness of the layout it actually produces: a leaked mask can
+            # carry more ink yet fragment every room, while a cleaner threshold
+            # traces the real partitions. Structural score only breaks ties.
+            best = max(
+                candidates,
+                key=lambda item: (
+                    float((item.get("probe") or {}).get("score") or 0),
+                    item["score"],
+                ),
+            )
         probe = best.get("probe")
         layout_valid = bool(probe and probe.get("valid"))
 
@@ -1376,7 +1831,8 @@ class ImprovedFloorPlanParser:
             if rejected:
                 warnings.append(
                     "No threshold produced a physically plausible room layout; the parser "
-                    "used the strongest wall structure instead. Review the wall preview."
+                    "used the most complete room layout available instead. Review the wall "
+                    "preview."
                 )
 
         candidate_summaries = []
@@ -1395,6 +1851,7 @@ class ImprovedFloorPlanParser:
                     "footprint_m": item_probe.get("footprint_m"),
                     "scale_pixels_per_meter": item_probe.get("scale_pixels_per_meter"),
                     "room_coverage": item_probe.get("coverage"),
+                    "border_leak_ratio": item_probe.get("border_leak_ratio"),
                     "selected": item is best,
                 }
             )
@@ -1420,6 +1877,75 @@ class ImprovedFloorPlanParser:
         }
         return best["mask"], meta, probe
 
+    def _strip_annotations(
+        self, mask: np.ndarray, min_side: int
+    ) -> Tuple[np.ndarray, Dict]:
+        """Remove room captions and symbols that are not part of the wall network.
+
+        Lettering is drawn as thick as a wall stroke, so neither thickness nor
+        length filtering separates it from walls.  Captions are, however,
+        disconnected ink blobs that either contain letter counters (holes) or
+        are compact blocks with text-like proportions.  Left in place their
+        strokes are scanned as short wall runs, and gap sealing then welds
+        those runs into a full partition straight through a room.
+        """
+        binary = (mask > 0).astype(np.uint8)
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(binary, 8)
+        if count <= 1:
+            return mask, {"components": 0, "removed": 0}
+        height, width = mask.shape
+        image_area = float(height * width)
+        cleaned = mask.copy()
+        removed: List[Dict] = []
+        for index in range(1, count):
+            x = int(stats[index, cv2.CC_STAT_LEFT])
+            y = int(stats[index, cv2.CC_STAT_TOP])
+            w = int(stats[index, cv2.CC_STAT_WIDTH])
+            h = int(stats[index, cv2.CC_STAT_HEIGHT])
+            area = int(stats[index, cv2.CC_STAT_AREA])
+            span = max(w, h)
+            fill = area / float(max(1, w * h))
+            component = (labels[y : y + h, x : x + w] == index).astype(np.uint8)
+            contours, hierarchy = cv2.findContours(
+                component, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE
+            )
+            holes = 0
+            if hierarchy is not None:
+                holes = int(sum(1 for item in hierarchy[0] if item[3] >= 0))
+            small = span <= 0.35 * min_side and area <= 0.02 * image_area
+            # Text words sit in a narrow band of heights and never turn into
+            # the needle-thin proportions of a wall stroke or window line.
+            text_like = (
+                span <= 0.2 * min_side
+                and area <= 0.008 * image_area
+                and min(w, h) >= 0.012 * min_side
+                and fill >= 0.35
+                and span <= 6 * max(1, min(w, h))
+            )
+            # A wall stopped by a doorway is left as a solid rectangular stub.
+            # At small spans it looks exactly like a lettering block, but it is
+            # solid wall-thickness bar work; word blocks are not solid and keep
+            # their letter counters.
+            wall_stub = (
+                holes == 0
+                and fill >= 0.85
+                and min(w, h) >= 4
+                and span >= 4 * max(1, min(w, h))
+            )
+            if wall_stub:
+                continue
+            if (small and holes >= 2) or text_like:
+                cleaned[labels == index] = 0
+                removed.append(
+                    {
+                        "bbox": [x, y, w, h],
+                        "area": area,
+                        "holes": holes,
+                        "reason": "lettering" if holes >= 2 else "symbol",
+                    }
+                )
+        return cleaned, {"components": count - 1, "removed": len(removed)}
+
     def _probe_layout(
         self,
         mask: np.ndarray,
@@ -1429,11 +1955,13 @@ class ImprovedFloorPlanParser:
         known_length: Optional[float],
         color_image: Optional[np.ndarray] = None,
     ) -> Dict:
+        mask, annotations = self._strip_annotations(mask, min_side)
         structural = self._extract_structural_bands(mask, min_line, min_side)
         segments = structural["segments"]
         probe: Dict = {
             "segments": segments,
             "structural": structural["diagnostics"],
+            "annotations": annotations,
             "lines": [],
             "line_diagnostics": {},
             "bbox": None,
@@ -1441,6 +1969,7 @@ class ImprovedFloorPlanParser:
             "provisional_scale": None,
             "rooms": [],
             "coverage": 0.0,
+            "border_leak_ratio": 0.0,
             "valid": False,
             "issues": [],
             "score": 0.0,
@@ -1464,7 +1993,12 @@ class ImprovedFloorPlanParser:
             probe["issues"].append("wall footprint too small")
             return probe
 
-        provisional_scale = self._provisional_scale(bbox, known_width, known_length)
+        provisional_scale = self._provisional_scale(
+            bbox,
+            known_width,
+            known_length,
+            thickness_hint=float(line_diagnostics.get("thickness_hint_px") or 0.0) or None,
+        )
         probe["provisional_scale"] = provisional_scale
         door_max_px = max(10, int(MAX_SEALED_GAP_M * provisional_scale))
         thickness_hint = float(line_diagnostics.get("thickness_hint_px") or 1.0)
@@ -1485,15 +2019,39 @@ class ImprovedFloorPlanParser:
         built = self._build_barrier(
             lines, mask, bbox, caps["interior_px"], caps["exterior_px"]
         )
-        rooms, _, _ = self._segment_rooms(built["barrier"], mask.shape, [])
-        probe["rooms"] = rooms
+        rooms, labels, _ = self._segment_rooms(built["barrier"], mask.shape, [])
+        if self._border_leak_ratio(labels, bbox, mask.shape) > 0.45:
+            closed, _ = self._close_facade_leaks(built["barrier"], bbox)
+            closed_rooms, closed_labels, _ = self._segment_rooms(
+                closed, mask.shape, []
+            )
+            if len(closed_rooms) > len(rooms):
+                built["barrier"] = closed
+                rooms, labels = closed_rooms, closed_labels
         if not rooms:
+            probe["rooms"] = rooms
             probe["issues"].append("no enclosed rooms")
             return probe
+        probe["border_leak_ratio"] = self._border_leak_ratio(labels, bbox, mask.shape)
 
         scale, _, _ = self._resolve_scale(
-            bbox, rooms, known_width, known_length, []
+            bbox,
+            rooms,
+            known_width,
+            known_length,
+            [],
+            thickness_hint=thickness_hint
+            if thickness_hint >= MIN_STROKE_SCALE_PX
+            else None,
         )
+        # Judge the layout the parser will actually deliver: thin wall cavities
+        # and tread slivers are dropped downstream, so counting them here would
+        # reject a correct layout for fragments that never become rooms.
+        rooms = self._drop_unusable_rooms(rooms, scale, [])
+        probe["rooms"] = rooms
+        if not rooms:
+            probe["issues"].append("no room large enough to stand in")
+            return probe
         probe["scale_pixels_per_meter"] = float(scale)
         width_m = bbox["width"] / scale
         height_m = bbox["height"] / scale
@@ -1511,10 +2069,36 @@ class ImprovedFloorPlanParser:
             issues.append(
                 f"implausible building size {width_m:.1f}x{height_m:.1f} m"
             )
-        if not 1.6 <= median_side_m <= 12.0:
+        if not 1.0 <= median_side_m <= 12.0:
             issues.append(f"implausible median room width {median_side_m:.1f} m")
         if not 0.25 <= coverage <= 0.97:
             issues.append(f"implausible room coverage {coverage:.0%}")
+        if coverage >= 0.9 and len(rooms) <= 2:
+            # Nearly the whole floor resolving to one open area means the
+            # barrier closed every interior doorway gap, merging the rooms
+            # behind them. A real open-plan storey would still carry the
+            # partition stubs that produced the wall lines driving this parse.
+            issues.append(
+                f"{coverage:.0%} of the floor is one open area in "
+                f"{len(rooms)} room(s); interior partitions are missing"
+            )
+        leak_ratio = float(probe.get("border_leak_ratio") or 0.0)
+        if leak_ratio > 0.45:
+            issues.append(
+                f"{leak_ratio:.0%} of the building outline is open to the page border "
+                "(a facade wall is missing)"
+            )
+        if len(rooms) >= 4:
+            room_area = float(sum(room["area_px"] for room in rooms) or 1)
+            largest_share = max(room["area_px"] for room in rooms) / room_area
+            # Open-plan living/dining areas legitimately dominate a storey, so
+            # only a room that swallows well over half the floor is evidence
+            # that a partition was lost.
+            if largest_share > 0.6:
+                issues.append(
+                    f"one room holds {largest_share:.0%} of all room area, so interior "
+                    "walls between it and the adjacent rooms are missing"
+                )
         room_density_limit = max(4.0, (width_m * height_m) / 6.0)
         if len(rooms) > room_density_limit:
             issues.append(f"{len(rooms)} room fragments for a {width_m * height_m:.0f} m2 plan")
@@ -1524,6 +2108,34 @@ class ImprovedFloorPlanParser:
             coverage + min(0.25, len(rooms) / 40.0), 4
         )
         return probe
+
+    @staticmethod
+    def _border_leak_ratio(
+        labels: np.ndarray, bbox: Dict, image_shape: Tuple[int, int]
+    ) -> float:
+        """Share of the building outline whose free space reaches the page border.
+
+        A closed facade keeps the page background out of the wall bounding box.
+        When a facade run is missing, the flood fill runs from the outside into
+        the building and whole rooms dissolve into the background, so the parsed
+        layout loses rooms that are clearly drawn on the sheet.
+        """
+        height, width = image_shape
+        border_labels = set(labels[0, :].tolist()) | set(labels[-1, :].tolist())
+        border_labels |= set(labels[:, 0].tolist()) | set(labels[:, -1].tolist())
+        border_labels.discard(0)
+        if not border_labels:
+            return 0.0
+        x0 = max(0, int(bbox["x"]))
+        y0 = max(0, int(bbox["y"]))
+        x1 = min(width, int(bbox["x"] + bbox["width"]))
+        y1 = min(height, int(bbox["y"] + bbox["height"]))
+        if x1 <= x0 or y1 <= y0:
+            return 0.0
+        crop = labels[y0:y1, x0:x1]
+        open_labels = np.fromiter(border_labels, dtype=crop.dtype)
+        leaks = np.isin(crop, open_labels)
+        return float(np.count_nonzero(leaks)) / float(crop.size)
 
     def _mask_structure_score(
         self, binary: np.ndarray, min_line: int, max_thickness: int
@@ -1696,13 +2308,43 @@ class ImprovedFloorPlanParser:
         min_line_thickness = (
             max(2, int(math.ceil(thickness_hint * 0.65))) if thickness_hint >= 3 else 1
         )
+        thin_line_thickness = (
+            max(3, int(math.ceil(thickness_hint * 0.45))) if thickness_hint >= 3 else 1
+        )
+
+        def cluster_span(cluster: Dict) -> Tuple[int, int]:
+            if cluster["orientation"] == "horizontal":
+                return (
+                    min(item["start_px"][0] for item in cluster["segments"]),
+                    max(item["end_px"][0] for item in cluster["segments"]),
+                )
+            return (
+                min(item["start_px"][1] for item in cluster["segments"]),
+                max(item["end_px"][1] for item in cluster["segments"]),
+            )
+
+        def abuts(walls: List[Dict], orientation: str, pos: int, along: int, tol: int) -> bool:
+            """Whether the wall cross-section at (along, pos) meets a drawn wall."""
+            for wall in walls:
+                if wall["orientation"] == orientation:
+                    continue
+                if abs(int(wall["pos"]) - along) > tol:
+                    continue
+                low, high = cluster_span(wall)
+                if low - tol <= pos <= high + tol:
+                    return True
+            return False
 
         lines: List[Dict] = []
+        thin_pending: List[Dict] = []
+        thin_kept = 0
         for cluster in clusters:
             total_segment_length = sum(item["length_px"] for item in cluster["segments"])
             if total_segment_length < max(min_line, int(0.02 * min_side)):
                 continue
             if cluster["thickness_px"] < min_line_thickness:
+                if cluster["thickness_px"] >= thin_line_thickness:
+                    thin_pending.append(cluster)
                 continue
             intervals = self._scan_wall_line(wall_mask, cluster, min_line)
             if not intervals:
@@ -1711,6 +2353,42 @@ class ImprovedFloorPlanParser:
             cluster["pos"] = int(round(cluster["pos"]))
             cluster["thickness_px"] = max(1, int(cluster["thickness_px"]))
             lines.append(cluster)
+
+        # Some plans draw interior partitions at half the facade's line weight.
+        # Dropping them wholesale merges every room behind a doorway into one
+        # component, so a thin run is kept when it is long and both of its ends
+        # meet a drawn wall; furniture outlines and dimension strings do not
+        # bridge two walls, and a sparse wall network is itself the evidence
+        # that the thick strokes alone are incomplete.
+        if thin_pending and len(lines) < 18:
+            tol = max(3, int(round(thickness_hint)))
+            span_floor = max(4 * int(round(thickness_hint)), int(0.15 * min_side))
+            strong = list(lines)
+            thin_kept = 0
+            for cluster in thin_pending:
+                low, high = cluster_span(cluster)
+                if high - low < span_floor:
+                    continue
+                if cluster["orientation"] == "horizontal":
+                    ends = (
+                        abuts(strong, "vertical", int(cluster["pos"]), low, tol)
+                        and abuts(strong, "vertical", int(cluster["pos"]), high, tol)
+                    )
+                else:
+                    ends = (
+                        abuts(strong, "horizontal", int(cluster["pos"]), low, tol)
+                        and abuts(strong, "horizontal", int(cluster["pos"]), high, tol)
+                    )
+                if not ends:
+                    continue
+                intervals = self._scan_wall_line(wall_mask, cluster, min_line)
+                if not intervals:
+                    continue
+                cluster["intervals"] = intervals
+                cluster["pos"] = int(round(cluster["pos"]))
+                cluster["thickness_px"] = max(1, int(cluster["thickness_px"]))
+                lines.append(cluster)
+                thin_kept += 1
 
         if not lines:
             warnings.append(
@@ -1730,6 +2408,7 @@ class ImprovedFloorPlanParser:
             "minimum_line_thickness_px": min_line_thickness,
             "candidate_clusters": len(clusters),
             "kept_lines": len(lines),
+            "thin_lines_kept": thin_kept if thin_pending else 0,
             **decorative_diagnostics,
         }
         return lines, diagnostics
@@ -1748,8 +2427,8 @@ class ImprovedFloorPlanParser:
         the wall poché (red beds on a tan plan, bright orange door leaves).  Those
         runs sit collinear with real walls, so they survive thickness filtering
         and then gap sealing welds them into full-height phantom partitions.  The
-        wall colour is calibrated from the exterior runs, so this adapts to any
-        palette instead of assuming black-on-white line work.
+        wall colour is taken from the dominant ink cluster on the sheet, so this
+        adapts to any palette instead of assuming black-on-white line work.
         """
         if (
             color_image is None
@@ -1764,25 +2443,6 @@ class ImprovedFloorPlanParser:
         near_white = np.min(color_image, axis=2) >= 235
         ink = (wall_mask > 0) & ~near_white
         height, width = wall_mask.shape
-        bbox = self._bounds_of_lines(lines)
-
-        def is_exterior(line: Dict) -> bool:
-            slack = max(8, line["thickness_px"])
-            if line["orientation"] == "horizontal":
-                return (
-                    min(
-                        abs(line["pos"] - bbox["y"]),
-                        abs(line["pos"] - (bbox["y"] + bbox["height"])),
-                    )
-                    <= slack
-                )
-            return (
-                min(
-                    abs(line["pos"] - bbox["x"]),
-                    abs(line["pos"] - (bbox["x"] + bbox["width"])),
-                )
-                <= slack
-            )
 
         def run_color(line: Dict, start: int, end: int) -> Optional[Tuple[float, float]]:
             pos = int(round(line["pos"]))
@@ -1805,23 +2465,40 @@ class ImprovedFloorPlanParser:
             gap = abs(a - b) % 180.0
             return min(gap, 180.0 - gap)
 
-        samples: List[Tuple[Dict, int, float, float]] = []
-        exterior_colors: List[Tuple[float, float]] = []
+        samples: List[Tuple[Dict, int, float, float, int]] = []
         for line in lines:
-            exterior_line = is_exterior(line)
             for index, (start, end) in enumerate(line["intervals"]):
                 color = run_color(line, start, end)
                 if color is None:
                     continue
-                samples.append((line, index, color[0], color[1]))
-                if exterior_line:
-                    exterior_colors.append(color)
+                samples.append((line, index, color[0], color[1], int(end - start)))
 
-        if len(exterior_colors) < 2:
-            return lines, {"decorative_filter": "skipped_no_reference"}
+        if not samples:
+            return lines, {"decorative_filter": "skipped_no_samples"}
 
-        reference_hue = float(np.median([color[0] for color in exterior_colors]))
-        reference_sat = float(np.median([color[1] for color in exterior_colors]))
+        # The reference colour must come from the building's own line work.
+        # Bounding-box-edge runs are unreliable: on presentation sheets the
+        # outer edge is a red dimension string or a green plot boundary, and
+        # calibrating from it makes the filter drop the tan walls instead of
+        # the annotation. Weight every run by its length and keep the
+        # dominant ink cluster, which is the wall poché on any real plan.
+        bins = np.zeros(15)
+        for _, _, hue_value, sat_value, length in samples:
+            if sat_value < 40:
+                continue
+            bins[min(14, int(float(hue_value) // 12))] += length
+        if float(bins.max()) <= 0:
+            return lines, {"decorative_filter": "skipped_neutral_walls"}
+        best_bin = int(bins.argmax())
+        cluster = [
+            (hue_value, sat_value, length)
+            for _, _, hue_value, sat_value, length in samples
+            if sat_value >= 40 and int(float(hue_value) // 12) == best_bin
+        ]
+        if not cluster:
+            return lines, {"decorative_filter": "skipped_neutral_walls"}
+        reference_hue = float(np.median([item[0] for item in cluster]))
+        reference_sat = float(np.median([item[1] for item in cluster]))
         if reference_sat < 50:
             # Neutral (black/grey) walls carry no usable hue; the mask is already
             # clean, so leave it alone rather than invent a colour reference.
@@ -1831,9 +2508,9 @@ class ImprovedFloorPlanParser:
         saturation_excess = 60.0
         minimum_length = max(14, int(0.02 * min_side))
         drop = set()
-        for line, index, run_hue, run_sat in samples:
+        for line, index, run_hue, run_sat, _ in samples:
             start, end = line["intervals"][index]
-            if end - start < minimum_length or is_exterior(line):
+            if end - start < minimum_length:
                 continue
             chromatic_drift = (
                 run_sat >= 60.0
@@ -1854,7 +2531,7 @@ class ImprovedFloorPlanParser:
         total_length = sum(end - start for line in lines for start, end in line["intervals"])
         dropped_length = sum(
             line["intervals"][index][1] - line["intervals"][index][0]
-            for line, index, _, _ in samples
+            for line, index, _, _, _ in samples
             if (id(line), index) in drop
         )
         ratio = dropped_length / float(total_length or 1)
@@ -1930,6 +2607,58 @@ class ImprovedFloorPlanParser:
                 merged.append((start, end))
         minimum_length = max(4, min_line // 2)
         return [item for item in merged if item[1] - item[0] >= minimum_length]
+
+    def _facade_bbox(self, segments: List[Dict], fallback: Dict) -> Dict:
+        """Outermost building envelope from the longest wall lines.
+
+        The raw line bounding box also catches dimension arrows, captions and
+        furniture fragments, which inflates the footprint and shifts the sheet
+        origin by a metre or more — and two storeys of one house then no longer
+        share a coordinate frame. Only segments at least a third as long as the
+        longest segment in their orientation can lie on the facade, so the
+        envelope is taken from those alone.
+        """
+        if not segments:
+            return fallback
+        limits: Dict[str, float] = {}
+        lengths: Dict[str, List] = {"horizontal": [], "vertical": []}
+        for seg in segments:
+            orientation = seg.get("orientation")
+            start = seg.get("start_px") or []
+            end = seg.get("end_px") or []
+            if orientation not in lengths or len(start) < 2 or len(end) < 2:
+                continue
+            length = math.hypot(float(end[0]) - float(start[0]), float(end[1]) - float(start[1]))
+            lengths[orientation].append((length, seg, start, end))
+        for orientation, entries in lengths.items():
+            if entries:
+                limits[orientation] = max(entry[0] for entry in entries) * 0.35
+        xs: List[float] = []
+        ys: List[float] = []
+        for orientation, entries in lengths.items():
+            for length, seg, start, end in entries:
+                if length < limits.get(orientation, 0):
+                    continue
+                half = float(seg.get("thickness_px") or 0.0) / 2.0
+                if orientation == "horizontal":
+                    xs.extend([float(start[0]), float(end[0])])
+                    ys.extend([float(start[1]) - half, float(start[1]) + half])
+                else:
+                    xs.extend([float(start[0]) - half, float(start[0]) + half])
+                    ys.extend([float(start[1]), float(end[1])])
+        if not xs or not ys:
+            return fallback
+        x0, x1 = min(xs), max(xs)
+        y0, y1 = min(ys), max(ys)
+        width, height = x1 - x0, y1 - y0
+        if width < fallback["width"] * 0.5 or height < fallback["height"] * 0.5:
+            return fallback
+        return {
+            "x": int(round(x0)),
+            "y": int(round(y0)),
+            "width": int(round(width)),
+            "height": int(round(height)),
+        }
 
     def _bounds_of_lines(self, lines: List[Dict]) -> Dict:
         xs: List[float] = []
@@ -2070,10 +2799,27 @@ class ImprovedFloorPlanParser:
                 gap_width = start_b - end_a
                 if gap_width <= 0:
                     continue
-                flank_length = max(end_a - start_a, end_b - start_b)
-                sealed = gap_width <= seal_cap and (
-                    gap_width <= 3 or flank_length >= min_seal_flank
-                )
+                flank_a = end_a - start_a
+                flank_b = end_b - start_b
+                flank_short = min(flank_a, flank_b)
+                flank_long = max(flank_a, flank_b)
+                drawing_gap = gap_width <= max(3, half)
+                # A doorway leaves wall on both sides. Two long runs are a
+                # doorway; one long run plus a jamb-length stub is the same
+                # opening drawn against a perpendicular wall. A long run facing
+                # a wall's cross-section (a short stub) is room interior, and
+                # sealing it partitions a closet or splits a room in two.
+                jamb_length = max(3, int(1.5 * thickness))
+                if line.get("exterior"):
+                    # The facade must stay closed: an opening in it is a real
+                    # door or window even when the drawn pier beside it is short.
+                    doorway_flanked = flank_long >= min_seal_flank
+                else:
+                    doorway_flanked = flank_short >= min_seal_flank or (
+                        flank_long >= 2 * min_seal_flank
+                        and flank_short >= jamb_length
+                    )
+                sealed = gap_width <= seal_cap and (drawing_gap or doorway_flanked)
                 gap = {
                     "id": len(gaps),
                     "orientation": orientation,
@@ -2085,7 +2831,7 @@ class ImprovedFloorPlanParser:
                     "sealed": bool(sealed),
                     "seal_reason": (
                         "drawing_gap"
-                        if gap_width <= 3
+                        if drawing_gap
                         else ("opening_candidate" if sealed else "open_passage")
                     ),
                     "rooms": [None, None],
@@ -2116,6 +2862,91 @@ class ImprovedFloorPlanParser:
                 barrier, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)
             )
         return {"barrier": barrier, "gaps": gaps, "wall_segments": wall_segments}
+
+    def _close_facade_leaks(
+        self,
+        barrier: np.ndarray,
+        bbox: Optional[Dict],
+        max_passes: int = 4,
+    ) -> Tuple[np.ndarray, int]:
+        """Seal facade gaps the drawn wall work leaves open to the page border.
+
+        A facade drawn as a thin parapet or a run of windows can be missed by
+        the wall-line scan, so the page background floods into the building and
+        every room behind an open interior door dissolves into the exterior
+        region.  The building envelope is the outer wall bounding box, so a gap
+        that lets the background cross that envelope is missing wall work, not
+        an interior passage.  Closing the envelope along only the leaking runs
+        keeps the interior rooms segmentable without inventing interior walls.
+        """
+        if bbox is None or not barrier.size:
+            return barrier, 0
+        height, width = barrier.shape
+        x0 = max(0, int(bbox["x"]))
+        y0 = max(0, int(bbox["y"]))
+        x1 = min(width - 1, int(round(bbox["x"] + bbox["width"])) - 1)
+        y1 = min(height - 1, int(round(bbox["y"] + bbox["height"])) - 1)
+        if x1 - x0 < 4 or y1 - y0 < 4:
+            return barrier, 0
+        sealed = 0
+        for _ in range(max_passes):
+            free = (barrier == 0).astype(np.uint8)
+            _, labels = cv2.connectedComponents(free, 4)
+            border_labels = (
+                set(labels[0, :].tolist())
+                | set(labels[-1, :].tolist())
+                | set(labels[:, 0].tolist())
+                | set(labels[:, -1].tolist())
+            )
+            border_labels.discard(0)
+            if not border_labels:
+                break
+            leaked = np.isin(labels, list(border_labels))
+            runs: List[Tuple[str, int, int, int]] = []
+            for y in (y0, y1):
+                start = None
+                for x in range(x0, x1 + 1):
+                    if leaked[y, x]:
+                        start = x if start is None else start
+                    elif start is not None:
+                        runs.append(("horizontal", y, start, x - 1))
+                        start = None
+                if start is not None:
+                    runs.append(("horizontal", y, start, x1))
+            for x in (x0, x1):
+                start = None
+                for y in range(y0, y1 + 1):
+                    if leaked[y, x]:
+                        start = y if start is None else start
+                    elif start is not None:
+                        runs.append(("vertical", x, start, y - 1))
+                        start = None
+                if start is not None:
+                    runs.append(("vertical", x, start, y1))
+            if not runs:
+                break
+            pad = 3
+            for orientation, position, start, end in runs:
+                low = max(0, start - pad)
+                high = min((width if orientation == "horizontal" else height) - 1, end + pad)
+                if orientation == "horizontal":
+                    cv2.rectangle(
+                        barrier,
+                        (low, max(0, position - 1)),
+                        (high, min(height - 1, position + 1)),
+                        255,
+                        -1,
+                    )
+                else:
+                    cv2.rectangle(
+                        barrier,
+                        (max(0, position - 1), low),
+                        (min(width - 1, position + 1), high),
+                        255,
+                        -1,
+                    )
+            sealed += len(runs)
+        return barrier, sealed
 
     def _segment_rooms(
         self, barrier: np.ndarray, image_shape: Tuple[int, int], warnings: List[str]
@@ -2184,6 +3015,47 @@ class ImprovedFloorPlanParser:
         return rooms, labels, {"border_area": int(border_area), "largest_area": int(largest_area)}
 
     @staticmethod
+    def _reject_stairs_outside_envelope(
+        stairs: List[Dict], walls_bbox: Dict, warnings: List[str]
+    ) -> List[Dict]:
+        """Drop stair-like raster regions outside the building outline.
+
+        Page margins and the bitmap border can carry faint periodic bands that
+        the tread scanner mistakes for a flight. Architecture cannot exist
+        beyond the exterior walls, so a stair whose tread band leaves the
+        detected wall envelope is not real and must not seed a stairwell room.
+        """
+        if not stairs or not walls_bbox:
+            return stairs
+        min_x = float(walls_bbox["x"])
+        min_y = float(walls_bbox["y"])
+        max_x = min_x + float(walls_bbox["width"])
+        max_y = min_y + float(walls_bbox["height"])
+        kept: List[Dict] = []
+        rejected = 0
+        for stair in stairs:
+            box = stair.get("bbox_px")
+            if not box or len(box) < 4:
+                kept.append(stair)
+                continue
+            x, y, width, height = (float(value) for value in box[:4])
+            if (
+                x >= min_x
+                and y >= min_y
+                and x + width <= max_x
+                and y + height <= max_y
+            ):
+                kept.append(stair)
+            else:
+                rejected += 1
+        if rejected:
+            warnings.append(
+                f"Ignored {rejected} stair-like raster region(s) outside the "
+                "building outline."
+            )
+        return kept
+
+    @staticmethod
     def _drop_unusable_rooms(
         rooms: List[Dict], scale: float, warnings: List[str]
     ) -> List[Dict]:
@@ -2220,6 +3092,293 @@ class ImprovedFloorPlanParser:
         for index, room in enumerate(kept):
             room["id"] = index
         return kept
+
+    @staticmethod
+    def _merge_stair_fragments(
+        rooms: List[Dict],
+        stairs: List[Dict],
+        doorways: List[Dict],
+        warnings: List[str],
+    ) -> int:
+        """Fold tread-wide slivers back into one stairwell room.
+
+        Stair treads are drawn as parallel lines; the room segmenter can cut
+        each tread off as its own "room". Those fragments cannot be entered as
+        rooms, and the passages between them are not doorways. Merging them
+        into a single stairwell room (keeping the lowest id) gives the flight a
+        real floor and one navigation node, connected by its actual door.
+        """
+        if not rooms or not stairs:
+            return 0
+        merged = 0
+        for stair in stairs:
+            if stair.get("partial"):
+                # A partial stair marks where a flight from below arrives; it is
+                # not a room on this storey and must not absorb one.
+                continue
+            box = [float(value) for value in (stair.get("bbox_m") or [])[:4]]
+            if len(box) < 4:
+                continue
+            sx, sz, sw, sd = box
+            if sw <= 0 or sd <= 0:
+                continue
+            fragments = []
+            for room in rooms:
+                bounds = room.get("bounds_m") or []
+                if len(bounds) < 4:
+                    continue
+                ox = min(sx + sw, float(bounds[0]) + float(bounds[2])) - max(sx, float(bounds[0]))
+                oz = min(sz + sd, float(bounds[1]) + float(bounds[3])) - max(sz, float(bounds[1]))
+                if ox <= 0 or oz <= 0:
+                    continue
+                own = max(1e-9, float(bounds[2]) * float(bounds[3]))
+                if ox * oz / own >= 0.6 and float(room.get("area_m2") or 0.0) < 3.0:
+                    fragments.append(room)
+            if len(fragments) < 2:
+                continue
+            fragments.sort(key=lambda room: int(room["id"]))
+            survivor = fragments[0]
+            absorbed = {int(room["id"]) for room in fragments[1:]}
+            x0 = min(float(room["bounds_m"][0]) for room in fragments)
+            z0 = min(float(room["bounds_m"][1]) for room in fragments)
+            x1 = max(float(room["bounds_m"][0]) + float(room["bounds_m"][2]) for room in fragments)
+            z1 = max(float(room["bounds_m"][1]) + float(room["bounds_m"][3]) for room in fragments)
+            width, depth = x1 - x0, z1 - z0
+            if width <= 0 or depth <= 0:
+                continue
+            survivor["polygon_m"] = [
+                [round(x0, 3), round(z0, 3)],
+                [round(x1, 3), round(z0, 3)],
+                [round(x1, 3), round(z1, 3)],
+                [round(x0, 3), round(z1, 3)],
+            ]
+            survivor["bounds_m"] = [round(x0, 3), round(z0, 3), round(width, 3), round(depth, 3)]
+            survivor["center_m"] = [round(x0 + width / 2, 3), round(z0 + depth / 2, 3)]
+            survivor["spawn_m"] = list(survivor["center_m"])
+            survivor["area_m2"] = round(width * depth, 2)
+            survivor["fill_ratio"] = 1.0
+            survivor["stairwell"] = True
+            survivor.setdefault("room_type_hint", "hallway")
+            survivor.setdefault("name_hint", "Stairwell")
+            rooms[:] = [room for room in rooms if int(room["id"]) not in absorbed]
+            survivor_id = int(survivor["id"])
+            kept_doors: List[Dict] = []
+            for door in doorways:
+                remapped = [
+                    survivor_id if (room_id is not None and int(room_id) in absorbed) else room_id
+                    for room_id in (door.get("rooms") or [None, None])
+                ]
+                door["rooms"] = remapped
+                if (
+                    remapped[0] is not None
+                    and remapped[1] is not None
+                    and int(remapped[0]) == int(remapped[1])
+                ):
+                    # The passage only divided two treads of one staircase.
+                    continue
+                kept_doors.append(door)
+            doorways[:] = kept_doors
+            merged += 1
+        if merged:
+            warnings.append(
+                f"{merged} staircase(s) were fragmented into tread-wide slivers during "
+                "room segmentation; the treads were merged into one stairwell room."
+            )
+        return merged
+
+    @staticmethod
+    def _add_stairwell_rooms(
+        rooms: List[Dict],
+        stairs: List[Dict],
+        warnings: List[str],
+        origin: Optional[Tuple[float, float]],
+        scale: float,
+        footprint_m: Optional[Dict] = None,
+    ) -> int:
+        """Give each detected staircase a circulation room of its own.
+
+        A stairwell drawn open to a porch or sit-out merges with the exterior
+        free-space region, so the room segmenter never emits it.  Without a
+        room the flight has no floor slab and no navigation node, and the floor
+        above cannot check that the stair top lands in a room.  The stair bbox
+        plus the gap to the entry-side obstacle is the space the drawing
+        actually shows, so it is added as evidence rather than invented.
+        """
+
+        def overlap_area(first: Sequence[float], second: Sequence[float]) -> float:
+            if len(first) < 4 or len(second) < 4:
+                return 0.0
+            ox = min(first[0] + first[2], second[0] + second[2]) - max(
+                first[0], second[0]
+            )
+            oz = min(first[1] + first[3], second[1] + second[3]) - max(
+                first[1], second[1]
+            )
+            return max(0.0, ox) * max(0.0, oz)
+
+        if not stairs:
+            return 0
+        limit_w = float((footprint_m or {}).get("width") or 0.0)
+        limit_h = float((footprint_m or {}).get("height") or 0.0)
+        source = (float(origin[0]), float(origin[1])) if origin else None
+        added = 0
+        for stair in stairs:
+            if stair.get("partial"):
+                # The arriving treads of a flight from below need no floor or
+                # navigation node on this storey; the lower flight supplies one.
+                continue
+            box = [float(value) for value in (stair.get("bbox_m") or [])[:4]]
+            if len(box) < 4:
+                continue
+            width = float(stair.get("width_m") or 0.0)
+            run = float(stair.get("run_m") or 0.0)
+            if (
+                float(stair.get("confidence") or 0.0) < 0.5
+                or width < 0.8
+                or run < 1.2
+            ):
+                continue
+            x, z, w, d = box
+            if w <= 0 or d <= 0:
+                continue
+            area = w * d
+            covered = sum(
+                overlap_area(box, room.get("bounds_m") or []) for room in rooms
+            )
+            if covered >= 0.5 * area:
+                # The detector found a stair inside an already-walled room; that
+                # room already provides the floor and the navigation node.
+                continue
+
+            left, top, right, bottom = x, z, x + w, z + d
+            bottom_pt = stair.get("bottom_m") or []
+            try:
+                entry_x, entry_z = float(bottom_pt[0]), float(bottom_pt[1])
+            except (TypeError, ValueError, IndexError):
+                entry_x, entry_z = x + w / 2.0, z + d / 2.0
+            edges = {
+                "left": entry_x - left,
+                "right": right - entry_x,
+                "top": entry_z - top,
+                "bottom": bottom - entry_z,
+            }
+            side = min(edges, key=edges.get)
+
+            def strip_for(pad: float) -> Tuple[List[float], List[float]]:
+                if side == "left":
+                    return [left - pad, top, pad, bottom - top], [
+                        max(0.0, left - pad),
+                        top,
+                        right,
+                        bottom,
+                    ]
+                if side == "right":
+                    return [right, top, pad, bottom - top], [
+                        left,
+                        top,
+                        min(limit_w, right + pad) if limit_w else right + pad,
+                        bottom,
+                    ]
+                if side == "top":
+                    return [left, top - pad, right - left, pad], [
+                        left,
+                        max(0.0, top - pad),
+                        right,
+                        bottom,
+                    ]
+                return [left, bottom, right - left, pad], [
+                    left,
+                    top,
+                    right,
+                    min(limit_h, bottom + pad) if limit_h else bottom + pad,
+                ]
+
+            for pad in (1.0, 0.6, 0.3):
+                strip, candidate = strip_for(pad)
+                grown = max(0.0, candidate[2] - candidate[0]) * max(
+                    0.0, candidate[3] - candidate[1]
+                ) - area
+                if grown <= 1e-6:
+                    continue
+                blocked = any(
+                    overlap_area(strip, room.get("bounds_m") or []) > 0.1
+                    for room in rooms
+                )
+                if blocked:
+                    continue
+                left, top, right, bottom = candidate
+                break
+
+            room_width = right - left
+            room_depth = bottom - top
+            area_m2 = room_width * room_depth
+            if (
+                area_m2 < MIN_USABLE_ROOM_AREA_M2
+                or min(room_width, room_depth) < MIN_USABLE_ROOM_SIDE_M
+            ):
+                warnings.append(
+                    "A staircase was detected outside every room, but the free space "
+                    "around it is too small to walk through; it is drawn without a "
+                    "stairwell floor."
+                )
+                continue
+
+            room_id = len(rooms)
+            polygon_m = [
+                [round(left, 3), round(top, 3)],
+                [round(right, 3), round(top, 3)],
+                [round(right, 3), round(bottom, 3)],
+                [round(left, 3), round(bottom, 3)],
+            ]
+            bounds_m = [
+                round(left, 3),
+                round(top, 3),
+                round(room_width, 3),
+                round(room_depth, 3),
+            ]
+            center_m = [
+                round(left + room_width / 2.0, 3),
+                round(top + room_depth / 2.0, 3),
+            ]
+            room: Dict = {
+                "id": room_id,
+                "component_label": -1,
+                "bounds_m": bounds_m,
+                "center_m": center_m,
+                "spawn_m": list(center_m),
+                "area_m2": round(area_m2, 2),
+                "polygon_m": polygon_m,
+                "fill_ratio": 1.0,
+                "stairwell": True,
+                "room_type_hint": "hallway",
+                "name_hint": "Stairwell",
+            }
+            if source and scale > 0:
+                room["bounds_px"] = [
+                    int(round(left * scale + source[0])),
+                    int(round(top * scale + source[1])),
+                    int(round(room_width * scale)),
+                    int(round(room_depth * scale)),
+                ]
+                room["center_px"] = [
+                    round(center_m[0] * scale + source[0], 1),
+                    round(center_m[1] * scale + source[1], 1),
+                ]
+                room["spawn_px"] = list(room["center_px"])
+                room["polygon_px"] = [
+                    [round(px * scale + source[0], 1), round(pz * scale + source[1], 1)]
+                    for px, pz in polygon_m
+                ]
+                room["area_px"] = int(round(area_m2 * scale * scale))
+            else:
+                room["bounds_px"] = None
+                room["center_px"] = None
+                room["spawn_px"] = None
+                room["polygon_px"] = []
+                room["area_px"] = 0
+            rooms.append(room)
+            added += 1
+        return added
 
     # ------------------------------------------------------------------
     # Opening classification
@@ -2364,6 +3523,38 @@ class ImprovedFloorPlanParser:
                 return room["id"]
         return None
 
+    def _probe_room_beyond(
+        self,
+        room_labels: np.ndarray,
+        rooms: List[Dict],
+        barrier: np.ndarray,
+        x: float,
+        y: float,
+        step_x: int,
+        step_y: int,
+        reach: int,
+    ) -> Optional[int]:
+        """Find the room just beyond a wall face.
+
+        A room fill is inset from its wall by the door recess, a jamb strip or a
+        swing arc that the segmentation treated as line work, so a single probe
+        at a fixed offset can land in unlabelled space.  Walk outward to the
+        first labelled room, stopping if a wall is met first, so an opening is
+        still matched to the rooms that actually meet at that wall.
+        """
+        height, width = room_labels.shape
+        for distance in range(0, reach + 1, 4):
+            px = x + step_x * distance
+            py = y + step_y * distance
+            room = self._probe_room(room_labels, rooms, px, py)
+            if room is not None:
+                return room
+            if distance >= 8:
+                ix, iy = int(round(px)), int(round(py))
+                if 0 <= iy < height and 0 <= ix < width and barrier[iy, ix]:
+                    break
+        return None
+
     def _classify_openings(
         self,
         gaps: List[Dict],
@@ -2388,20 +3579,27 @@ class ImprovedFloorPlanParser:
             position = gap["line_px"]
             thickness = gap["wall_thickness_px"]
             offset = max(8, int(thickness) + 6)
+            reach = max(10, int(round(0.45 * scale)))
             if orientation == "horizontal":
                 probes = [
                     (center_run, position - offset),
                     (center_run, position + offset),
                 ]
+                steps = [(0, -1), (0, 1)]
                 center = [center_run, float(position)]
             else:
                 probes = [
                     (position - offset, center_run),
                     (position + offset, center_run),
                 ]
+                steps = [(-1, 0), (1, 0)]
                 center = [float(position), center_run]
-            room_a = self._probe_room(room_labels, rooms, *probes[0])
-            room_b = self._probe_room(room_labels, rooms, *probes[1])
+            room_a = self._probe_room_beyond(
+                room_labels, rooms, barrier, *probes[0], *steps[0], reach
+            )
+            room_b = self._probe_room_beyond(
+                room_labels, rooms, barrier, *probes[1], *steps[1], reach
+            )
             gap["rooms"] = [room_a, room_b]
             if room_a is None and room_b is None:
                 gap["kind"] = "unresolved"
@@ -2482,10 +3680,23 @@ class ImprovedFloorPlanParser:
                 continue
 
             # Interior opening between two rooms.
+            door_evidence = arc_support >= DOOR_ARC_THRESHOLD or leaf_support >= 0.7
             if width_m < MIN_DOOR_M:
-                gap["kind"] = "drawing_gap"
-                continue
-            kind = "door" if (arc_support >= DOOR_ARC_THRESHOLD or leaf_support >= 0.7) else "opening"
+                if not door_evidence:
+                    gap["kind"] = "drawing_gap"
+                    continue
+                # A drawn leaf or swing arc is stronger evidence than the width
+                # estimate: the opening is a real door whose gap was clipped by
+                # the drawn leaf, or the scale is loose. Keeping it lets the
+                # repair engine widen it to a passable width instead of leaving
+                # the room with no opening at all.
+                warnings.append(
+                    f"A {width_m:.2f} m interior opening carries a drawn door leaf or "
+                    "swing arc; it is treated as a doorway and widened for passability."
+                )
+                kind = "door"
+            else:
+                kind = "door" if door_evidence else "opening"
             if width_m > MAX_DOOR_M * 1.3:
                 warnings.append(
                     f"A {width_m:.1f} m opening between rooms was detected; it is treated "
@@ -2527,18 +3738,40 @@ class ImprovedFloorPlanParser:
 
         for room in rooms:
             room["connected"] = bool(connected_rooms.get(room["id"], False))
+        openings = _merge_duplicate_openings(openings)
+        doorways = _merge_duplicate_openings(doorways)
+        for index, opening in enumerate(openings):
+            opening["id"] = index
+        for index, doorway in enumerate(doorways):
+            doorway["id"] = index
         return openings, doorways, windows
 
     # ------------------------------------------------------------------
     # Scale and footprint
     # ------------------------------------------------------------------
     def _provisional_scale(
-        self, walls_bbox: Dict, known_width: Optional[float], known_length: Optional[float]
+        self,
+        walls_bbox: Dict,
+        known_width: Optional[float],
+        known_length: Optional[float],
+        thickness_hint: Optional[float] = None,
     ) -> float:
         if known_width and known_width > 0:
             return walls_bbox["width"] / known_width
         if known_length and known_length > 0:
             return walls_bbox["height"] / known_length
+        if thickness_hint and thickness_hint >= MIN_STROKE_SCALE_PX:
+            # The drawn wall stroke is the one dimension on the sheet that does
+            # not depend on how rooms happened to segment. Use it to derive the
+            # door-sealing caps, which otherwise assume an arbitrary building
+            # width and can leave real doorways unsealed -> merged rooms. Below
+            # MIN_STROKE_SCALE_PX the mask is tracing a wall edge line, not its
+            # poché, and cannot anchor the scale.
+            stroke_scale = float(thickness_hint) / REFERENCE_WALL_THICKNESS_M
+            stroke_width_m = float(walls_bbox["width"]) / stroke_scale
+            stroke_height_m = float(walls_bbox["height"]) / stroke_scale
+            if 3.0 <= stroke_width_m <= 45.0 and 3.0 <= stroke_height_m <= 65.0:
+                return stroke_scale
         return walls_bbox["width"] / DEFAULT_HOUSE_WIDTH_M
 
     def _dimension_scale(
@@ -2563,14 +3796,10 @@ class ImprovedFloorPlanParser:
         height, width = image_shape[0], image_shape[1]
         sx = width / float(page_size[0])
         sy = height / float(page_size[1])
-        if rooms:
-            xs0 = min(float(room["bounds_px"][0]) for room in rooms)
-            ys0 = min(float(room["bounds_px"][1]) for room in rooms)
-            xs1 = max(float(room["bounds_px"][0]) + float(room["bounds_px"][2]) for room in rooms)
-            ys1 = max(float(room["bounds_px"][1]) + float(room["bounds_px"][3]) for room in rooms)
-            extent = {"x": xs0, "y": ys0, "width": xs1 - xs0, "height": ys1 - ys0}
-        else:
-            extent = walls_bbox
+        # Printed overall dimensions measure the exterior walls, so the drawn
+        # building envelope is the correct extent; the room union is inset by
+        # half a wall and would bias every derived length low.
+        extent = walls_bbox
         bbox_w = float(extent["width"])
         bbox_h = float(extent["height"])
         candidates: List[Dict] = []
@@ -2669,15 +3898,35 @@ class ImprovedFloorPlanParser:
             cx = float(label["center_pt"][0]) * sx
             cy = float(label["center_pt"][1]) * sy
             owner = None
-            owner_area = None
+            best_key = None
+            tolerance = 0.02 * min(height, width)
             for room in rooms:
-                x, y, w, h = room["bounds_px"]
-                if not (x <= cx <= x + w and y <= cy <= y + h):
-                    continue
-                area = float(w) * float(h)
-                if owner is None or area < owner_area:
+                polygon = room.get("polygon_px") or []
+                area = float(room.get("area_px") or 0.0)
+                distance = None
+                if len(polygon) >= 3:
+                    distance = cv2.pointPolygonTest(
+                        np.array(polygon, dtype=np.int32).reshape(-1, 1, 2),
+                        (cx, cy),
+                        True,
+                    )
+                if distance is not None and distance >= 0:
+                    # Inside the room outline: the smallest such room owns the
+                    # label, so an enclosing room never claims a label printed
+                    # in a smaller room carved out of it.
+                    key = (0, area)
+                elif distance is not None and -distance <= tolerance:
+                    # The text sits on the wall line rather than in the fill;
+                    # the nearest room still owns it.
+                    key = (1, -distance, area)
+                else:
+                    x, y, w, h = room["bounds_px"]
+                    if not (x <= cx <= x + w and y <= cy <= y + h):
+                        continue
+                    key = (2, float(w) * float(h))
+                if best_key is None or key < best_key:
+                    best_key = key
                     owner = room
-                    owner_area = area
             if owner is None:
                 continue
             w_px, h_px = float(owner["bounds_px"][2]), float(owner["bounds_px"][3])
@@ -2691,6 +3940,7 @@ class ImprovedFloorPlanParser:
             matched.append(
                 {
                     "room_id": int(owner["id"]),
+                    "component_label": int(owner.get("component_label", -1)),
                     "name": label["name"],
                     "room_type": label_room_type(label["name"]),
                     "width_m": label["width_m"],
@@ -2704,6 +3954,64 @@ class ImprovedFloorPlanParser:
             dimension_scale = label_scale
         return matched, label_scale, dimension_scale
 
+    def _calibrate_scale_from_doors(
+        self, doorways: List[Dict], walls_bbox: Dict, estimate: float
+    ) -> Optional[Dict]:
+        """Recover the drawing scale from the door leaves the plan itself shows.
+
+        Room-size heuristics drift with the mix of room types on a sheet, and a
+        sheet full of toilets and utility spaces can skew the estimate by more
+        than 2x. Door leaves do not drift: interior doors are drawn between
+        roughly 0.76 m and 0.95 m, so their median fixes the scale directly.
+        Only doorways that carried leaf or swing-arc evidence are used, and a
+        scattered set is rejected rather than trusted.
+        """
+        widths = sorted(
+            float(door.get("width_px") or 0.0)
+            for door in doorways
+            if not door.get("exterior") and float(door.get("width_px") or 0.0) > 0
+        )
+        if len(widths) < 3:
+            return None
+        # Wall-cavity gaps survive classification as narrow "openings"; drop the
+        # ones far below the body of the interior openings before taking the
+        # median, so a single niche cannot drag the scale down.
+        rough_median = float(np.median(widths))
+        widths = [width for width in widths if width >= 0.55 * rough_median]
+        if len(widths) < 3:
+            return None
+        if estimate and estimate > 0:
+            # A standard door leaf is roughly 0.6-1.1 m wide.  A plan also
+            # draws cased openings and passages through the same wall gaps, and
+            # those read as far wider openings at the provisional scale.  They
+            # carry no leaf-width evidence, so calibrating on them inflates the
+            # scale; keep only the openings that look like real doors.
+            door_like = [
+                width
+                for width in widths
+                if 0.6 * estimate <= width <= 1.15 * estimate
+            ]
+            if len(door_like) >= 3:
+                widths = door_like
+        median_px = float(np.median(widths))
+        if median_px <= 0:
+            return None
+        spread = float(np.median([abs(width - median_px) for width in widths]))
+        if spread / median_px > 0.30:
+            return None
+        scale = median_px / REFERENCE_DOOR_WIDTH_M
+        if estimate > 0 and not 0.3 <= scale / estimate <= 4.0:
+            return None
+        width_m = walls_bbox["width"] / scale
+        height_m = walls_bbox["height"] / scale
+        if not (2.5 <= width_m <= 45.0) or not (2.5 <= height_m <= 60.0):
+            return None
+        return {
+            "scale": float(scale),
+            "doors": len(widths),
+            "median_door_px": round(median_px, 1),
+        }
+
     def _resolve_scale(
         self,
         walls_bbox: Dict,
@@ -2713,6 +4021,7 @@ class ImprovedFloorPlanParser:
         warnings: List[str],
         dimension_scale: Optional[float] = None,
         label_scale: Optional[float] = None,
+        thickness_hint: Optional[float] = None,
     ) -> Tuple[float, str, bool]:
         candidates = []
         if known_width and known_width > 0:
@@ -2747,24 +4056,62 @@ class ImprovedFloorPlanParser:
             if 2.5 <= footprint_width_m <= 80 and 2.5 <= footprint_length_m <= 80:
                 return label_scale, "estimated_from_labels", False
 
+        def physical(candidate: Optional[float]) -> bool:
+            """Reject scales that imply a physically impossible wall stroke.
+
+            Drawn poché is 0.10-0.30 m; a room-size estimate that is three
+            times too small turns a 0.19 m wall into a 0.55 m slab. That is a
+            hard physical contradiction, not a preference, so it is used to
+            veto candidates before the footprint is even considered.
+            """
+            if not candidate or candidate <= 0:
+                return False
+            width_m = walls_bbox["width"] / candidate
+            height_m = walls_bbox["height"] / candidate
+            if not (2.5 <= width_m <= 45.0 and 2.5 <= height_m <= 65.0):
+                return False
+            if thickness_hint and thickness_hint > 0:
+                thickness_m = float(thickness_hint) / candidate
+                if not (MIN_WALL_THICKNESS_M <= thickness_m <= MAX_WALL_THICKNESS_M):
+                    return False
+            return True
+
+        stroke_scale = (
+            float(thickness_hint) / REFERENCE_WALL_THICKNESS_M
+            if thickness_hint and thickness_hint >= MIN_STROKE_SCALE_PX
+            else None
+        )
+        room_scale = None
         room_sides = [
             min(room["bounds_px"][2], room["bounds_px"][3])
             for room in rooms
             if room["area_px"] > 0
         ]
         if room_sides:
-            median_side = float(np.median(room_sides))
-            scale = median_side / DEFAULT_ROOM_MIN_SIDE_M
-            footprint_width_m = walls_bbox["width"] / scale
-            if 2.5 <= footprint_width_m <= 80:
-                return scale, "estimated_from_rooms", False
+            room_scale = float(np.median(room_sides)) / DEFAULT_ROOM_MIN_SIDE_M
+        footprint_scale = walls_bbox["width"] / DEFAULT_HOUSE_WIDTH_M
 
-        scale = walls_bbox["width"] / DEFAULT_HOUSE_WIDTH_M
+        for candidate, source in (
+            (stroke_scale, "estimated_from_wall_thickness"),
+            (room_scale, "estimated_from_rooms"),
+            (footprint_scale, "estimated_from_footprint"),
+        ):
+            if physical(candidate):
+                if source == "estimated_from_wall_thickness":
+                    warnings.append(
+                        "Scale was derived from the drawn wall thickness "
+                        f"({thickness_hint:.1f} px for a ~{REFERENCE_WALL_THICKNESS_M:.2f} m "
+                        "wall), not from verified dimensions. All measurements are "
+                        "approximate."
+                    )
+                return float(candidate), source, False
+
+        scale = float(room_scale or footprint_scale)
         warnings.append(
-            "Scale could not be estimated from the plan; assuming a "
-            f"{DEFAULT_HOUSE_WIDTH_M:.0f} m wide building. Measurements are approximate."
+            "No scale candidate produced a physically consistent building; the "
+            "room-based scale was kept. Measurements are approximate."
         )
-        return scale, "estimated_from_footprint", False
+        return scale, "estimated_from_rooms", False
 
     # ------------------------------------------------------------------
     # Diagnostics and visualisation
@@ -3297,9 +4644,27 @@ class ImprovedFloorPlanParser:
         try:
             from stairs import detect_stairs
 
-            stairs = detect_stairs(image, (origin_x, origin_y), scale)
+            stairs = detect_stairs(
+                image,
+                (origin_x, origin_y),
+                scale,
+                scale_verified=scale_verified,
+                metric_scale=scale_source
+                in {
+                    "provided_dimensions",
+                    "estimated_from_doors",
+                    "estimated_from_dimensions",
+                    "estimated_from_labels",
+                },
+                entry_points=[
+                    (float(door["center_m"][0]), float(door["center_m"][1]))
+                    for door in doorway_records
+                    if door.get("center_m")
+                ],
+            )
         except Exception as exc:
             warnings.append(f"Stair detection was skipped: {exc}")
+        stairs = self._reject_stairs_outside_envelope(stairs, walls_bbox, warnings)
         return {
             "status": "completed",
             "image_dimensions": [int(width), int(height)],

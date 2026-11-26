@@ -7,7 +7,11 @@ import uuid
 import numpy as np
 from PIL import Image
 
-from improved_floor_plan_parser import ImprovedFloorPlanParser, label_room_type
+from improved_floor_plan_parser import (
+    ImprovedFloorPlanParser,
+    _merge_duplicate_openings,
+    label_room_type,
+)
 
 
 def run(coro):
@@ -191,3 +195,41 @@ def test_printed_labels_map_pooja_and_gym_rooms():
     assert label_room_type("GYMNASIUM") == "gym"
     assert label_room_type("MASTER BED") == "bedroom"
     assert label_room_type("TOILET") == "bathroom"
+
+
+def test_doorway_detected_on_both_faces_of_a_thick_wall_is_merged_once():
+    entries = [
+        {
+            "id": 0,
+            "orientation": "vertical",
+            "center_px": [136.0, 238.0],
+            "width_px": 46,
+            "rooms": [2, 3],
+            "arc_support": 0.72,
+            "leaf_support": 0.35,
+        },
+        {
+            "id": 1,
+            "orientation": "vertical",
+            "center_px": [143.0, 240.0],
+            "width_px": 42,
+            "rooms": [2, 3],
+            "arc_support": 0.81,
+            "leaf_support": 0.39,
+        },
+        {
+            "id": 2,
+            "orientation": "horizontal",
+            "center_px": [175.0, 182.0],
+            "width_px": 57,
+            "rooms": [0, 3],
+            "arc_support": 0.22,
+            "leaf_support": 0.69,
+        },
+    ]
+
+    merged = _merge_duplicate_openings(entries)
+
+    assert len(merged) == 2
+    kept = next(entry for entry in merged if entry["rooms"] == [2, 3])
+    assert kept["arc_support"] == 0.81

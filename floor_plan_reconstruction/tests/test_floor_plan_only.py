@@ -832,6 +832,68 @@ def test_pooja_and_gym_are_valid_room_types():
     assert review["requires_confirmation"] is False
 
 
+def test_narrow_space_with_three_internal_doorways_is_proposed_as_a_hallway():
+    from room_types import infer_room_types
+
+    rooms = [
+        synthetic_room(0, [0, 0, 2.3, 4.0]),
+        synthetic_room(1, [2.3, 0, 3.0, 4.0]),
+        synthetic_room(2, [0, -3.0, 2.3, 3.0]),
+        synthetic_room(3, [2.3, -3.0, 3.0, 3.0]),
+        synthetic_room(4, [-3.0, 0, 3.0, 4.0]),
+    ]
+    doors = [
+        synthetic_door([0, 1], "horizontal", [2.3, 2.0], width=1.0),
+        synthetic_door([0, 2], "vertical", [0.0, 2.0], width=1.0),
+        synthetic_door([0, 3], "vertical", [2.3, 2.0], width=1.0),
+        synthetic_door([0, 4], "horizontal", [1.0, 0.0], width=1.0),
+    ]
+
+    review = infer_room_types(rooms, doors)
+    by_id = {entry["room_id"]: entry for entry in review["rooms"]}
+
+    assert by_id[0]["room_type"] == "hallway"
+
+
+def test_room_that_cannot_fit_its_bed_between_doorways_is_reported_unfurnishable():
+    room = synthetic_room(0, [0, 0, 2.3, 4.0])
+    doors = [
+        synthetic_door([0, None], "horizontal", [1.15, 0.0], width=1.9),
+        synthetic_door([0, None], "horizontal", [1.15, 4.0], width=1.9),
+        synthetic_door([0, None], "vertical", [0.0, 1.9], width=1.4),
+        synthetic_door([0, None], "vertical", [2.3, 2.5], width=1.4),
+    ]
+    metadata = {0: {"room_type": "bedroom", "name": "Bedroom 2"}}
+
+    furnishing = furnish_floor_plan([room], metadata, doors, [], "modern", 0)
+    entry = furnishing["rooms"][0]
+
+    assert entry["furniture_ids"] == []
+    assert entry["status"] == "unfurnished"
+    assert entry["unfurnishable"]["asset_id"].startswith("bed")
+
+
+def test_living_room_with_no_tv_wall_still_plans_without_crashing():
+    # Every wall face is consumed by doorways, so the TV stand cannot be placed.
+    # The sofa search must cope with the missing anchor instead of reading the
+    # wall of a piece that was never placed.
+    room = synthetic_room(0, [0, 0, 2.3, 4.0])
+    doors = [
+        synthetic_door([0, None], "horizontal", [1.15, 0.0], width=1.9),
+        synthetic_door([0, None], "horizontal", [1.15, 4.0], width=1.9),
+        synthetic_door([0, None], "vertical", [0.0, 1.9], width=1.4),
+        synthetic_door([0, None], "vertical", [2.3, 2.5], width=1.4),
+    ]
+    metadata = {0: {"room_type": "living_room", "name": "Living Room"}}
+
+    furnishing = furnish_floor_plan([room], metadata, doors, [], "modern", 0)
+    entry = furnishing["rooms"][0]
+
+    skipped = {item["asset_id"] for item in entry["skipped"]}
+    assert "tv_stand" in skipped
+    assert entry["furniture_ids"] == []
+
+
 def test_furnishing_is_deterministic_and_never_blocks_doorways():
     room = synthetic_room(0, [0, 0, 5.0, 6.0])
     doors = [synthetic_door([0, None], "horizontal", [2.5, 6.0])]

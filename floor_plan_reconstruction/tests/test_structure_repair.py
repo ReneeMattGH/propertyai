@@ -162,6 +162,68 @@ def test_missing_doorway_between_rooms_on_a_shared_wall_is_inferred():
     assert door["width_m"] >= HARD_MIN_PASSAGE_M
     assert "doorway_inferred" in codes(result)
     assert result["model"]["adjacency"]["0"] == [1]
+    assert door["wall_openings"], "an inferred doorway must cut the shared wall"
+
+
+def test_off_line_doorway_is_realigned_to_its_supporting_wall():
+    plan = {
+        "rooms": [room(0, 0, 0, 4, 4), room(1, 4.2, 0, 4, 4)],
+        "wall_segments": [wall("vertical", 4.1, 0, 4)],
+        "doorways": [doorway(0, "vertical", [4.7, 2.0], 0.9, [0, 1])],
+        "windows": [],
+    }
+    result = normalize_house(plan)
+    assert result["valid"]
+    door = result["plan"]["doorways"][0]
+    assert door["center_m"][0] == pytest.approx(4.1, abs=0.01)
+    assert door["wall_openings"]
+    model_door = next(
+        entry for entry in result["model"]["doorways"] if entry["id"] == 0
+    )
+    assert model_door["wall_openings"]
+    assert result["model"]["adjacency"]["0"] == [1]
+    assert "doorway_wall_realigned" in codes(result)
+    assert not any("supported by a detected wall" in warning for warning in result["warnings"])
+
+
+def test_doorway_in_a_gap_between_wall_segments_is_already_passable():
+    plan = {
+        "rooms": [room(0, 0, 0, 3, 4), room(1, 3.2, 0, 3, 4)],
+        "wall_segments": [
+            wall("vertical", 3.0, 0, 1.2),
+            wall("vertical", 3.0, 2.8, 4),
+        ],
+        "doorways": [doorway(0, "vertical", [3.0, 2.0], 0.9, [0, 1])],
+        "windows": [],
+    }
+    result = normalize_house(plan)
+    assert result["valid"]
+    door = result["plan"]["doorways"][0]
+    assert door["wall_openings"] == []
+    assert "doorway_open_passage" in codes(result)
+    ambiguity_codes = {
+        entry.get("code") for entry in result["model"]["ambiguities"]
+    }
+    assert "doorway_without_wall_support" not in ambiguity_codes
+    assert not any("is blocked" in warning for warning in result["warnings"])
+    assert result["model"]["adjacency"]["0"] == [1]
+
+
+def test_a_double_line_wall_is_cut_on_both_faces_by_one_doorway():
+    plan = {
+        "rooms": [room(0, 0, 0, 4, 4), room(1, 4.3, 0, 4, 4)],
+        "wall_segments": [
+            wall("vertical", 4.0, 0, 4, thickness=0.06),
+            wall("vertical", 4.3, 0, 4, thickness=0.06),
+        ],
+        "doorways": [doorway(0, "vertical", [4.15, 2.0], 0.9, [0, 1])],
+        "windows": [],
+    }
+    result = normalize_house(plan)
+    assert result["valid"]
+    door = result["plan"]["doorways"][0]
+    assert len(door["wall_openings"]) == 2
+    assert result["model"]["adjacency"]["0"] == [1]
 
 
 def test_open_boundary_is_connected_without_inventing_a_door():
@@ -301,3 +363,44 @@ def test_infer_missing_connections_respects_the_hard_passage_minimum():
         ambiguities,
     )
     assert doorways == []
+
+
+def test_furniture_sliver_without_a_real_door_is_merged_into_its_parent_room():
+    plan = {
+        "rooms": [room(0, 0, 0, 4, 4), room(1, 4.0, 0.5, 0.5, 1.2)],
+        "wall_segments": [],
+        "doorways": [],
+        "windows": [],
+    }
+    result = normalize_house(plan)
+    assert result["valid"]
+    rooms = result["plan"]["rooms"]
+    assert [int(entry["id"]) for entry in rooms] == [0]
+    assert rooms[0]["area_m2"] == pytest.approx(16.6, abs=0.05)
+    assert "sliver_room_absorbed" in codes(result)
+
+
+def test_sliver_behind_a_substandard_passage_is_merged_and_the_passage_removed():
+    plan = {
+        "rooms": [room(0, 0, 0, 4, 4), room(1, 4.0, 0.5, 0.5, 1.2)],
+        "wall_segments": [wall("vertical", 4.0, 0.5, 1.7)],
+        "doorways": [doorway(0, "vertical", [4.0, 1.1], 0.5, [0, 1])],
+        "windows": [],
+    }
+    result = normalize_house(plan)
+    assert [int(entry["id"]) for entry in result["plan"]["rooms"]] == [0]
+    assert result["plan"]["doorways"] == []
+    assert "sliver_room_absorbed" in codes(result)
+    assert "sliver_passage_removed" in codes(result)
+
+
+def test_small_closet_with_a_real_door_is_kept_as_a_room():
+    plan = {
+        "rooms": [room(0, 0, 0, 4, 4), room(1, 4.0, 0.5, 0.6, 1.2)],
+        "wall_segments": [wall("vertical", 4.0, 0.5, 1.7)],
+        "doorways": [doorway(0, "vertical", [4.0, 1.1], 0.8, [0, 1])],
+        "windows": [],
+    }
+    result = normalize_house(plan)
+    assert {int(entry["id"]) for entry in result["plan"]["rooms"]} == {0, 1}
+    assert "sliver_room_absorbed" not in codes(result)

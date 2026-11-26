@@ -61,6 +61,17 @@ ESSENTIAL_ASSET_IDS = frozenset(
 SIDE_ORDER = ("north", "east", "south", "west")
 OPPOSITE_SIDE = {"north": "south", "south": "north", "east": "west", "west": "east"}
 SIDE_ROTATION = {"north": 0, "east": 270, "south": 180, "west": 90}
+
+# Rejection reasons that describe the room outline rather than a planner bug.
+# When every essential item fails for one of these, the room physically cannot
+# be furnished and the scene should report that instead of failing outright.
+GEOMETRIC_SKIP_REASONS = (
+    "would extend outside the room",
+    "would obstruct a doorway",
+    "would cover a window",
+    "would overlap",
+    "no wall run in this room is long enough",
+)
 WALL_DECOR_HEIGHT = {
     "wall_mirror": 1.6,
     "art_frame": 1.45,
@@ -740,14 +751,15 @@ def _plan_living_room(layout: RoomLayout) -> None:
         layout.skip("tv_stand", reason)
 
     sofa = None
-    preferred = [OPPOSITE_SIDE[tv_stand["wall"]]] if tv_stand else []
+    facing_wall = OPPOSITE_SIDE.get(tv_stand["wall"]) if tv_stand else None
+    preferred = [facing_wall] if facing_wall else []
     preferred.extend(layout.side_order(exclude=preferred + ([tv_stand["wall"]] if tv_stand else [])))
     target = _along_of(tv_stand, tv_stand["wall"]) if tv_stand else None
     for side in preferred:
         sofa, reason = layout.place_on_wall(
             "sofa",
             sides=[side],
-            target_along=target if side == OPPOSITE_SIDE.get(tv_stand["wall"]) else None,
+            target_along=target if side == facing_wall else None,
             gap=0.08,
             front_reserve=0.0,
         )
@@ -817,17 +829,21 @@ def _pick_bed(layout: RoomLayout) -> str:
 def _plan_bedroom(layout: RoomLayout) -> None:
     bed_asset = _pick_bed(layout)
     bed, reason = layout.place_on_wall(bed_asset, gap=0.08)
+    attempted = [(bed_asset, reason)]
     if not bed:
-        smaller = ["bed_double", "bed_single"]
-        for candidate in smaller:
+        for candidate in ("bed_double", "bed_single"):
             if ASSETS[candidate].size[0] >= ASSETS[bed_asset].size[0]:
+                continue
+            if any(asset == candidate for asset, _ in attempted):
                 continue
             bed, reason = layout.place_on_wall(candidate, gap=0.08)
             if bed:
                 bed_asset = candidate
                 break
+            attempted.append((candidate, reason))
     if not bed:
-        layout.skip(bed_asset, reason)
+        for asset, why in attempted:
+            layout.skip(asset, why)
         layout.skip("wardrobe", "A wardrobe needs a bed-sized footprint to remain usable.", required=False)
         layout.notes.append("The room is too small for a bed, so it was left unfurnished.")
         return
@@ -1249,6 +1265,35 @@ def _room_status(layout: RoomLayout) -> str:
     return "partially_furnished" if required_skipped else "furnished"
 
 
+def _unfurnishable(layout: RoomLayout) -> Optional[Dict]:
+    """Explain a room that is bare only because its outline leaves no room.
+
+    A planner that reports this has already tried every wall and every smaller
+    variant of the essential asset; treating it as a validation failure would
+    reject a scene that is as complete as the drawing allows.
+    """
+    if layout.items:
+        return None
+    blocked = [
+        entry
+        for entry in layout.skipped
+        if entry.get("required")
+        and any(
+            fragment in str(entry.get("reason") or "")
+            for fragment in GEOMETRIC_SKIP_REASONS
+        )
+    ]
+    if not blocked:
+        return None
+    primary = blocked[0]
+    return {
+        "asset_id": primary.get("asset_id"),
+        "label": primary.get("label"),
+        "reason": primary.get("reason"),
+        "attempts": [entry.get("asset_id") for entry in blocked],
+    }
+
+
 def _room_entry(layout: RoomLayout) -> Dict:
     return {
         "room_id": layout.room_id,
@@ -1256,6 +1301,7 @@ def _room_entry(layout: RoomLayout) -> Dict:
         "room_type": layout.room_type,
         "area_m2": layout.room.get("area_m2"),
         "status": _room_status(layout),
+        "unfurnishable": _unfurnishable(layout),
         "furniture_ids": [item["id"] for item in layout.items],
         "furniture": [
             {
@@ -1350,6 +1396,9 @@ def refresh_furnishing(furnishing: Dict, rooms: Sequence[Dict]) -> Dict:
                 "room_type": room_type,
                 "area_m2": room.get("area_m2"),
                 "status": status,
+                "unfurnishable": (
+                    old.get("unfurnishable") if status == "unfurnished" else None
+                ),
                 "furniture_ids": [item["id"] for item in room_items],
                 "furniture": [
                     {
@@ -1425,8 +1474,15 @@ def furnish_floor_plan(
             windows,
             stairs,
         )
-        planner = PLANNERS.get(room_type, _plan_unknown)
-        planner(layout)
+        if room.get("stairwell"):
+            # The staircase fills this room's floor; any furniture would sit on
+            # the treads and block the inter-floor route.
+            layout.notes.append(
+                "Stairwell kept clear: the staircase occupies the floor."
+            )
+        else:
+            planner = PLANNERS.get(room_type, _plan_unknown)
+            planner(layout)
         if not layout.navigation_check():
             if not allow_partial:
                 raise ValueError(

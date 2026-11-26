@@ -261,6 +261,15 @@ def _scores(features: RoomFeatures) -> Dict[str, float]:
         hallway += 0.25
     if features.interior_doors >= 2:
         hallway += 0.1
+    # A narrow space that three or more doorways open onto is circulation, not
+    # a room: no bed or sofa can sit against a wall without blocking a route.
+    if (
+        features.interior_doors >= 3
+        and features.min_dim <= 2.5
+        and area <= 12
+        and len(features.door_neighbours) >= 3
+    ):
+        hallway += 0.45
     if area > 14:
         hallway -= 0.15
     if features.is_largest:
@@ -304,6 +313,16 @@ def _reasons(features: RoomFeatures, room_type: str) -> List[str]:
         reasons.append("It opens directly onto the largest room.")
     if features.aspect >= 2.6 and features.min_dim <= 1.9:
         reasons.append("Its long, narrow proportions match a corridor.")
+    if (
+        features.interior_doors >= 3
+        and features.min_dim <= 2.5
+        and features.area_m2 <= 12
+        and len(features.door_neighbours) >= 3
+    ):
+        reasons.append(
+            "Three or more interior doorways open onto its narrow extent, which "
+            "matches circulation space rather than a furnished room."
+        )
     if features.fill_ratio < 0.75:
         reasons.append("Its outline is irregular rather than a simple rectangle.")
     reasons.append(

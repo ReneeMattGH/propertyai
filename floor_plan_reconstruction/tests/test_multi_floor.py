@@ -137,12 +137,29 @@ def test_link_floor_stairs_extends_opening_for_headroom():
     # hit the slab near the top.
     lower["stairs"][0]["opening_m"] = [1.9, 3.5, 0.4, 1.0]
     upper = _floor(1, [_stair(0, 2.0, 4.0, 1.0, 4.0)], [_room(0, 0, 0, 10, 8)])
+    # The upper sheet only outlines the middle of the stairwell here, so its
+    # drawn hole still leaves the top of the flight under the slab and must be
+    # extended for headroom.
+    upper["stairs"][0]["bbox_m"] = [4.0, 3.5, 1.0, 1.0]
     upper["registration"] = {"method": "stair_anchor", "offset_m": [0.0, 0.0]}
     messages = main._link_floor_stairs([lower, upper])
     openings = upper.get("stair_openings") or []
     assert any(entry.get("reason") == "headroom_repair" for entry in openings)
     assert lower["stairs"][0]["headroom"]["opening_clear"] is True
     assert any("headroom" in message for message in messages)
+
+
+def test_link_floor_stairs_trusts_upper_sheet_stairwell_over_lower_opening():
+    lower = _floor(0, [_stair(0, 2.0, 4.0, 1.0, 4.0)], [_room(0, 0, 0, 10, 8)])
+    # A narrow hole drawn on the lower sheet cannot override the stairwell the
+    # upper sheet actually draws; the upper plan is the authority for its slab.
+    lower["stairs"][0]["opening_m"] = [1.9, 3.5, 0.4, 1.0]
+    upper = _floor(1, [_stair(0, 2.0, 4.0, 1.0, 4.0)], [_room(0, 0, 0, 10, 8)])
+    upper["registration"] = {"method": "stair_anchor", "offset_m": [0.0, 0.0]}
+    main._link_floor_stairs([lower, upper])
+    openings = upper.get("stair_openings") or []
+    assert [entry.get("reason") for entry in openings] == ["stairwell"]
+    assert lower["stairs"][0]["headroom"]["opening_clear"] is True
 
 
 def test_link_floor_stairs_rejects_top_outside_upper_rooms():

@@ -759,21 +759,42 @@ class SceneValidator:
             if entry.get("status") in ("furnished", "partially_furnished")
         }
         missing = sorted(required_rooms - furnished_rooms)
+        room_entries = {
+            int(entry["room_id"]): entry
+            for entry in payload.get("rooms") or []
+            if entry.get("room_id") is not None
+        }
         small_missing = []
+        infeasible = []
         for room_id in missing:
+            room_type = graph_rooms.get(room_id, {}).get("room_type")
             area = float(graph_rooms.get(room_id, {}).get("area_m2") or 0.0)
+            entry = room_entries.get(room_id) or {}
             if area < 3.0:
                 small_missing.append(room_id)
+            elif entry.get("unfurnishable"):
+                # The furnisher tried every wall and every smaller variant of
+                # the essential item; the room's own outline leaves no valid
+                # placement. Keep the scene walkable and report the reason.
+                info = entry["unfurnishable"]
+                label = str(info.get("label") or "standard furniture")
+                reason = str(info.get("reason") or "the room has no free floor space")
+                reason = reason.rstrip(".")
+                warnings.append(
+                    f"Room {room_id} is a {room_type} but cannot hold {label} "
+                    f"without blocking circulation ({reason}); it was left clear."
+                )
+                infeasible.append(room_id)
             else:
                 errors.append(
-                    f"Room {room_id} is a {graph_rooms.get(room_id, {}).get('room_type')} "
+                    f"Room {room_id} is a {room_type} "
                     "but received no furniture."
                 )
         for room_id in small_missing:
             warnings.append(
                 f"Room {room_id} is too small for standard furniture and was left clear."
             )
-        missing_required = set(missing) - set(small_missing)
+        missing_required = set(missing) - set(small_missing) - set(infeasible)
         checks["furniture_items_present"] = (not required_rooms and not items) or (
             bool(items) and not missing_required
         )

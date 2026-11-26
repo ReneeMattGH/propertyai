@@ -25,6 +25,7 @@ import math
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from shapely.geometry import Polygon
+from shapely.ops import unary_union
 
 HARD_MIN_PASSAGE_M = 0.50
 COMFORT_DOOR_M = 0.8
@@ -36,6 +37,20 @@ INFER_MAX_GAP_M = 1.10
 INFER_MIN_FACE_M = 0.60
 INFER_DOOR_WIDTH_M = 0.9
 MAX_INFERRED_CONNECTIONS = 6
+# A region below both of these limits cannot hold a standing person, so it is
+# a segmentation artifact (a wardrobe front, a stair stringer, a door-swing
+# sliver) rather than a room.  Such artifacts are merged back into the room
+# they were cut from instead of failing navigation on them.
+SLIVER_ROOM_AREA_M2 = 1.0
+SLIVER_ROOM_MIN_DIM_M = 0.9
+# A sliver served by a real door (comfort width or wider) can be a genuine
+# closet and is kept as its own room.
+SLIVER_ROOM_DOOR_M = 0.7
+# Room outlines are the walkable interior, inset by half a wall on each side,
+# so a fragment and the room it was carved out of never share a boundary line.
+# One wall thickness (plus contour noise) is the distance across which the
+# fragment still belongs to that room.
+SLIVER_MAX_WALL_GAP_M = 0.6
 
 WET_TYPES = {"bathroom"}
 PRIVATE_TYPES = {"bedroom", "pooja", "gym"}
@@ -558,6 +573,10 @@ def _connection_candidate(
         _room_type(first_room, metadata), _room_type(second_room, metadata)
     )
     if compatibility < 0:
+        # A wall between unrelated rooms (a bathroom opening straight into a
+        # living room) is a real separator, not a missed door.  Cutting a hole
+        # there would invent architecture, so the connectivity gap is reported
+        # instead of bridged.
         return None
     first_polygon = polygons.get(first_id)
     second_polygon = polygons.get(second_id)
@@ -637,35 +656,43 @@ def infer_missing_connections(
     ]
     next_id = (max(existing_ids) + 1) if existing_ids else 0
     inferred = 0
-    while inferred < MAX_INFERRED_CONNECTIONS:
+    # Every iteration merges at least two disconnected components, so a plan
+    # with N isolated rooms needs at most N-1 inferred connections.  The cap
+    # only guards against pathological geometry, never against a large plan.
+    max_connections = max(MAX_INFERRED_CONNECTIONS, len(room_by_id) - 1)
+    while inferred < max_connections:
         components = _components(sorted(room_by_id), doorways)
         if len(components) <= 1:
             break
-        candidates: List[Dict] = []
-        for first_index in range(len(components)):
-            for second_index in range(first_index + 1, len(components)):
-                first_component = components[first_index]
-                second_component = components[second_index]
-                for first_id in first_component:
-                    for second_id in second_component:
-                        candidate = _connection_candidate(
-                            first_id,
-                            second_id,
-                            room_by_id,
-                            polygons,
-                            walls,
-                            doorways,
-                            windows,
-                            room_metadata,
-                        )
-                        if candidate is None:
-                            continue
-                        candidate["first"] = first_id
-                        candidate["second"] = second_id
-                        smaller = min(len(first_component), len(second_component))
-                        larger = max(len(first_component), len(second_component))
-                        candidate["score"] += 0.25 * (smaller / max(1, larger))
-                        candidates.append(candidate)
+        def collect() -> List[Dict]:
+            found: List[Dict] = []
+            for first_index in range(len(components)):
+                for second_index in range(first_index + 1, len(components)):
+                    first_component = components[first_index]
+                    second_component = components[second_index]
+                    for first_id in first_component:
+                        for second_id in second_component:
+                            candidate = _connection_candidate(
+                                first_id,
+                                second_id,
+                                room_by_id,
+                                polygons,
+                                walls,
+                                doorways,
+                                windows,
+                                room_metadata,
+                            )
+                            if candidate is None:
+                                continue
+                            candidate["first"] = first_id
+                            candidate["second"] = second_id
+                            smaller = min(len(first_component), len(second_component))
+                            larger = max(len(first_component), len(second_component))
+                            candidate["score"] += 0.25 * (smaller / max(1, larger))
+                            found.append(candidate)
+            return found
+
+        candidates = collect()
         if not candidates:
             break
         best = max(
@@ -751,3 +778,217 @@ def infer_missing_connections(
         )
         next_id += 1
         inferred += 1
+
+
+# ---------------------------------------------------------------------------
+# Sliver-room absorption
+# ---------------------------------------------------------------------------
+
+
+def _sliver_hosts(
+    room_id: int,
+    polygon: "Polygon",
+    polygons: Dict[int, "Polygon"],
+    doorways: List[Dict],
+) -> List[int]:
+    """Rank the rooms a fragment could have been carved out of.
+
+    Polygons that share a boundary are the strongest evidence, but room
+    outlines are the wall-inset walkable interior, so an absorbed fragment and
+    its parent are separated by exactly one wall band and never share an edge.
+    A narrow doorway onto the fragment is direct evidence; otherwise the
+    overhang of the buffered fragment onto a neighbour measures the face they
+    have in common.
+    """
+    door_peers = set()
+    for door in doorways:
+        ids = [int(value) for value in (door.get("rooms") or []) if value is not None]
+        if room_id in ids:
+            door_peers.update(peer for peer in ids if peer != room_id)
+    ranked = []
+    for other_id, other in polygons.items():
+        if other_id == room_id:
+            continue
+        gap = float(polygon.distance(other))
+        if gap > SLIVER_MAX_WALL_GAP_M:
+            continue
+        reach = max(gap, 0.02) + 0.03
+        facing = polygon.buffer(reach, join_style=2).intersection(other).area
+        ranked.append((1 if other_id in door_peers else 0, round(facing, 4), -gap, other_id))
+    ranked.sort(reverse=True)
+    return [entry[-1] for entry in ranked]
+
+
+def _merge_sliver(
+    sliver: "Polygon", host: "Polygon"
+) -> Optional["Polygon"]:
+    """Union a fragment into its host, bridging the thin wall between them."""
+    merged = unary_union([sliver, host])
+    if merged.geom_type == "Polygon":
+        return merged
+    gap = float(sliver.distance(host))
+    if gap <= 0 or gap > SLIVER_MAX_WALL_GAP_M:
+        return None
+    # Morphological closing: expand both shapes by half the wall gap so they
+    # overlap, then shrink back. The wall band is filled, so the floor polygon
+    # becomes one surface without inventing area beyond the fragment.
+    reach = gap / 2.0 + 0.03
+    closed = unary_union(
+        [sliver.buffer(reach, join_style=2), host.buffer(reach, join_style=2)]
+    ).buffer(-reach, join_style=2)
+    if closed.geom_type == "MultiPolygon":
+        anchored = [part for part in closed.geoms if part.intersects(host)]
+        if not anchored:
+            return None
+        closed = max(anchored, key=lambda part: part.area)
+    if closed.geom_type != "Polygon" or closed.is_empty:
+        return None
+    if closed.area <= host.area + 0.5 * sliver.area:
+        return None
+    return closed
+
+
+def absorb_unusable_slivers(
+    rooms: List[Dict],
+    polygons: Dict[int, "Polygon"],
+    doorways: List[Dict],
+    repairs: List[Dict],
+    ambiguities: List[Dict],
+) -> List[int]:
+    """Merge rooms too small to stand in back into the room they open onto.
+
+    Room segmentation can cut a furniture outline, a wardrobe front or a stair
+    stringer out of a real room; the fragment then becomes a "room" that no
+    player can enter, so navigation would fail on an area that is physically
+    part of the neighbouring room.  The fragment is merged into the room its
+    doorway leads to, or failing that the room within one wall thickness that
+    it faces most directly, and the passage between the two stops being a
+    doorway.  A fragment served by a real door is kept, because it can be a
+    genuine closet.  Returns the ids of the absorbed rooms.
+    """
+    if len(rooms) < 2:
+        return []
+    by_id = {int(room["id"]): room for room in rooms if room.get("id") is not None}
+    door_width: Dict[int, float] = {}
+    for door in doorways:
+        # The detected width is the evidence from the drawing; the effective
+        # width may already be widened to the comfort minimum by normalization.
+        width = float(
+            door.get("detected_width_m")
+            or door.get("effective_width_m")
+            or door.get("width_m")
+            or 0.0
+        )
+        for room_id in door.get("rooms") or []:
+            if room_id is None:
+                continue
+            key = int(room_id)
+            door_width[key] = max(door_width.get(key, 0.0), width)
+
+    candidates: List[int] = []
+    for room_id, room in by_id.items():
+        polygon = polygons.get(room_id)
+        if polygon is None or polygon.area >= SLIVER_ROOM_AREA_M2:
+            continue
+        min_x, min_z, max_x, max_z = polygon.bounds
+        if min(max_x - min_x, max_z - min_z) >= SLIVER_ROOM_MIN_DIM_M:
+            continue
+        if door_width.get(room_id, 0.0) >= SLIVER_ROOM_DOOR_M:
+            continue
+        candidates.append(room_id)
+    if not candidates:
+        return []
+
+    absorbed: List[int] = []
+    for room_id in sorted(candidates, key=lambda key: polygons[key].area):
+        polygon = polygons.get(room_id)
+        room = by_id.get(room_id)
+        if polygon is None or room is None:
+            continue
+        merged: Optional["Polygon"] = None
+        best_id: Optional[int] = None
+        for host_id in _sliver_hosts(room_id, polygon, polygons, doorways):
+            candidate = _merge_sliver(polygon, polygons[host_id])
+            if candidate is not None:
+                best_id, merged = host_id, candidate
+                break
+        if best_id is None or merged is None:
+            ambiguities.append(
+                {
+                    "code": "sliver_room_unresolved",
+                    "object_ids": [room_id],
+                    "room_id": room_id,
+                    "message": (
+                        f"Room {room_id} is only {polygon.area:.2f} m² and no other "
+                        "room lies within one wall thickness, so it cannot be merged "
+                        "into the space it was cut from."
+                    ),
+                }
+            )
+            continue
+        target = by_id[best_id]
+        ring = list(merged.exterior.coords)
+        if len(ring) > 1 and ring[0] == ring[-1]:
+            ring = ring[:-1]
+        target["polygon_m"] = [
+            [round(float(x), 3), round(float(z), 3)] for x, z in ring
+        ]
+        min_x, min_z, max_x, max_z = merged.bounds
+        target["bounds_m"] = [
+            round(float(min_x), 3),
+            round(float(min_z), 3),
+            round(float(max_x - min_x), 3),
+            round(float(max_z - min_z), 3),
+        ]
+        center = merged.representative_point()
+        target["center_m"] = [round(float(center.x), 3), round(float(center.y), 3)]
+        target["area_m2"] = round(float(merged.area), 2)
+        polygons[best_id] = merged
+        polygons.pop(room_id, None)
+        by_id.pop(room_id, None)
+        rooms.remove(room)
+
+        kept_doors: List[Dict] = []
+        for door in doorways:
+            door_rooms = [
+                int(value) for value in (door.get("rooms") or []) if value is not None
+            ]
+            if room_id not in door_rooms:
+                kept_doors.append(door)
+                continue
+            replaced = [best_id if value == room_id else value for value in door_rooms]
+            if len(set(replaced)) >= 2:
+                door["rooms"] = replaced
+                kept_doors.append(door)
+            else:
+                repairs.append(
+                    {
+                        "code": "sliver_passage_removed",
+                        "object_ids": [room_id, best_id, door.get("id")],
+                        "door_id": door.get("id"),
+                        "detail": (
+                            f"Doorway {door.get('id')} only separated room {room_id} "
+                            f"from room {best_id}; after the sliver was absorbed the "
+                            "opening lies inside one room and no longer cuts a wall."
+                        ),
+                    }
+                )
+        doorways[:] = kept_doors
+
+        absorbed.append(room_id)
+        repairs.append(
+            {
+                "code": "sliver_room_absorbed",
+                "object_ids": [room_id, best_id],
+                "detail": (
+                    f"Room {room_id} measured {polygon.area:.2f} m² with a "
+                    f"{min(polygon.bounds[2] - polygon.bounds[0], polygon.bounds[3] - polygon.bounds[1]):.2f} m "
+                    f"clear width, too small to stand in; it was merged into room "
+                    f"{best_id} so the walkthrough covers the whole floor."
+                ),
+                "before_area_m2": round(float(polygon.area), 2),
+                "after_area_m2": round(float(merged.area), 2),
+                "result": "applied before geometry is generated",
+            }
+        )
+    return absorbed

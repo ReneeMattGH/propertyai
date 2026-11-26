@@ -491,10 +491,44 @@ function stairCorridor(stair: StairRun): number {
   return Math.max(0.24, (Number(stair.width_m) || 1) / 2 - PLAYER_RADIUS * 0.4)
 }
 
+// Railings keep a walker on the flight. Without this clamp, drifting past the
+// corridor drops the stair state and the camera snaps back up to the storey
+// floor mid-descent, which reads as an alignment error.
+function clampToFlight(stair: StairRun, x: number, z: number, corridor: number): Point2 {
+  const path = stair.path_m
+  let best = { distance: Infinity, px: x, pz: z }
+  for (let index = 1; index < path.length; index += 1) {
+    const [ax, az] = path[index - 1]
+    const [bx, bz] = path[index]
+    const dx = bx - ax
+    const dz = bz - az
+    const lengthSq = dx * dx + dz * dz
+    const t =
+      lengthSq > 1e-9
+        ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / lengthSq))
+        : 0
+    const px = ax + dx * t
+    const pz = az + dz * t
+    const distance = Math.hypot(x - px, z - pz)
+    if (distance < best.distance) best = { distance, px, pz }
+  }
+  if (best.distance <= corridor) return { x, z }
+  const scale = corridor / best.distance
+  return { x: best.px + (x - best.px) * scale, z: best.pz + (z - best.pz) * scale }
+}
+
 function stairKey(stair: StairRun): string {
-  return stair.id != null
-    ? String(stair.id)
-    : `${stair.direction}:${stair.bottom_m[0]},${stair.bottom_m[1]}`
+  // Each floor's collision file numbers its stairs from zero, so the merged
+  // bundle repeats id 0 across storeys and between the up/down copies of one
+  // staircase. The key has to include the floor and the travel direction or
+  // stepping onto a down flight would resolve to the up flight instead.
+  return [
+    stair.floor ?? 0,
+    stair.direction,
+    stair.id ?? 'x',
+    stair.bottom_m[0],
+    stair.bottom_m[1],
+  ].join(':')
 }
 
 function stairExitYaw(stair: StairRun, end: 'top' | 'bottom'): number | null {
@@ -1842,6 +1876,7 @@ async function buildRuntime(
     currentRoomId: null as number | null,
     floorIndex: 0,
     stairId: null as string | null,
+    stairFraction: null as number | null,
     stairCooldownUntil: 0,
     lightingPreset: options.lighting,
   }
@@ -2008,6 +2043,7 @@ async function buildRuntime(
     state.velocity.set(0, 0)
     state.velocityY = 0
     state.stairId = null
+    state.stairFraction = null
     state.stairCooldownUntil = performance.now() + 400
     const fallback = longestSightYaw(
       target.x,
@@ -2045,6 +2081,7 @@ async function buildRuntime(
     state.velocity.set(0, 0)
     state.velocityY = 0
     state.stairId = null
+    state.stairFraction = null
     state.stairCooldownUntil = performance.now() + 400
     state.pitch = spawnPitch
     state.yaw = floor.spawn.yaw
@@ -2235,6 +2272,8 @@ async function buildRuntime(
         pitch: runtime.pitch,
         jobId: bundle.job_id,
         roomId: runtime.currentRoomId,
+        floor: activeFloor.index,
+        stairId: state.stairId,
         lighting: state.lightingPreset,
         quality: currentQuality,
       }),
@@ -2445,37 +2484,102 @@ async function buildRuntime(
         (entry) => stairKey(entry) === state.stairId,
       )
       if (current) {
-        const sample = sampleStair(current, runtime.position.x, runtime.position.z)
-        if (sample && sample.distance <= stairCorridor(current) + 0.22) {
+        const corridor = stairCorridor(current)
+        let sample = sampleStair(current, runtime.position.x, runtime.position.z)
+        // Rails only guard the middle of a flight. At either end the walker is
+        // stepping on or off the stair, so lateral freedom must be preserved.
+        if (
+          sample &&
+          sample.fraction > 0.02 &&
+          sample.fraction < 0.98 &&
+          sample.distance > corridor &&
+          sample.distance <= corridor + 0.7
+        ) {
+          const clamped = clampToFlight(
+            current,
+            runtime.position.x,
+            runtime.position.z,
+            corridor,
+          )
+          runtime.position.x = clamped.x
+          runtime.position.z = clamped.z
+          sample = sampleStair(current, runtime.position.x, runtime.position.z) ?? sample
+        }
+        // A dog-leg flight starts and ends on the same side of the stairwell,
+        // so the nearest-point projection can jump from the bottom of one
+        // flight to the top of the other while the player walks across the
+        // landing. Stair travel is continuous along the path: reject the jump
+        // instead of teleporting the camera a storey up or down.
+        const jump =
+          state.stairFraction == null || !sample
+            ? 0
+            : Math.abs(sample.fraction - state.stairFraction)
+        if (sample && sample.distance <= corridor + 0.22 && jump <= 0.25) {
           stair = current
           stairSample = sample
         }
       }
-      if (!stair) state.stairId = null
+      if (!stair) {
+        state.stairId = null
+        state.stairFraction = null
+      }
     }
     if (!stair && now >= state.stairCooldownUntil) {
       // Enter a stair only from its near end and only when the first tread is
       // within reach of the player's feet, so walking beneath a flight cannot
       // lift the camera onto it.
       const footY = runtime.position.y - EYE_HEIGHT
-      for (const candidate of activeFloor.stairs) {
-        if (!candidate.walkable || candidate.link_floor == null) continue
-        const sample = sampleStair(candidate, runtime.position.x, runtime.position.z)
-        if (!sample || sample.distance > stairCorridor(candidate)) continue
-        const surface = activeFloor.yOffset + stairSurface(candidate, sample)
-        const endPoint = candidate.direction === 'up' ? candidate.bottom_m : candidate.top_m
-        const atEnd = Math.hypot(
-          runtime.position.x - endPoint[0],
-          runtime.position.z - endPoint[1],
-        ) <= Math.max(0.55, stairCorridor(candidate) + 0.2)
-        if (!atEnd && Math.abs(surface - footY) > 0.2) continue
-        if (Math.abs(surface - footY) > 0.6) continue
-        stair = candidate
-        stairSample = sample
-        state.stairId = stairKey(candidate)
-        break
+      // Standing on the shared upper landing must not magnetise the player
+      // onto the down flight: a flight is entered only by walking along it.
+      const intentX = targetX !== 0 || targetZ !== 0 ? targetX : runtime.velocity.x
+      const intentZ = targetX !== 0 || targetZ !== 0 ? targetZ : runtime.velocity.y
+      const intentLength = Math.hypot(intentX, intentZ)
+      let best: { stair: StairRun; sample: StairSample; atEnd: boolean; endGap: number } | null =
+        null
+      if (intentLength >= 0.05) {
+        for (const candidate of activeFloor.stairs) {
+          if (!candidate.walkable || candidate.link_floor == null) continue
+          const sample = sampleStair(candidate, runtime.position.x, runtime.position.z)
+          if (!sample || sample.distance > stairCorridor(candidate)) continue
+          const path = candidate.path_m
+          const from = candidate.direction === 'up' ? path[0] : path[path.length - 1]
+          const to = candidate.direction === 'up' ? path[1] : path[path.length - 2]
+          const flightX = to[0] - from[0]
+          const flightZ = to[1] - from[1]
+          const flightLength = Math.hypot(flightX, flightZ)
+          const alignment =
+            flightLength > 1e-6
+              ? (intentX * flightX + intentZ * flightZ) / (flightLength * intentLength)
+              : 0
+          if (alignment < 0.35) continue
+          const surface = activeFloor.yOffset + stairSurface(candidate, sample)
+          const endPoint = candidate.direction === 'up' ? candidate.bottom_m : candidate.top_m
+          const endGap = Math.hypot(
+            runtime.position.x - endPoint[0],
+            runtime.position.z - endPoint[1],
+          )
+          const atEnd = endGap <= Math.max(0.55, stairCorridor(candidate) + 0.2)
+          if (!atEnd && Math.abs(surface - footY) > 0.2) continue
+          if (Math.abs(surface - footY) > 0.6) continue
+          // Half-turn stairs put the bottom of the up flight and the top of the
+          // down flight a flight-width apart. Both can touch the player; the one
+          // whose entry end is closest is the flight actually being stepped onto.
+          if (
+            !best ||
+            (atEnd !== best.atEnd ? atEnd : endGap < best.endGap)
+          ) {
+            best = { stair: candidate, sample, atEnd, endGap }
+          }
+        }
+      }
+      if (best) {
+        stair = best.stair
+        stairSample = best.sample
+        state.stairId = stairKey(best.stair)
+        state.stairFraction = best.sample.fraction
       }
     }
+    if (stair && stairSample) state.stairFraction = stairSample.fraction
 
     let stairHeight: number | null = null
     if (stair && stairSample) {
@@ -2495,6 +2599,7 @@ async function buildRuntime(
         state.velocity.set(0, 0)
         state.velocityY = 0
         state.stairId = null
+        state.stairFraction = null
         state.stairCooldownUntil = now + 700
         stair = null
         stairSample = null
@@ -2509,6 +2614,7 @@ async function buildRuntime(
         state.velocity.set(0, 0)
         state.velocityY = 0
         state.stairId = null
+        state.stairFraction = null
         state.stairCooldownUntil = now + 700
         stair = null
         stairSample = null
