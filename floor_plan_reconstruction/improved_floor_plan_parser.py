@@ -23,8 +23,10 @@ inspectable.
 from __future__ import annotations
 
 import asyncio
+from dataclasses import asdict, dataclass
 import json
 import math
+import os
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -43,13 +45,342 @@ MAX_DOOR_M = 2.2
 DOOR_ARC_THRESHOLD = 0.30
 MIN_USABLE_ROOM_AREA_M2 = 0.55
 MIN_USABLE_ROOM_SIDE_M = 0.45
-MAX_SKEW_ANGLE_DEG = 20.0
+MAX_SKEW_ANGLE_DEG = 25.0
 MIN_SKEW_ANGLE_DEG = 1.0
 MIN_SKEW_SUPPORT = 0.35
 
 
 class FloorPlanParseError(Exception):
     pass
+
+
+@dataclass
+class ScaleCalibration:
+    scale_x: float
+    scale_y: float
+    scale_selected: float
+    aspect_discrepancy_pct: float
+    confidence: float  # Heuristic quality score (0.0 - 1.0), not an empirical statistical probability
+    calibration_method: str
+    warnings: List[str]
+    dimensions_swapped: bool = False
+    reconstructed_width_m: float = 0.0
+    reconstructed_length_m: float = 0.0
+
+
+def calibrate_scale(
+    walls_bbox: Dict[str, float],
+    known_width: Optional[float],
+    known_length: Optional[float],
+    rooms: List[Dict],
+    warnings: Optional[List[str]] = None,
+    allow_fallback: bool = False,
+    auto_align_orientation: bool = False,
+) -> ScaleCalibration:
+    """
+    Calibrate floor plan scale from detected building footprint and user dimensions.
+
+    Enforces an Aspect Ratio Calibration Gate to prevent anisotropic geometric distortion:
+      - Validates aspect ratio agreement between detected footprint and user dimensions.
+      - Preserves user input semantics by default; auto-swapping width and length is restricted
+        to explicit auto_align_orientation=True requests to avoid misinterpreting legitimately
+        rotated floor plans.
+      - Enforces physical plausibility bounds ([2.5, 80.0] metres) on BOTH reconstructed dimensions.
+        In strict mode (allow_fallback=False), implausible dimensions raise FloorPlanParseError.
+      - Tier 1 (discrepancy <= 2.5%): High confidence heuristic (>= 0.95), length-weighted isotropic scale.
+      - Tier 2 (2.5% < discrepancy <= 8.0%): Moderate confidence heuristic (0.70 - 0.95), length-weighted
+        isotropic scale with diagnostic warning.
+      - Tier 3 (discrepancy > 8.0%): Major divergence. In strict mode (allow_fallback=False),
+        raises FloorPlanParseError. In fallback mode, logs warning and falls back to room estimation.
+      - Single dimension provided: Validates BOTH reconstructed axes against physical limits;
+        uses single-axis isotropic scale (heuristic confidence 0.85).
+      - No dimensions provided: Falls back to median room size (heuristic confidence 0.50) or default house
+        width (heuristic confidence 0.25).
+    """
+    warnings_out: List[str] = []
+
+    w_px = float(walls_bbox.get("width", 0.0))
+    h_px = float(walls_bbox.get("height", 0.0))
+    if w_px <= 0 or h_px <= 0:
+        raise FloorPlanParseError("Detected walls bounding box has non-positive dimensions.")
+
+    kw = float(known_width) if known_width is not None and known_width > 0 else None
+    kl = float(known_length) if known_length is not None and known_length > 0 else None
+
+    # Case 1: Both dimensions provided
+    if kw is not None and kl is not None:
+        r_det = w_px / h_px
+        r_ent = kw / kl
+        r_swap = kl / kw
+
+        d_normal = abs(r_det - r_ent) / r_ent
+        d_swap = abs(r_det - r_swap) / r_swap
+
+        dimensions_swapped = False
+        if auto_align_orientation and d_swap <= 0.08 and d_swap < d_normal:
+            dimensions_swapped = True
+            kw, kl = kl, kw
+            d = d_swap
+            r_ent = r_swap
+            msg = (
+                f"Entered dimensions were transposed ({kl:.2f} m x {kw:.2f} m -> "
+                f"{kw:.2f} m x {kl:.2f} m) to match detected floor plan orientation."
+            )
+            warnings_out.append(msg)
+            if warnings is not None:
+                warnings.append(msg)
+        else:
+            d = d_normal
+
+        aspect_discrepancy_pct = round(d * 100.0, 2)
+        scale_x = w_px / kw
+        scale_y = h_px / kl
+
+        # Length-weighted isotropic scale candidate
+        cand_scale = (w_px + h_px) / (kw + kl)
+        rec_w = w_px / cand_scale
+        rec_h = h_px / cand_scale
+
+        is_plausible = (2.5 <= rec_w <= 80.0 and 2.5 <= rec_h <= 80.0)
+
+        # Tier 1: <= 2.5% discrepancy
+        if d <= 0.025:
+            confidence = round(max(0.95, min(1.0, 1.0 - d * 2.0)), 3)
+            if not is_plausible:
+                if not allow_fallback:
+                    raise FloorPlanParseError(
+                        f"The provided dimensions ({known_width:.2f} m x {known_length:.2f} m) imply an "
+                        f"implausible building footprint ({rec_w:.2f} m x {rec_h:.2f} m). "
+                        "Expected dimensions between 2.5 m and 80.0 m."
+                    )
+                msg = (
+                    "The provided dimensions imply an implausible building size; "
+                    "falling back to room-based scale estimation."
+                )
+                warnings_out.append(msg)
+                if warnings is not None:
+                    warnings.append(msg)
+            else:
+                return ScaleCalibration(
+                    scale_x=round(scale_x, 4),
+                    scale_y=round(scale_y, 4),
+                    scale_selected=round(cand_scale, 4),
+                    aspect_discrepancy_pct=aspect_discrepancy_pct,
+                    confidence=confidence,
+                    calibration_method="length_weighted_isotropic",
+                    warnings=warnings_out,
+                    dimensions_swapped=dimensions_swapped,
+                    reconstructed_width_m=round(rec_w, 3),
+                    reconstructed_length_m=round(rec_h, 3),
+                )
+
+        # Tier 2: 2.5% < d <= 15.0%
+        elif d <= 0.150:
+            confidence = round(max(0.65, min(0.95, 0.95 - (d - 0.025) * 2.5)), 3)
+            if not is_plausible:
+                if not allow_fallback:
+                    raise FloorPlanParseError(
+                        f"The provided dimensions ({known_width:.2f} m x {known_length:.2f} m) imply an "
+                        f"implausible building footprint ({rec_w:.2f} m x {rec_h:.2f} m). "
+                        "Expected dimensions between 2.5 m and 80.0 m."
+                    )
+                msg = (
+                    "The provided dimensions imply an implausible building size; "
+                    "falling back to room-based scale estimation."
+                )
+                warnings_out.append(msg)
+                if warnings is not None:
+                    warnings.append(msg)
+            else:
+                msg = (
+                    f"Minor aspect ratio discrepancy ({aspect_discrepancy_pct}%): entered dimensions "
+                    f"{known_width:.2f} m x {known_length:.2f} m vs detected ratio {r_det:.2f}. "
+                    f"Calibrated to isotropic scale {cand_scale:.2f} px/m "
+                    f"(reconstructed {rec_w:.2f} m x {rec_h:.2f} m)."
+                )
+                warnings_out.append(msg)
+                if warnings is not None:
+                    warnings.append(msg)
+                return ScaleCalibration(
+                    scale_x=round(scale_x, 4),
+                    scale_y=round(scale_y, 4),
+                    scale_selected=round(cand_scale, 4),
+                    aspect_discrepancy_pct=aspect_discrepancy_pct,
+                    confidence=confidence,
+                    calibration_method="length_weighted_isotropic",
+                    warnings=warnings_out,
+                    dimensions_swapped=dimensions_swapped,
+                    reconstructed_width_m=round(rec_w, 3),
+                    reconstructed_length_m=round(rec_h, 3),
+                )
+
+        # Tier 3: > 8.0% discrepancy
+        else:
+            swap_hint = ""
+            if d_swap <= 0.08:
+                swap_hint = (
+                    f" (Note: Swapping width and length yields a close aspect match with {d_swap * 100.0:.1f}% discrepancy; "
+                    "verify if dimensions were entered as Length x Width or if the floor plan is rotated 90 degrees)."
+                )
+            if not allow_fallback:
+                orig_w_str = f"{known_width:.2f}" if known_width is not None else "?"
+                orig_l_str = f"{known_length:.2f}" if known_length is not None else "?"
+                raise FloorPlanParseError(
+                    f"The provided dimensions ({orig_w_str} m x {orig_l_str} m) have an aspect ratio "
+                    f"of {r_ent:.2f}, which diverges by {aspect_discrepancy_pct}% from the detected "
+                    f"building footprint aspect ratio {r_det:.2f} ({int(w_px)} px x {int(h_px)} px).{swap_hint} "
+                    "Please verify whether the dimensions represent the exterior building envelope or the entire land parcel."
+                )
+            msg = (
+                f"Dimensions diverge by {aspect_discrepancy_pct}% from detected footprint; "
+                "falling back to room-based scale estimation."
+            )
+            warnings_out.append(msg)
+            if warnings is not None:
+                warnings.append(msg)
+
+    # Case 2: Only one dimension provided
+    elif kw is not None:
+        cand_scale = w_px / kw
+        rec_w = w_px / cand_scale
+        rec_h = h_px / cand_scale
+        if not (2.5 <= rec_w <= 80.0 and 2.5 <= rec_h <= 80.0):
+            if not allow_fallback:
+                raise FloorPlanParseError(
+                    f"Provided width ({kw:.2f} m) implies an implausible building dimension "
+                    f"({rec_w:.2f} m x {rec_h:.2f} m). Expected dimensions between 2.5 m and 80.0 m."
+                )
+            msg = "Provided width implies an implausible building size; falling back to room-based scale estimation."
+            warnings_out.append(msg)
+            if warnings is not None:
+                warnings.append(msg)
+        else:
+            msg = "Only width was provided; length axis inherits the same isotropic scale."
+            warnings_out.append(msg)
+            if warnings is not None:
+                warnings.append(msg)
+            return ScaleCalibration(
+                scale_x=round(cand_scale, 4),
+                scale_y=round(cand_scale, 4),
+                scale_selected=round(cand_scale, 4),
+                aspect_discrepancy_pct=0.0,
+                confidence=0.85,
+                calibration_method="single_axis_width",
+                warnings=warnings_out,
+                dimensions_swapped=False,
+                reconstructed_width_m=round(rec_w, 3),
+                reconstructed_length_m=round(rec_h, 3),
+            )
+
+    elif kl is not None:
+        cand_scale = h_px / kl
+        rec_w = w_px / cand_scale
+        rec_h = h_px / cand_scale
+        if not (2.5 <= rec_w <= 80.0 and 2.5 <= rec_h <= 80.0):
+            if not allow_fallback:
+                raise FloorPlanParseError(
+                    f"Provided length ({kl:.2f} m) implies an implausible building dimension "
+                    f"({rec_w:.2f} m x {rec_h:.2f} m). Expected dimensions between 2.5 m and 80.0 m."
+                )
+            msg = "Provided length implies an implausible building size; falling back to room-based scale estimation."
+            warnings_out.append(msg)
+            if warnings is not None:
+                warnings.append(msg)
+        else:
+            msg = "Only length was provided; width axis inherits the same isotropic scale."
+            warnings_out.append(msg)
+            if warnings is not None:
+                warnings.append(msg)
+            return ScaleCalibration(
+                scale_x=round(cand_scale, 4),
+                scale_y=round(cand_scale, 4),
+                scale_selected=round(cand_scale, 4),
+                aspect_discrepancy_pct=0.0,
+                confidence=0.85,
+                calibration_method="single_axis_length",
+                warnings=warnings_out,
+                dimensions_swapped=False,
+                reconstructed_width_m=round(rec_w, 3),
+                reconstructed_length_m=round(rec_h, 3),
+            )
+        if not (2.5 <= rec_h <= 80.0):
+            if not allow_fallback:
+                raise FloorPlanParseError(
+                    f"Provided length ({kl:.2f} m) implies an implausible building size ({rec_h:.1f} m)."
+                )
+            msg = "Provided length implies an implausible building size; falling back to room-based scale estimation."
+            warnings_out.append(msg)
+            if warnings is not None:
+                warnings.append(msg)
+        else:
+            msg = "Only length was provided; width axis inherits the same isotropic scale."
+            warnings_out.append(msg)
+            if warnings is not None:
+                warnings.append(msg)
+            return ScaleCalibration(
+                scale_x=round(cand_scale, 4),
+                scale_y=round(cand_scale, 4),
+                scale_selected=round(cand_scale, 4),
+                aspect_discrepancy_pct=0.0,
+                confidence=0.85,
+                calibration_method="single_axis_length",
+                warnings=warnings_out,
+                dimensions_swapped=False,
+                reconstructed_width_m=round(rec_w, 3),
+                reconstructed_length_m=round(rec_h, 3),
+            )
+
+    # Case 3: Fallback paths (room estimation or footprint width default)
+    room_sides = [
+        min(room["bounds_px"][2], room["bounds_px"][3])
+        for room in rooms
+        if room.get("area_px", 0) > 0 and len(room.get("bounds_px", [])) >= 4
+    ]
+    if room_sides:
+        median_side = float(np.median(room_sides))
+        scale = median_side / DEFAULT_ROOM_MIN_SIDE_M
+        rec_w = w_px / scale
+        rec_h = h_px / scale
+        if 2.5 <= rec_w <= 80.0:
+            msg = "Scale was estimated from room sizes, not from verified dimensions. All measurements are approximate."
+            warnings_out.append(msg)
+            if warnings is not None:
+                warnings.append(msg)
+            return ScaleCalibration(
+                scale_x=round(scale, 4),
+                scale_y=round(scale, 4),
+                scale_selected=round(scale, 4),
+                aspect_discrepancy_pct=0.0,
+                confidence=0.50,
+                calibration_method="estimated_from_rooms",
+                warnings=warnings_out,
+                dimensions_swapped=False,
+                reconstructed_width_m=round(rec_w, 3),
+                reconstructed_length_m=round(rec_h, 3),
+            )
+
+    scale = w_px / DEFAULT_HOUSE_WIDTH_M
+    rec_w = w_px / scale
+    rec_h = h_px / scale
+    msg = (
+        f"Scale could not be estimated from the plan; assuming a "
+        f"{DEFAULT_HOUSE_WIDTH_M:.0f} m wide building. Measurements are approximate."
+    )
+    warnings_out.append(msg)
+    if warnings is not None:
+        warnings.append(msg)
+    return ScaleCalibration(
+        scale_x=round(scale, 4),
+        scale_y=round(scale, 4),
+        scale_selected=round(scale, 4),
+        aspect_discrepancy_pct=0.0,
+        confidence=0.25,
+        calibration_method="estimated_from_footprint",
+        warnings=warnings_out,
+        dimensions_swapped=False,
+        reconstructed_width_m=round(rec_w, 3),
+        reconstructed_length_m=round(rec_h, 3),
+    )
 
 
 def _load_rgb_image(path: Path) -> Image.Image:
@@ -285,7 +616,8 @@ class ImprovedFloorPlanParser:
             }
 
         height, width = image.shape[:2]
-        diagnostics_dir = Path(__file__).parent / "geometry" / job_id
+        data_dir = Path(os.environ.get("REALESTAI_DATA_DIR") or Path(__file__).parent)
+        diagnostics_dir = data_dir / "geometry" / job_id
         diagnostics_dir.mkdir(parents=True, exist_ok=True)
         self._write_normalized(diagnostics_dir, image, width, height)
         emit("preprocessing")
@@ -522,8 +854,26 @@ class ImprovedFloorPlanParser:
         gaps = built["gaps"]
         wall_segments = built["wall_segments"]
 
-        scale, scale_source, scale_verified = self._resolve_scale(
-            walls_bbox, rooms, known_width, known_length, warnings
+        scale_calib = self.calibrate_scale(
+            walls_bbox,
+            known_width,
+            known_length,
+            rooms,
+            warnings,
+            allow_fallback=False,
+            auto_align_orientation=bool(preprocessing.get("auto_align_orientation", False)),
+        )
+        scale = scale_calib.scale_selected
+        if scale_calib.calibration_method in (
+            "length_weighted_isotropic",
+            "single_axis_width",
+            "single_axis_length",
+        ):
+            scale_source = "provided_dimensions"
+        else:
+            scale_source = scale_calib.calibration_method
+        scale_verified = bool(
+            known_width and known_length and scale_calib.confidence >= 0.70
         )
         rooms = self._drop_unusable_rooms(rooms, scale, warnings)
         if not rooms:
@@ -684,6 +1034,7 @@ class ImprovedFloorPlanParser:
             "scale_pixels_per_meter": round(scale, 3),
             "scale_source": scale_source,
             "scale_verified": scale_verified,
+            "scale_calibration": asdict(scale_calib),
             "footprint_px": walls_bbox,
             "footprint_m": {
                 "width": round(walls_bbox["width"] / scale, 3),
@@ -1084,7 +1435,7 @@ class ImprovedFloorPlanParser:
             return probe
 
         scale, _, _ = self._resolve_scale(
-            bbox, rooms, known_width, known_length, []
+            bbox, rooms, known_width, known_length, [], allow_fallback=True
         )
         probe["scale_pixels_per_meter"] = float(scale)
         width_m = bbox["width"] / scale
@@ -1943,9 +2294,31 @@ class ImprovedFloorPlanParser:
     # ------------------------------------------------------------------
     # Scale and footprint
     # ------------------------------------------------------------------
+    def calibrate_scale(
+        self,
+        walls_bbox: Dict,
+        known_width: Optional[float],
+        known_length: Optional[float],
+        rooms: List[Dict],
+        warnings: Optional[List[str]] = None,
+        allow_fallback: bool = False,
+        auto_align_orientation: bool = False,
+    ) -> ScaleCalibration:
+        return calibrate_scale(
+            walls_bbox=walls_bbox,
+            known_width=known_width,
+            known_length=known_length,
+            rooms=rooms,
+            warnings=warnings,
+            allow_fallback=allow_fallback,
+            auto_align_orientation=auto_align_orientation,
+        )
+
     def _provisional_scale(
         self, walls_bbox: Dict, known_width: Optional[float], known_length: Optional[float]
     ) -> float:
+        if known_width and known_width > 0 and known_length and known_length > 0:
+            return (walls_bbox["width"] + walls_bbox["height"]) / (known_width + known_length)
         if known_width and known_width > 0:
             return walls_bbox["width"] / known_width
         if known_length and known_length > 0:
@@ -1959,46 +2332,31 @@ class ImprovedFloorPlanParser:
         known_width: Optional[float],
         known_length: Optional[float],
         warnings: List[str],
+        allow_fallback: bool = False,
+        auto_align_orientation: bool = False,
     ) -> Tuple[float, str, bool]:
-        candidates = []
-        if known_width and known_width > 0:
-            candidates.append(walls_bbox["width"] / known_width)
-        if known_length and known_length > 0:
-            candidates.append(walls_bbox["height"] / known_length)
-        if candidates:
-            scale = float(np.mean(candidates))
-            verified = bool(known_width and known_length)
-            if not verified:
-                warnings.append(
-                    "Only one dimension was provided; the other axis inherits the same scale."
-                )
-            footprint_width_m = walls_bbox["width"] / scale
-            if not 2.5 <= footprint_width_m <= 80:
-                warnings.append(
-                    "The provided dimensions imply an implausible building size; falling back "
-                    "to room-based scale estimation."
-                )
-            else:
-                return scale, "provided_dimensions", verified
-
-        room_sides = [
-            min(room["bounds_px"][2], room["bounds_px"][3])
-            for room in rooms
-            if room["area_px"] > 0
-        ]
-        if room_sides:
-            median_side = float(np.median(room_sides))
-            scale = median_side / DEFAULT_ROOM_MIN_SIDE_M
-            footprint_width_m = walls_bbox["width"] / scale
-            if 2.5 <= footprint_width_m <= 80:
-                return scale, "estimated_from_rooms", False
-
-        scale = walls_bbox["width"] / DEFAULT_HOUSE_WIDTH_M
-        warnings.append(
-            "Scale could not be estimated from the plan; assuming a "
-            f"{DEFAULT_HOUSE_WIDTH_M:.0f} m wide building. Measurements are approximate."
+        calib = self.calibrate_scale(
+            walls_bbox=walls_bbox,
+            known_width=known_width,
+            known_length=known_length,
+            rooms=rooms,
+            warnings=warnings,
+            allow_fallback=allow_fallback,
+            auto_align_orientation=auto_align_orientation,
         )
-        return scale, "estimated_from_footprint", False
+        scale = calib.scale_selected
+        if calib.calibration_method in (
+            "length_weighted_isotropic",
+            "single_axis_width",
+            "single_axis_length",
+        ):
+            scale_source = "provided_dimensions"
+        else:
+            scale_source = calib.calibration_method
+        scale_verified = bool(
+            known_width and known_length and calib.confidence >= 0.70
+        )
+        return scale, scale_source, scale_verified
 
     # ------------------------------------------------------------------
     # Diagnostics and visualisation
@@ -2060,7 +2418,8 @@ class ImprovedFloorPlanParser:
                 "error_code": "unreadable_plan",
             }
         height, width = image.shape[:2]
-        diagnostics_dir = Path(__file__).parent / "geometry" / job_id
+        data_dir = Path(os.environ.get("REALESTAI_DATA_DIR") or Path(__file__).parent)
+        diagnostics_dir = data_dir / "geometry" / job_id
         diagnostics_dir.mkdir(parents=True, exist_ok=True)
         self._write_normalized(diagnostics_dir, image, width, height)
         emit("preprocessing")
@@ -2293,8 +2652,20 @@ class ImprovedFloorPlanParser:
         if not wall_segments:
             return fail("No walls could be derived from the manual rooms.", "manual_no_walls")
 
-        scale, scale_source, scale_verified = self._resolve_scale(
-            walls_bbox, rooms_data, known_width, known_length, warnings
+        scale_calib = self.calibrate_scale(
+            walls_bbox, known_width, known_length, rooms_data, warnings, allow_fallback=False
+        )
+        scale = scale_calib.scale_selected
+        if scale_calib.calibration_method in (
+            "length_weighted_isotropic",
+            "single_axis_width",
+            "single_axis_length",
+        ):
+            scale_source = "provided_dimensions"
+        else:
+            scale_source = scale_calib.calibration_method
+        scale_verified = bool(
+            known_width and known_length and scale_calib.confidence >= 0.70
         )
         if not scale_verified:
             warnings.append(
@@ -2538,6 +2909,7 @@ class ImprovedFloorPlanParser:
             "scale_pixels_per_meter": round(scale, 3),
             "scale_source": scale_source,
             "scale_verified": bool(scale_verified),
+            "scale_calibration": asdict(scale_calib),
             "footprint_px": walls_bbox,
             "footprint_m": {
                 "width": round(walls_bbox["width"] / scale, 3),

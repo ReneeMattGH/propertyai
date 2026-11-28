@@ -1,0 +1,335 @@
+{
+  "gate": "GATE 1 \u2014 AUTHENTIC ARCHITECTURAL SEGMENTATION",
+  "verdict": "PARTIAL",
+  "dataset": {
+    "source": "v1nz/cubicasa5k-yolo (authentic CubiCasa5K floor plans)",
+    "train_samples": 60,
+    "val_samples": 15,
+    "input_resolution": [
+      256,
+      256
+    ],
+    "data_leakage_prevented": true,
+    "disjoint_splits": true
+  },
+  "model": {
+    "architecture": "ArchitecturalUNet (3-channel in, 9-class out)",
+    "parameters": 1928681,
+    "device": "cuda:0"
+  },
+  "training": {
+    "epochs": 15,
+    "duration_seconds": 111.16,
+    "best_epoch": 15,
+    "best_val_miou": 0.42330390349433555,
+    "target_miou": 0.65,
+    "meets_target": false
+  },
+  "best_metrics": {
+    "epoch": 15,
+    "val_loss": 0.7805,
+    "val_miou": 0.4233,
+    "per_class_iou": {
+      "background": 0.9253,
+      "exterior_wall": 0.4517,
+      "door": 0.0,
+      "window": 0.3162
+    },
+    "per_class_precision": {
+      "background": 0.9713,
+      "exterior_wall": 0.561,
+      "door": 0.0,
+      "window": 0.4271
+    },
+    "per_class_recall": {
+      "background": 0.9513,
+      "exterior_wall": 0.6986,
+      "door": 0.0,
+      "window": 0.549
+    },
+    "confusion_matrix": [
+      [
+        839989,
+        36065,
+        0,
+        0,
+        6899,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        19677,
+        54430,
+        0,
+        0,
+        3810,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2173,
+        2034,
+        0,
+        0,
+        1450,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2956,
+        4491,
+        0,
+        0,
+        9066,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 2.068,
+      "val_loss": 2.1502,
+      "val_miou": 0.2236,
+      "per_class_iou": {
+        "background": 0.8946,
+        "exterior_wall": 0.0,
+        "door": 0.0,
+        "window": 0.0
+      }
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.7209,
+      "val_loss": 1.953,
+      "val_miou": 0.2604,
+      "per_class_iou": {
+        "background": 0.8716,
+        "exterior_wall": 0.1235,
+        "door": 0.0,
+        "window": 0.0466
+      }
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.5256,
+      "val_loss": 1.6281,
+      "val_miou": 0.2561,
+      "per_class_iou": {
+        "background": 0.8344,
+        "exterior_wall": 0.1378,
+        "door": 0.0,
+        "window": 0.0523
+      }
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.3956,
+      "val_loss": 1.4106,
+      "val_miou": 0.2975,
+      "per_class_iou": {
+        "background": 0.8284,
+        "exterior_wall": 0.2895,
+        "door": 0.0,
+        "window": 0.0719
+      }
+    },
+    {
+      "epoch": 5,
+      "train_loss": 1.2888,
+      "val_loss": 1.239,
+      "val_miou": 0.2986,
+      "per_class_iou": {
+        "background": 0.8127,
+        "exterior_wall": 0.2958,
+        "door": 0.0,
+        "window": 0.0861
+      }
+    },
+    {
+      "epoch": 6,
+      "train_loss": 1.1993,
+      "val_loss": 1.2764,
+      "val_miou": 0.3122,
+      "per_class_iou": {
+        "background": 0.8342,
+        "exterior_wall": 0.2908,
+        "door": 0.0,
+        "window": 0.1238
+      }
+    },
+    {
+      "epoch": 7,
+      "train_loss": 1.113,
+      "val_loss": 1.3558,
+      "val_miou": 0.3285,
+      "per_class_iou": {
+        "background": 0.8598,
+        "exterior_wall": 0.3324,
+        "door": 0.0,
+        "window": 0.1219
+      }
+    },
+    {
+      "epoch": 8,
+      "train_loss": 1.0305,
+      "val_loss": 1.3956,
+      "val_miou": 0.2991,
+      "per_class_iou": {
+        "background": 0.8215,
+        "exterior_wall": 0.2972,
+        "door": 0.0,
+        "window": 0.0776
+      }
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.9528,
+      "val_loss": 1.2802,
+      "val_miou": 0.3225,
+      "per_class_iou": {
+        "background": 0.8613,
+        "exterior_wall": 0.327,
+        "door": 0.0,
+        "window": 0.1017
+      }
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.8833,
+      "val_loss": 1.1007,
+      "val_miou": 0.3499,
+      "per_class_iou": {
+        "background": 0.879,
+        "exterior_wall": 0.3528,
+        "door": 0.0,
+        "window": 0.1677
+      }
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.8213,
+      "val_loss": 0.9518,
+      "val_miou": 0.3705,
+      "per_class_iou": {
+        "background": 0.8905,
+        "exterior_wall": 0.3798,
+        "door": 0.0,
+        "window": 0.2116
+      }
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.7712,
+      "val_loss": 0.9951,
+      "val_miou": 0.3786,
+      "per_class_iou": {
+        "background": 0.9017,
+        "exterior_wall": 0.3937,
+        "door": 0.0,
+        "window": 0.2191
+      }
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.7037,
+      "val_loss": 0.9763,
+      "val_miou": 0.3294,
+      "per_class_iou": {
+        "background": 0.8575,
+        "exterior_wall": 0.3294,
+        "door": 0.0,
+        "window": 0.1307
+      }
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.6584,
+      "val_loss": 0.9209,
+      "val_miou": 0.3779,
+      "per_class_iou": {
+        "background": 0.9189,
+        "exterior_wall": 0.4152,
+        "door": 0.0,
+        "window": 0.1775
+      }
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.6044,
+      "val_loss": 0.7805,
+      "val_miou": 0.4233,
+      "per_class_iou": {
+        "background": 0.9253,
+        "exterior_wall": 0.4517,
+        "door": 0.0,
+        "window": 0.3162
+      }
+    }
+  ],
+  "checkpoint_path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\checkpoints\\cubicasa_unet_l36_best.pt"
+}

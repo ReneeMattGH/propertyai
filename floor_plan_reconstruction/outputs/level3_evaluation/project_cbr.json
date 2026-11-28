@@ -1,0 +1,668 @@
+{
+  "schema_version": "1.0.0",
+  "id": "creston_level3_proj",
+  "name": "Creston Villa 12x9",
+  "site": {
+    "id": "site_default",
+    "name": "Default Site",
+    "boundaries": [],
+    "orientation_degrees": 0.0,
+    "geographic_location": null,
+    "provenance": {
+      "status": "UNKNOWN",
+      "method": "DEFAULT_FALLBACK",
+      "source_document": null,
+      "confidence": 0.0,
+      "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+      "notes": null,
+      "conflicting_values": []
+    }
+  },
+  "buildings": {
+    "bldg_01": {
+      "id": "bldg_01",
+      "name": "Main Building",
+      "building_type": "residential",
+      "storeys": {
+        "storey_01": {
+          "id": "storey_01",
+          "name": "Ground Floor",
+          "elevation": 0.0,
+          "height": 2.8,
+          "rooms": {
+            "room_01": {
+              "id": "room_01",
+              "name": "Ensuite Bath",
+              "room_type": "bathroom_1",
+              "polygon": [
+                [
+                  1.2338,
+                  1.2085
+                ],
+                [
+                  1.2338,
+                  4.462
+                ],
+                [
+                  1.9014,
+                  4.9099
+                ],
+                [
+                  1.2507,
+                  5.1718
+                ],
+                [
+                  1.2845,
+                  8.2225
+                ],
+                [
+                  5.9239,
+                  8.2648
+                ],
+                [
+                  6.169,
+                  7.5803
+                ],
+                [
+                  6.3127,
+                  8.2479
+                ],
+                [
+                  8.831,
+                  8.2479
+                ],
+                [
+                  8.8563,
+                  6.4225
+                ],
+                [
+                  7.8423,
+                  6.0169
+                ],
+                [
+                  9.5577,
+                  6.1099
+                ],
+                [
+                  9.1014,
+                  8.2479
+                ],
+                [
+                  10.7577,
+                  8.1972
+                ],
+                [
+                  10.707,
+                  1.2254
+                ],
+                [
+                  6.3803,
+                  1.1746
+                ],
+                [
+                  6.1606,
+                  1.9775
+                ],
+                [
+                  5.5775,
+                  1.0056
+                ]
+              ],
+              "area_m2": 65.3376,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.8877,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Fused from segmentation contour and VLM proposal",
+                "conflicting_values": []
+              }
+            }
+          },
+          "walls": {
+            "wall_001": {
+              "id": "wall_001",
+              "start": {
+                "x": 1.2338,
+                "y": 1.2085
+              },
+              "end": {
+                "x": 1.2338,
+                "y": 4.462
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_002": {
+              "id": "wall_002",
+              "start": {
+                "x": 1.2338,
+                "y": 4.462
+              },
+              "end": {
+                "x": 1.9014,
+                "y": 4.9099
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_003": {
+              "id": "wall_003",
+              "start": {
+                "x": 1.9014,
+                "y": 4.9099
+              },
+              "end": {
+                "x": 1.2507,
+                "y": 5.1718
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_004": {
+              "id": "wall_004",
+              "start": {
+                "x": 1.2507,
+                "y": 5.1718
+              },
+              "end": {
+                "x": 1.2845,
+                "y": 8.2225
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_005": {
+              "id": "wall_005",
+              "start": {
+                "x": 1.2845,
+                "y": 8.2225
+              },
+              "end": {
+                "x": 5.9239,
+                "y": 8.2648
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_006": {
+              "id": "wall_006",
+              "start": {
+                "x": 5.9239,
+                "y": 8.2648
+              },
+              "end": {
+                "x": 6.169,
+                "y": 7.5803
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_007": {
+              "id": "wall_007",
+              "start": {
+                "x": 6.169,
+                "y": 7.5803
+              },
+              "end": {
+                "x": 6.3127,
+                "y": 8.2479
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_008": {
+              "id": "wall_008",
+              "start": {
+                "x": 6.3127,
+                "y": 8.2479
+              },
+              "end": {
+                "x": 8.831,
+                "y": 8.2479
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_009": {
+              "id": "wall_009",
+              "start": {
+                "x": 8.831,
+                "y": 8.2479
+              },
+              "end": {
+                "x": 8.8563,
+                "y": 6.4225
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_010": {
+              "id": "wall_010",
+              "start": {
+                "x": 8.8563,
+                "y": 6.4225
+              },
+              "end": {
+                "x": 7.8423,
+                "y": 6.0169
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_011": {
+              "id": "wall_011",
+              "start": {
+                "x": 7.8423,
+                "y": 6.0169
+              },
+              "end": {
+                "x": 9.5577,
+                "y": 6.1099
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_012": {
+              "id": "wall_012",
+              "start": {
+                "x": 9.5577,
+                "y": 6.1099
+              },
+              "end": {
+                "x": 9.1014,
+                "y": 8.2479
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_013": {
+              "id": "wall_013",
+              "start": {
+                "x": 9.1014,
+                "y": 8.2479
+              },
+              "end": {
+                "x": 10.7577,
+                "y": 8.1972
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_014": {
+              "id": "wall_014",
+              "start": {
+                "x": 10.7577,
+                "y": 8.1972
+              },
+              "end": {
+                "x": 10.707,
+                "y": 1.2254
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_015": {
+              "id": "wall_015",
+              "start": {
+                "x": 10.707,
+                "y": 1.2254
+              },
+              "end": {
+                "x": 6.3803,
+                "y": 1.1746
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_016": {
+              "id": "wall_016",
+              "start": {
+                "x": 6.3803,
+                "y": 1.1746
+              },
+              "end": {
+                "x": 6.1606,
+                "y": 1.9775
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_017": {
+              "id": "wall_017",
+              "start": {
+                "x": 6.1606,
+                "y": 1.9775
+              },
+              "end": {
+                "x": 5.5775,
+                "y": 1.0056
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_018": {
+              "id": "wall_018",
+              "start": {
+                "x": 5.5775,
+                "y": 1.0056
+              },
+              "end": {
+                "x": 1.2338,
+                "y": 1.2085
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "door_01",
+                "window_01"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            }
+          },
+          "doors": {
+            "door_01": {
+              "id": "door_01",
+              "position": {
+                "x": 3.95,
+                "y": 1.0
+              },
+              "width": 0.9,
+              "height": 2.1,
+              "wall_id": "wall_018",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "VLM_MULTIMODAL",
+                "source_document": "in_memory_image",
+                "confidence": 0.95,
+                "extracted_at": "2026-11-27T05:50:13.937638+00:00",
+                "notes": null,
+                "conflicting_values": []
+              }
+            }
+          },
+          "windows": {
+            "window_01": {
+              "id": "window_01",
+              "position": {
+                "x": 2.6,
+                "y": 1.0
+              },
+              "width": 1.2,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_018",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "VLM_MULTIMODAL",
+                "source_document": "in_memory_image",
+                "confidence": 0.92,
+                "extracted_at": "2026-11-27T05:50:13.937638+00:00",
+                "notes": null,
+                "conflicting_values": []
+              }
+            }
+          },
+          "columns": {},
+          "beams": {},
+          "stairs": {},
+          "floor_slabs": {},
+          "ceilings": {},
+          "furniture": {},
+          "fixtures": {},
+          "provenance": {
+            "status": "UNKNOWN",
+            "method": "DEFAULT_FALLBACK",
+            "source_document": null,
+            "confidence": 0.0,
+            "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+            "notes": null,
+            "conflicting_values": []
+          }
+        }
+      },
+      "roofs": {},
+      "footprint_polygon": [],
+      "total_area_m2": 0.0,
+      "provenance": {
+        "status": "UNKNOWN",
+        "method": "DEFAULT_FALLBACK",
+        "source_document": null,
+        "confidence": 0.0,
+        "extracted_at": "2026-11-27T05:50:41.322948+00:00",
+        "notes": null,
+        "conflicting_values": []
+      }
+    }
+  },
+  "materials": {},
+  "metadata": {},
+  "created_at": "2026-11-27T05:50:41.322948+00:00",
+  "updated_at": "2026-11-27T05:50:41.322948+00:00"
+}

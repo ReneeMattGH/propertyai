@@ -1,0 +1,1303 @@
+{
+  "schema_version": "1.0.0",
+  "id": "benchmark_plan_07",
+  "name": "Level 3.6 Benchmark plan_07",
+  "site": {
+    "id": "site_default",
+    "name": "Default Site",
+    "boundaries": [],
+    "orientation_degrees": 0.0,
+    "geographic_location": null,
+    "provenance": {
+      "status": "UNKNOWN",
+      "method": "DEFAULT_FALLBACK",
+      "source_document": null,
+      "confidence": 0.0,
+      "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+      "notes": null,
+      "conflicting_values": []
+    }
+  },
+  "buildings": {
+    "bldg_01": {
+      "id": "bldg_01",
+      "name": "Main Building",
+      "building_type": "residential",
+      "storeys": {
+        "storey_01": {
+          "id": "storey_01",
+          "name": "Ground Floor",
+          "elevation": 0.0,
+          "height": 2.8,
+          "rooms": {
+            "room_01": {
+              "id": "room_01",
+              "name": "Living Room",
+              "room_type": "general",
+              "polygon": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  4.0,
+                  0.0
+                ],
+                [
+                  4.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  3.0
+                ]
+              ],
+              "area_m2": 12.0,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Parametric room boundary partitioned from calibrated footprint for Living Room",
+                "conflicting_values": []
+              }
+            },
+            "room_02": {
+              "id": "room_02",
+              "name": "Bedroom",
+              "room_type": "general",
+              "polygon": [
+                [
+                  4.0,
+                  0.0
+                ],
+                [
+                  8.0,
+                  0.0
+                ],
+                [
+                  8.0,
+                  3.0
+                ],
+                [
+                  4.0,
+                  3.0
+                ]
+              ],
+              "area_m2": 12.0,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Parametric room boundary partitioned from calibrated footprint for Bedroom",
+                "conflicting_values": []
+              }
+            },
+            "room_03": {
+              "id": "room_03",
+              "name": "Kitchen",
+              "room_type": "general",
+              "polygon": [
+                [
+                  0.0,
+                  3.0
+                ],
+                [
+                  4.0,
+                  3.0
+                ],
+                [
+                  4.0,
+                  6.0
+                ],
+                [
+                  0.0,
+                  6.0
+                ]
+              ],
+              "area_m2": 12.0,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Parametric room boundary partitioned from calibrated footprint for Kitchen",
+                "conflicting_values": []
+              }
+            },
+            "room_04": {
+              "id": "room_04",
+              "name": "Bathroom",
+              "room_type": "general",
+              "polygon": [
+                [
+                  4.0,
+                  3.0
+                ],
+                [
+                  8.0,
+                  3.0
+                ],
+                [
+                  8.0,
+                  6.0
+                ],
+                [
+                  4.0,
+                  6.0
+                ]
+              ],
+              "area_m2": 12.0,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Parametric room boundary partitioned from calibrated footprint for Bathroom",
+                "conflicting_values": []
+              }
+            }
+          },
+          "walls": {
+            "wall_001": {
+              "id": "wall_001",
+              "start": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "end": {
+                "x": 4.0,
+                "y": 0.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_08"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_002": {
+              "id": "wall_002",
+              "start": {
+                "x": 4.0,
+                "y": 0.0
+              },
+              "end": {
+                "x": 4.0,
+                "y": 3.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "door_01",
+                "door_05",
+                "door_07"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_003": {
+              "id": "wall_003",
+              "start": {
+                "x": 4.0,
+                "y": 3.0
+              },
+              "end": {
+                "x": 0.0,
+                "y": 3.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_004": {
+              "id": "wall_004",
+              "start": {
+                "x": 0.0,
+                "y": 3.0
+              },
+              "end": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_10"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_01",
+                "conflicting_values": []
+              }
+            },
+            "wall_005": {
+              "id": "wall_005",
+              "start": {
+                "x": 4.0,
+                "y": 0.0
+              },
+              "end": {
+                "x": 8.0,
+                "y": 0.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "door_04"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_02",
+                "conflicting_values": []
+              }
+            },
+            "wall_006": {
+              "id": "wall_006",
+              "start": {
+                "x": 8.0,
+                "y": 0.0
+              },
+              "end": {
+                "x": 8.0,
+                "y": 3.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_03",
+                "window_14",
+                "window_17"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_02",
+                "conflicting_values": []
+              }
+            },
+            "wall_007": {
+              "id": "wall_007",
+              "start": {
+                "x": 8.0,
+                "y": 3.0
+              },
+              "end": {
+                "x": 4.0,
+                "y": 3.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_02",
+                "window_04",
+                "window_06"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_02",
+                "conflicting_values": []
+              }
+            },
+            "wall_008": {
+              "id": "wall_008",
+              "start": {
+                "x": 4.0,
+                "y": 3.0
+              },
+              "end": {
+                "x": 4.0,
+                "y": 0.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_02",
+                "conflicting_values": []
+              }
+            },
+            "wall_009": {
+              "id": "wall_009",
+              "start": {
+                "x": 0.0,
+                "y": 3.0
+              },
+              "end": {
+                "x": 4.0,
+                "y": 3.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_03",
+                "conflicting_values": []
+              }
+            },
+            "wall_010": {
+              "id": "wall_010",
+              "start": {
+                "x": 4.0,
+                "y": 3.0
+              },
+              "end": {
+                "x": 4.0,
+                "y": 6.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "door_10"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_03",
+                "conflicting_values": []
+              }
+            },
+            "wall_011": {
+              "id": "wall_011",
+              "start": {
+                "x": 4.0,
+                "y": 6.0
+              },
+              "end": {
+                "x": 0.0,
+                "y": 6.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_03",
+                "conflicting_values": []
+              }
+            },
+            "wall_012": {
+              "id": "wall_012",
+              "start": {
+                "x": 0.0,
+                "y": 6.0
+              },
+              "end": {
+                "x": 0.0,
+                "y": 3.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_11"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_03",
+                "conflicting_values": []
+              }
+            },
+            "wall_013": {
+              "id": "wall_013",
+              "start": {
+                "x": 4.0,
+                "y": 3.0
+              },
+              "end": {
+                "x": 8.0,
+                "y": 3.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_04",
+                "conflicting_values": []
+              }
+            },
+            "wall_014": {
+              "id": "wall_014",
+              "start": {
+                "x": 8.0,
+                "y": 3.0
+              },
+              "end": {
+                "x": 8.0,
+                "y": 6.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_05",
+                "door_03",
+                "window_15",
+                "window_16",
+                "window_18",
+                "window_19"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_04",
+                "conflicting_values": []
+              }
+            },
+            "wall_015": {
+              "id": "wall_015",
+              "start": {
+                "x": 8.0,
+                "y": 6.0
+              },
+              "end": {
+                "x": 4.0,
+                "y": 6.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_07",
+                "door_08",
+                "window_09"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_04",
+                "conflicting_values": []
+              }
+            },
+            "wall_016": {
+              "id": "wall_016",
+              "start": {
+                "x": 4.0,
+                "y": 6.0
+              },
+              "end": {
+                "x": 4.0,
+                "y": 3.0
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+                "notes": "Boundary wall inferred from room room_04",
+                "conflicting_values": []
+              }
+            }
+          },
+          "doors": {
+            "door_01": {
+              "id": "door_01",
+              "position": {
+                "x": 4.5844,
+                "y": 0.9872
+              },
+              "width": 0.772,
+              "height": 2.1,
+              "wall_id": "wall_002",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.736,
+                "extracted_at": "2026-11-27T08:45:35.629783+00:00",
+                "notes": "Detected door via cv_door_swing",
+                "conflicting_values": []
+              }
+            },
+            "door_02": {
+              "id": "door_02",
+              "position": {
+                "x": 6.7631,
+                "y": 4.0567
+              },
+              "width": 0.919,
+              "height": 2.1,
+              "wall_id": null,
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.734,
+                "extracted_at": "2026-11-27T08:45:35.649000+00:00",
+                "notes": "Detected door via cv_door_swing",
+                "conflicting_values": []
+              }
+            },
+            "door_03": {
+              "id": "door_03",
+              "position": {
+                "x": 7.1262,
+                "y": 4.0567
+              },
+              "width": 0.919,
+              "height": 2.1,
+              "wall_id": "wall_014",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.734,
+                "extracted_at": "2026-11-27T08:45:35.652006+00:00",
+                "notes": "Detected door via cv_door_swing",
+                "conflicting_values": []
+              }
+            },
+            "door_04": {
+              "id": "door_04",
+              "position": {
+                "x": 5.1291,
+                "y": 0.9986
+              },
+              "width": 0.794,
+              "height": 2.1,
+              "wall_id": "wall_005",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.73,
+                "extracted_at": "2026-11-27T08:45:35.635415+00:00",
+                "notes": "Detected door via cv_door_swing",
+                "conflicting_values": []
+              }
+            },
+            "door_05": {
+              "id": "door_05",
+              "position": {
+                "x": 4.5844,
+                "y": 1.8326
+              },
+              "width": 0.828,
+              "height": 2.1,
+              "wall_id": "wall_002",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.724,
+                "extracted_at": "2026-11-27T08:45:35.630785+00:00",
+                "notes": "Detected door via cv_door_swing",
+                "conflicting_values": []
+              }
+            },
+            "door_06": {
+              "id": "door_06",
+              "position": {
+                "x": 5.1291,
+                "y": 1.844
+              },
+              "width": 0.806,
+              "height": 2.1,
+              "wall_id": null,
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.724,
+                "extracted_at": "2026-11-27T08:45:35.635415+00:00",
+                "notes": "Detected door via cv_door_swing",
+                "conflicting_values": []
+              }
+            },
+            "door_07": {
+              "id": "door_07",
+              "position": {
+                "x": 4.0,
+                "y": 1.4071
+              },
+              "width": 1.123,
+              "height": 2.1,
+              "wall_id": "wall_002",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.712,
+                "extracted_at": "2026-11-27T08:45:35.564828+00:00",
+                "notes": "Detected door via cv_door_swing",
+                "conflicting_values": []
+              }
+            },
+            "door_08": {
+              "id": "door_08",
+              "position": {
+                "x": 6.9447,
+                "y": 5.3957
+              },
+              "width": 1.645,
+              "height": 2.1,
+              "wall_id": "wall_015",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.711,
+                "extracted_at": "2026-11-27T08:45:35.651007+00:00",
+                "notes": "Detected door via cv_door_swing",
+                "conflicting_values": []
+              }
+            },
+            "door_09": {
+              "id": "door_09",
+              "position": {
+                "x": 2.8766,
+                "y": 1.9518
+              },
+              "width": 1.01,
+              "height": 2.1,
+              "wall_id": null,
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.65,
+                "extracted_at": "2026-11-27T08:45:35.567828+00:00",
+                "notes": "Detected door via cv_wall_gap",
+                "conflicting_values": []
+              }
+            },
+            "door_10": {
+              "id": "door_10",
+              "position": {
+                "x": 3.4043,
+                "y": 3.9773
+              },
+              "width": 1.078,
+              "height": 2.1,
+              "wall_id": "wall_010",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.65,
+                "extracted_at": "2026-11-27T08:45:35.620137+00:00",
+                "notes": "Detected door via cv_wall_gap",
+                "conflicting_values": []
+              }
+            }
+          },
+          "windows": {
+            "window_01": {
+              "id": "window_01",
+              "position": {
+                "x": 1.1234,
+                "y": 1.9518
+              },
+              "width": 1.044,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": null,
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.82,
+                "extracted_at": "2026-11-27T08:45:35.567828+00:00",
+                "notes": "Detected window via cv_window_mullion",
+                "conflicting_values": []
+              }
+            },
+            "window_02": {
+              "id": "window_02",
+              "position": {
+                "x": 4.8284,
+                "y": 2.3149
+              },
+              "width": 2.78,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_007",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.82,
+                "extracted_at": "2026-11-27T08:45:35.569829+00:00",
+                "notes": "Detected window via cv_window_mullion",
+                "conflicting_values": []
+              }
+            },
+            "window_03": {
+              "id": "window_03",
+              "position": {
+                "x": 7.3816,
+                "y": 2.3149
+              },
+              "width": 2.213,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_006",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.82,
+                "extracted_at": "2026-11-27T08:45:35.569829+00:00",
+                "notes": "Detected window via cv_window_mullion",
+                "conflicting_values": []
+              }
+            },
+            "window_04": {
+              "id": "window_04",
+              "position": {
+                "x": 7.3816,
+                "y": 3.495
+              },
+              "width": 2.213,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_007",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.82,
+                "extracted_at": "2026-11-27T08:45:35.582049+00:00",
+                "notes": "Detected window via cv_window_mullion",
+                "conflicting_values": []
+              }
+            },
+            "window_05": {
+              "id": "window_05",
+              "position": {
+                "x": 7.3816,
+                "y": 4.4936
+              },
+              "width": 2.213,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_014",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.82,
+                "extracted_at": "2026-11-27T08:45:35.587052+00:00",
+                "notes": "Detected window via cv_window_mullion",
+                "conflicting_values": []
+              }
+            },
+            "window_06": {
+              "id": "window_06",
+              "position": {
+                "x": 6.3092,
+                "y": 3.4099
+              },
+              "width": 2.213,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_007",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.82,
+                "extracted_at": "2026-11-27T08:45:35.644414+00:00",
+                "notes": "Detected window via cv_window_mullion",
+                "conflicting_values": []
+              }
+            },
+            "window_07": {
+              "id": "window_07",
+              "position": {
+                "x": 6.3092,
+                "y": 5.3957
+              },
+              "width": 1.645,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_015",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.82,
+                "extracted_at": "2026-11-27T08:45:35.645414+00:00",
+                "notes": "Detected window via cv_window_mullion",
+                "conflicting_values": []
+              }
+            },
+            "window_08": {
+              "id": "window_08",
+              "position": {
+                "x": 1.9915,
+                "y": 0.6809
+              },
+              "width": 2.78,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_001",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.560828+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_09": {
+              "id": "window_09",
+              "position": {
+                "x": 7.3816,
+                "y": 5.8553
+              },
+              "width": 2.213,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_015",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.594173+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_10": {
+              "id": "window_10",
+              "position": {
+                "x": 0.6809,
+                "y": 1.9915
+              },
+              "width": 2.78,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_004",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.597173+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_11": {
+              "id": "window_11",
+              "position": {
+                "x": 0.6809,
+                "y": 4.8284
+              },
+              "width": 2.78,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_012",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.598183+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_12": {
+              "id": "window_12",
+              "position": {
+                "x": 1.044,
+                "y": 1.9915
+              },
+              "width": 2.78,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": null,
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.600703+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_13": {
+              "id": "window_13",
+              "position": {
+                "x": 1.044,
+                "y": 4.8284
+              },
+              "width": 2.78,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": null,
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.600703+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_14": {
+              "id": "window_14",
+              "position": {
+                "x": 7.7617,
+                "y": 1.4241
+              },
+              "width": 1.645,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_006",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.657005+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_15": {
+              "id": "window_15",
+              "position": {
+                "x": 7.7617,
+                "y": 3.4099
+              },
+              "width": 2.213,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_014",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.657005+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_16": {
+              "id": "window_16",
+              "position": {
+                "x": 7.7617,
+                "y": 5.3957
+              },
+              "width": 1.645,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_014",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.657005+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_17": {
+              "id": "window_17",
+              "position": {
+                "x": 8.1248,
+                "y": 1.4241
+              },
+              "width": 1.645,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_006",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.660007+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_18": {
+              "id": "window_18",
+              "position": {
+                "x": 8.1248,
+                "y": 3.4099
+              },
+              "width": 2.213,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_014",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.660007+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            },
+            "window_19": {
+              "id": "window_19",
+              "position": {
+                "x": 8.1248,
+                "y": 5.3957
+              },
+              "width": 1.645,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_014",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+                "confidence": 0.7,
+                "extracted_at": "2026-11-27T08:45:35.660007+00:00",
+                "notes": "Detected window via cv_exterior_gap",
+                "conflicting_values": []
+              }
+            }
+          },
+          "columns": {},
+          "beams": {},
+          "stairs": {},
+          "floor_slabs": {},
+          "ceilings": {},
+          "furniture": {},
+          "fixtures": {},
+          "provenance": {
+            "status": "UNKNOWN",
+            "method": "DEFAULT_FALLBACK",
+            "source_document": null,
+            "confidence": 0.0,
+            "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+            "notes": null,
+            "conflicting_values": []
+          }
+        }
+      },
+      "roofs": {},
+      "footprint_polygon": [],
+      "total_area_m2": 0.0,
+      "provenance": {
+        "status": "UNKNOWN",
+        "method": "DEFAULT_FALLBACK",
+        "source_document": null,
+        "confidence": 0.0,
+        "extracted_at": "2026-11-27T08:45:35.942078+00:00",
+        "notes": null,
+        "conflicting_values": []
+      }
+    }
+  },
+  "materials": {},
+  "metadata": {},
+  "created_at": "2026-11-27T08:45:35.942078+00:00",
+  "updated_at": "2026-11-27T08:45:35.942078+00:00"
+}

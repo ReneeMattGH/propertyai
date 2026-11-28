@@ -1,0 +1,18 @@
+{
+  "is_valid": true,
+  "total_issues": 1,
+  "summary": {
+    "errors": 0,
+    "warnings": 1,
+    "info": 0
+  },
+  "issues": [
+    {
+      "tier": "clearance",
+      "severity": "WARNING",
+      "element_id": "door_05",
+      "message": "Door 'door_05' width 0.60m violates accessibility guidelines (< 0.70m).",
+      "suggested_fix": "Widen door opening to minimum 0.80m."
+    }
+  ]
+}

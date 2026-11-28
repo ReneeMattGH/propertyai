@@ -1,0 +1,32 @@
+{
+  "status": "SUCCESS",
+  "model_id": "Qwen/Qwen2-VL-2B-Instruct",
+  "local_snapshot_dir": "C:\\Users\\Mackenzie Campbel\\.cache\\huggingface\\hub\\models--Qwen--Qwen2-VL-2B-Instruct\\snapshots\\1860c46f12b7449d0f5b426a7474ab715342bc65",
+  "model_size_disk_mb": 4224.39,
+  "total_parameters": 2208985600,
+  "trainable_parameters": 2208985600,
+  "precision": "torch.float32",
+  "device_used": "cpu",
+  "ram_usage_mb": {
+    "initial": 206.8,
+    "after_load": 8315.9,
+    "delta_model": 8109.1
+  },
+  "vram_usage_mb": 0.0,
+  "timings_seconds": {
+    "download_verification": 400.01,
+    "weights_load": 4.2,
+    "preprocessing": 0.15,
+    "inference": 140.05,
+    "total_end_to_end": 544.42
+  },
+  "generation": {
+    "new_tokens": 256,
+    "tokens_per_second": 1.83,
+    "input_image": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+    "prompt": "You are an expert architectural analysis model. Analyze this floor plan image.\n1. Identify the drawing type.\n2. List all visible rooms and spaces with their approximate locations.\n3. Read any dimension text annotations visible on the drawing.\nProvide a concise, structured response.",
+    "response": "1. **Drawing Type**: The floor plan is a plan view of a residential building, showing the layout of the ground floor.\n\n2. **Visible Rooms and Spaces**:\n   - **Living Room**: Located towards the left side of the plan, approximately in the center.\n   - **Kitchen**: Positioned towards the top left corner, slightly to the right of the living room.\n   - **Dining Area**: Located towards the right side of the plan, slightly above the kitchen.\n   - **Master Bedroom**: Positioned towards the bottom left corner, slightly to the left of the living room.\n   - **Bedroom 2**: Located towards the bottom right corner, slightly to the right of the master bedroom.\n   - **Bathroom**: Positioned towards the bottom right corner, slightly to the right of the bedroom 2.\n\n3. **Dimension Text Annotations**:\n   - **Living Room**: 6.2 x 4.6 meters\n   - **Kitchen**: 5.8 x 3.0 meters\n   - **Dining Area**: 5.8 x 3.2 meters\n   - **Master Bedroom**: 6.2 x 4.4 meters\n   - **Bedroom 2**: 3.3 x "
+  },
+  "is_genuine_local_inference": true,
+  "fallback_used": false
+}

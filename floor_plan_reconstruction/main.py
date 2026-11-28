@@ -62,7 +62,8 @@ except ImportError:
 # On a hosted deployment the application directory is replaced on every
 # release. Point REALESTAI_DATA_DIR at a persistent volume so uploaded plans,
 # generated scenes and job state survive restarts.
-DATA_DIR = Path(os.environ.get("REALESTAI_DATA_DIR", str(BASE_DIR))).expanduser().resolve()
+env_data_dir = os.environ.get("REALESTAI_DATA_DIR", "").strip()
+DATA_DIR = Path(env_data_dir if env_data_dir else str(BASE_DIR)).expanduser().resolve()
 INPUT_DIR = DATA_DIR / "input"
 FLOOR_PLANS_DIR = DATA_DIR / "floor_plans"
 PHOTOS_DIR = DATA_DIR / "photos"
@@ -3221,7 +3222,7 @@ async def get_scene_metadata(job_id: str):
     return {
         "job_id": job_id,
         "property_id": job.get("property_id"),
-        "workflow": manifest.get("workflow") or "photo_assisted",
+        "workflow": manifest.get("workflow") or job.get("workflow") or "photo_assisted",
         "model_url": f"/reconstructions/{job_id}/assets/scene.glb",
         "collision": collision,
         "room_graph": room_graph,

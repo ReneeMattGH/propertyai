@@ -1,0 +1,311 @@
+{
+  "benchmark_name": "Creston Labs Level 3.5 Independent Validation Benchmark",
+  "created_at": "2026-11-27T11:42:00Z",
+  "total_plans": 10,
+  "plans": {
+    "plan_01": {
+      "filename": "plan_01_creston_villa_12x9.png",
+      "provenance": "real_drafted_plan",
+      "resolution": [
+        1420,
+        1120
+      ],
+      "dimensions_m": {
+        "width": 12.0,
+        "length": 9.0
+      },
+      "room_count": 6,
+      "rooms": [
+        "Living Room",
+        "Kitchen",
+        "Dining",
+        "Master Bedroom",
+        "Bedroom 2",
+        "Bathroom"
+      ],
+      "wall_count": 22,
+      "door_count": 7,
+      "window_count": 8,
+      "text_annotations": [
+        "Living Room",
+        "Kitchen",
+        "Dining",
+        "Master Bedroom",
+        "Bedroom 2",
+        "Bathroom",
+        "12.0 x 9.0 m"
+      ]
+    },
+    "plan_02": {
+      "filename": "plan_02_real_user_door_gaps.png",
+      "provenance": "real_user_upload_production",
+      "resolution": [
+        390,
+        796
+      ],
+      "dimensions_m": {
+        "width": 6.5,
+        "length": 13.3
+      },
+      "room_count": 4,
+      "rooms": [
+        "Living Room",
+        "Bedroom",
+        "Kitchen",
+        "Bathroom"
+      ],
+      "wall_count": 16,
+      "door_count": 4,
+      "window_count": 5,
+      "text_annotations": [
+        "Living",
+        "Bedroom",
+        "Kitchen",
+        "Bath"
+      ]
+    },
+    "plan_03": {
+      "filename": "plan_03_residential_suite.png",
+      "provenance": "real_production_suite",
+      "resolution": [
+        422,
+        745
+      ],
+      "dimensions_m": {
+        "width": 7.11,
+        "length": 11.53
+      },
+      "room_count": 6,
+      "rooms": [
+        "Living Area",
+        "Kitchen",
+        "Master Bedroom",
+        "Bedroom 2",
+        "Ensuite",
+        "Main Bathroom"
+      ],
+      "wall_count": 20,
+      "door_count": 6,
+      "window_count": 6,
+      "text_annotations": [
+        "Living",
+        "Kitchen",
+        "Bed 1",
+        "Bed 2",
+        "Bath"
+      ]
+    },
+    "plan_04": {
+      "filename": "plan_04_real_estate_screen.png",
+      "provenance": "real_estate_listing_capture",
+      "resolution": [
+        1650,
+        1278
+      ],
+      "dimensions_m": {
+        "width": 14.5,
+        "length": 11.2
+      },
+      "room_count": 5,
+      "rooms": [
+        "Open Living",
+        "Kitchen/Dining",
+        "Master Bedroom",
+        "Guest Bedroom",
+        "Bathroom"
+      ],
+      "wall_count": 18,
+      "door_count": 5,
+      "window_count": 7,
+      "text_annotations": [
+        "Living",
+        "Dining",
+        "Kitchen",
+        "Bedroom",
+        "Bath"
+      ]
+    },
+    "plan_05": {
+      "filename": "plan_05_house_layout.png",
+      "provenance": "real_architectural_house_capture",
+      "resolution": [
+        1200,
+        934
+      ],
+      "dimensions_m": {
+        "width": 13.8,
+        "length": 10.7
+      },
+      "room_count": 5,
+      "rooms": [
+        "Living Room",
+        "Kitchen/Meals",
+        "Master Bed",
+        "Bed 2",
+        "Bath"
+      ],
+      "wall_count": 19,
+      "door_count": 5,
+      "window_count": 6,
+      "text_annotations": [
+        "Living Room",
+        "Kitchen",
+        "Master Bed",
+        "Bed 2",
+        "Bath"
+      ]
+    },
+    "plan_06": {
+      "filename": "plan_06_four_room_standard.png",
+      "provenance": "standard_architectural_loop",
+      "resolution": [
+        1000,
+        800
+      ],
+      "dimensions_m": {
+        "width": 10.0,
+        "length": 8.0
+      },
+      "room_count": 4,
+      "rooms": [
+        "Kitchen",
+        "Bedroom",
+        "Living Room",
+        "Bath"
+      ],
+      "wall_count": 8,
+      "door_count": 4,
+      "window_count": 0,
+      "text_annotations": [
+        "Kitchen",
+        "Bedroom",
+        "Living Room",
+        "Bath",
+        "12 m",
+        "9 m"
+      ]
+    },
+    "plan_07": {
+      "filename": "plan_07_compact_suite.png",
+      "provenance": "compact_urban_apartment",
+      "resolution": [
+        800,
+        600
+      ],
+      "dimensions_m": {
+        "width": 8.0,
+        "length": 6.0
+      },
+      "room_count": 3,
+      "rooms": [
+        "Studio Living",
+        "Bedroom",
+        "Bathroom"
+      ],
+      "wall_count": 8,
+      "door_count": 3,
+      "window_count": 3,
+      "text_annotations": [
+        "Living",
+        "Bedroom",
+        "Bath"
+      ]
+    },
+    "plan_08": {
+      "filename": "plan_08_modern_villa_luxury.png",
+      "provenance": "modern_luxury_architectural_plan",
+      "resolution": [
+        1536,
+        1024
+      ],
+      "dimensions_m": {
+        "width": 18.0,
+        "length": 12.0
+      },
+      "room_count": 6,
+      "rooms": [
+        "Great Room",
+        "Gourmet Kitchen",
+        "Master Suite",
+        "Guest Suite",
+        "Spa Bath",
+        "Terrace"
+      ],
+      "wall_count": 24,
+      "door_count": 8,
+      "window_count": 12,
+      "text_annotations": [
+        "Great Room",
+        "Kitchen",
+        "Master Suite",
+        "Bath"
+      ]
+    },
+    "plan_09": {
+      "filename": "plan_09_l_shaped_duplex.png",
+      "provenance": "reentrant_l_shaped_duplex",
+      "resolution": [
+        1100,
+        900
+      ],
+      "dimensions_m": {
+        "width": 11.0,
+        "length": 9.0
+      },
+      "room_count": 5,
+      "rooms": [
+        "Living Room",
+        "Kitchen",
+        "Master Bedroom",
+        "Bedroom 2",
+        "Bathroom"
+      ],
+      "wall_count": 12,
+      "door_count": 4,
+      "window_count": 4,
+      "text_annotations": [
+        "Living Room",
+        "Kitchen",
+        "Master Bedroom",
+        "Bedroom 2",
+        "Bathroom",
+        "11.0 m x 9.0 m"
+      ]
+    },
+    "plan_10": {
+      "filename": "plan_10_commercial_office.png",
+      "provenance": "commercial_office_suite",
+      "resolution": [
+        1250,
+        850
+      ],
+      "dimensions_m": {
+        "width": 15.0,
+        "length": 10.2
+      },
+      "room_count": 7,
+      "rooms": [
+        "Executive Office",
+        "Conference Room",
+        "Office A",
+        "Corridor",
+        "Office B",
+        "Office C",
+        "Breakroom"
+      ],
+      "wall_count": 18,
+      "door_count": 6,
+      "window_count": 6,
+      "text_annotations": [
+        "Executive Office",
+        "Conference Room",
+        "Office A",
+        "Corridor",
+        "Office B",
+        "Office C",
+        "Breakroom",
+        "15.0 m x 10.2 m"
+      ]
+    }
+  }
+}

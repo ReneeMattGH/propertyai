@@ -1,0 +1,46 @@
+{
+  "is_valid": true,
+  "total_issues": 5,
+  "summary": {
+    "errors": 0,
+    "warnings": 5,
+    "info": 0
+  },
+  "issues": [
+    {
+      "tier": "clearance",
+      "severity": "WARNING",
+      "element_id": "door_05",
+      "message": "Door 'door_05' width 0.58m violates accessibility guidelines (< 0.70m).",
+      "suggested_fix": "Widen door opening to minimum 0.80m."
+    },
+    {
+      "tier": "clearance",
+      "severity": "WARNING",
+      "element_id": "door_10",
+      "message": "Door 'door_10' width 0.62m violates accessibility guidelines (< 0.70m).",
+      "suggested_fix": "Widen door opening to minimum 0.80m."
+    },
+    {
+      "tier": "clearance",
+      "severity": "WARNING",
+      "element_id": "door_11",
+      "message": "Door 'door_11' width 0.60m violates accessibility guidelines (< 0.70m).",
+      "suggested_fix": "Widen door opening to minimum 0.80m."
+    },
+    {
+      "tier": "clearance",
+      "severity": "WARNING",
+      "element_id": "door_36",
+      "message": "Door 'door_36' width 0.55m violates accessibility guidelines (< 0.70m).",
+      "suggested_fix": "Widen door opening to minimum 0.80m."
+    },
+    {
+      "tier": "clearance",
+      "severity": "WARNING",
+      "element_id": "door_37",
+      "message": "Door 'door_37' width 0.60m violates accessibility guidelines (< 0.70m).",
+      "suggested_fix": "Widen door opening to minimum 0.80m."
+    }
+  ]
+}

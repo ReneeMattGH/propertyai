@@ -1,0 +1,87 @@
+{
+  "status": "DEFECT",
+  "timestamp": "2026-11-27T05:50:42Z",
+  "test_input": "d:\\Mac\\project\\WorldSmith\\.audit\\crestion-test-plan-12x9.png",
+  "total_duration_seconds": 28.355,
+  "ground_truth": {
+    "width_m": 12.0,
+    "length_m": 9.0
+  },
+  "reconstructed": {
+    "width_m": 9.52,
+    "length_m": 7.26,
+    "width_error_percent": 20.63,
+    "length_error_percent": 19.34,
+    "rooms_count": 1,
+    "walls_count": 18,
+    "doors_count": 1,
+    "windows_count": 1,
+    "furniture_count": 0
+  },
+  "glb_asset": {
+    "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\outputs\\level3_evaluation\\scene.glb",
+    "size_kb": 13.4,
+    "is_valid": true
+  },
+  "telemetry": [
+    {
+      "service_name": "architectural_understanding",
+      "duration_seconds": 0.0002,
+      "device_used": "cpu",
+      "peak_vram_mb": 0.0,
+      "success": true,
+      "error_message": null,
+      "executed_at": "2026-11-27T05:50:13.937638+00:00"
+    },
+    {
+      "service_name": "drawing_segmentation",
+      "duration_seconds": 0.5433,
+      "device_used": "cpu",
+      "peak_vram_mb": 0.0,
+      "success": true,
+      "error_message": null,
+      "executed_at": "2026-11-27T05:50:14.579100+00:00"
+    },
+    {
+      "service_name": "ocr_extraction",
+      "duration_seconds": 26.359,
+      "device_used": "cpu",
+      "peak_vram_mb": 0.0,
+      "success": true,
+      "error_message": null,
+      "executed_at": "2026-11-27T05:50:41.027245+00:00"
+    },
+    {
+      "service_name": "geometry_reconstruction",
+      "duration_seconds": 0.0481,
+      "device_used": "cpu",
+      "peak_vram_mb": 0.0,
+      "success": true,
+      "error_message": null,
+      "executed_at": "2026-11-27T05:50:41.373979+00:00"
+    },
+    {
+      "service_name": "visual_intelligence",
+      "duration_seconds": 0.0001,
+      "device_used": "cpu",
+      "peak_vram_mb": 0.0,
+      "success": true,
+      "error_message": null,
+      "executed_at": "2026-11-27T05:50:41.681864+00:00"
+    },
+    {
+      "service_name": "validation_service",
+      "duration_seconds": 0.0004,
+      "device_used": "cpu",
+      "peak_vram_mb": 0.0,
+      "success": true,
+      "error_message": null,
+      "executed_at": "2026-11-27T05:50:41.984806+00:00"
+    }
+  ],
+  "validation_summary": {
+    "errors": 0,
+    "warnings": 0,
+    "info": 0
+  }
+}

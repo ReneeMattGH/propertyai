@@ -1,0 +1,20 @@
+{
+  "total_uncertainties": 1,
+  "high_priority_count": 0,
+  "questions": [
+    {
+      "question_id": "q_01",
+      "target_element_id": "storey_01",
+      "category": "missing_height",
+      "prompt": "Please confirm finished ceiling height for Ground Floor.",
+      "suggested_options": [
+        "2.40m (8ft)",
+        "2.70m (9ft)",
+        "3.00m (10ft)",
+        "Custom"
+      ],
+      "default_value": 2.8,
+      "priority": "MEDIUM"
+    }
+  ]
+}

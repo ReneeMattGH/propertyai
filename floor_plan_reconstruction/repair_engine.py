@@ -896,6 +896,8 @@ class SceneRepairEngine:
                     continue
             if is_essential_item(item) and item_id not in doorway_items:
                 continue
+            if doorway_items and item_id not in doorway_items:
+                continue
             victims = _remove_family(items, item)
             if victims:
                 for victim in victims:

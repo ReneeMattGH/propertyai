@@ -1,0 +1,307 @@
+{
+  "gate": "GATE 1 \u2014 AUTHENTIC ARCHITECTURAL SEGMENTATION (LEVEL 3.7)",
+  "verdict": "PARTIAL",
+  "best_metrics": {
+    "epoch": 18,
+    "val_loss": 1.1207,
+    "val_miou": 0.4875,
+    "per_class_iou": {
+      "background": 0.9145,
+      "wall": 0.476,
+      "door": 0.1933,
+      "window": 0.366
+    },
+    "per_class_precision": {
+      "background": 0.972,
+      "wall": 0.5964,
+      "door": 0.2251,
+      "window": 0.5711
+    },
+    "per_class_recall": {
+      "background": 0.9393,
+      "wall": 0.7021,
+      "door": 0.5779,
+      "window": 0.5048
+    },
+    "confusion_matrix": [
+      [
+        2429103,
+        98668,
+        43023,
+        15401
+      ],
+      [
+        52736,
+        181660,
+        13490,
+        10867
+      ],
+      [
+        7102,
+        5090,
+        18335,
+        1201
+      ],
+      [
+        10110,
+        19159,
+        6605,
+        36570
+      ]
+    ]
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.9588,
+      "val_loss": 1.9223,
+      "val_miou": 0.3019,
+      "per_class_iou": {
+        "background": 0.8908,
+        "wall": 0.2702,
+        "door": 0.0084,
+        "window": 0.0382
+      }
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.7087,
+      "val_loss": 1.6283,
+      "val_miou": 0.3257,
+      "per_class_iou": {
+        "background": 0.8608,
+        "wall": 0.3522,
+        "door": 0.0,
+        "window": 0.0898
+      }
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.5638,
+      "val_loss": 1.8649,
+      "val_miou": 0.3061,
+      "per_class_iou": {
+        "background": 0.8503,
+        "wall": 0.3633,
+        "door": 0.0,
+        "window": 0.0107
+      }
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.4554,
+      "val_loss": 1.7471,
+      "val_miou": 0.258,
+      "per_class_iou": {
+        "background": 0.6267,
+        "wall": 0.3576,
+        "door": 0.0005,
+        "window": 0.0474
+      }
+    },
+    {
+      "epoch": 5,
+      "train_loss": 1.3978,
+      "val_loss": 1.7995,
+      "val_miou": 0.3086,
+      "per_class_iou": {
+        "background": 0.8577,
+        "wall": 0.3696,
+        "door": 0.0011,
+        "window": 0.0062
+      }
+    },
+    {
+      "epoch": 6,
+      "train_loss": 1.3522,
+      "val_loss": 2.0205,
+      "val_miou": 0.2787,
+      "per_class_iou": {
+        "background": 0.8613,
+        "wall": 0.2534,
+        "door": 0.0,
+        "window": 0.0
+      }
+    },
+    {
+      "epoch": 7,
+      "train_loss": 1.3063,
+      "val_loss": 1.9203,
+      "val_miou": 0.2466,
+      "per_class_iou": {
+        "background": 0.5603,
+        "wall": 0.3851,
+        "door": 0.0153,
+        "window": 0.0257
+      }
+    },
+    {
+      "epoch": 8,
+      "train_loss": 1.2798,
+      "val_loss": 1.9392,
+      "val_miou": 0.3055,
+      "per_class_iou": {
+        "background": 0.8727,
+        "wall": 0.3026,
+        "door": 0.0096,
+        "window": 0.037
+      }
+    },
+    {
+      "epoch": 9,
+      "train_loss": 1.2508,
+      "val_loss": 1.9642,
+      "val_miou": 0.267,
+      "per_class_iou": {
+        "background": 0.6608,
+        "wall": 0.3825,
+        "door": 0.0179,
+        "window": 0.0069
+      }
+    },
+    {
+      "epoch": 10,
+      "train_loss": 1.2166,
+      "val_loss": 1.5697,
+      "val_miou": 0.3266,
+      "per_class_iou": {
+        "background": 0.7872,
+        "wall": 0.3791,
+        "door": 0.0379,
+        "window": 0.1022
+      }
+    },
+    {
+      "epoch": 11,
+      "train_loss": 1.1906,
+      "val_loss": 1.6489,
+      "val_miou": 0.3287,
+      "per_class_iou": {
+        "background": 0.8354,
+        "wall": 0.3868,
+        "door": 0.0457,
+        "window": 0.0468
+      }
+    },
+    {
+      "epoch": 12,
+      "train_loss": 1.1493,
+      "val_loss": 1.2486,
+      "val_miou": 0.4173,
+      "per_class_iou": {
+        "background": 0.8795,
+        "wall": 0.4086,
+        "door": 0.0909,
+        "window": 0.2902
+      }
+    },
+    {
+      "epoch": 13,
+      "train_loss": 1.1363,
+      "val_loss": 1.6115,
+      "val_miou": 0.3229,
+      "per_class_iou": {
+        "background": 0.7611,
+        "wall": 0.3509,
+        "door": 0.0384,
+        "window": 0.141
+      }
+    },
+    {
+      "epoch": 14,
+      "train_loss": 1.0839,
+      "val_loss": 1.2228,
+      "val_miou": 0.4782,
+      "per_class_iou": {
+        "background": 0.9227,
+        "wall": 0.4789,
+        "door": 0.1682,
+        "window": 0.3428
+      }
+    },
+    {
+      "epoch": 15,
+      "train_loss": 1.049,
+      "val_loss": 1.2102,
+      "val_miou": 0.4394,
+      "per_class_iou": {
+        "background": 0.8895,
+        "wall": 0.4428,
+        "door": 0.1305,
+        "window": 0.2948
+      }
+    },
+    {
+      "epoch": 16,
+      "train_loss": 1.0287,
+      "val_loss": 1.2276,
+      "val_miou": 0.4358,
+      "per_class_iou": {
+        "background": 0.8799,
+        "wall": 0.4477,
+        "door": 0.1123,
+        "window": 0.3034
+      }
+    },
+    {
+      "epoch": 17,
+      "train_loss": 1.0068,
+      "val_loss": 1.1934,
+      "val_miou": 0.4701,
+      "per_class_iou": {
+        "background": 0.9201,
+        "wall": 0.4744,
+        "door": 0.2076,
+        "window": 0.2784
+      }
+    },
+    {
+      "epoch": 18,
+      "train_loss": 0.9889,
+      "val_loss": 1.1207,
+      "val_miou": 0.4875,
+      "per_class_iou": {
+        "background": 0.9145,
+        "wall": 0.476,
+        "door": 0.1933,
+        "window": 0.366
+      }
+    },
+    {
+      "epoch": 19,
+      "train_loss": 0.9775,
+      "val_loss": 1.1072,
+      "val_miou": 0.4833,
+      "per_class_iou": {
+        "background": 0.9083,
+        "wall": 0.4733,
+        "door": 0.2022,
+        "window": 0.3495
+      }
+    },
+    {
+      "epoch": 20,
+      "train_loss": 0.9638,
+      "val_loss": 1.0992,
+      "val_miou": 0.4846,
+      "per_class_iou": {
+        "background": 0.908,
+        "wall": 0.4726,
+        "door": 0.2017,
+        "window": 0.3561
+      }
+    }
+  ],
+  "training_time_seconds": 194.42,
+  "target_miou": 0.65,
+  "meets_target": false,
+  "dataset_samples": {
+    "train": 80,
+    "val": 20
+  },
+  "resolution": [
+    384,
+    384
+  ],
+  "loss_function": "FocalDiceLoss (Focal gamma=2.0 + SoftDice)"
+}

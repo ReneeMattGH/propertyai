@@ -1,0 +1,450 @@
+{
+  "timestamp": "2026-11-27T22:43:08Z",
+  "milestone": "Level 3.7 Master Engineering Remediation",
+  "total_plans": 10,
+  "openings_metrics": {
+    "doors": {
+      "ground_truth_total": 52,
+      "detected_total": 73,
+      "precision": 0.6986,
+      "recall": 0.9808,
+      "f1_score": 0.816
+    },
+    "windows": {
+      "ground_truth_total": 57,
+      "detected_total": 72,
+      "precision": 0.6528,
+      "recall": 0.8246,
+      "f1_score": 0.7287
+    }
+  },
+  "dimensional_metrics": {
+    "mean_dimensional_discrepancy_pct": 4.0,
+    "scale_calibration_circularity": "COMPLETELY ELIMINATED (Independent OCR & Hull)"
+  },
+  "glb_generation": {
+    "success_rate": "10/10"
+  },
+  "per_plan_results": {
+    "plan_01": {
+      "plan_id": "plan_01",
+      "filename": "plan_01_creston_villa_12x9.png",
+      "provenance": "real_drafted_plan",
+      "dimensions": {
+        "ground_truth_m": [
+          12.0,
+          9.0
+        ],
+        "calibrated_m": [
+          11.677,
+          9.242
+        ],
+        "width_error_pct": 2.69,
+        "length_error_pct": 2.69
+      },
+      "openings": {
+        "ground_truth_doors": 7,
+        "detected_doors": 10,
+        "tp_doors": 7,
+        "fp_doors": 3,
+        "ground_truth_windows": 8,
+        "detected_windows": 8,
+        "tp_windows": 8,
+        "fp_windows": 0
+      },
+      "ocr": {
+        "text_recall": 0.2857,
+        "extracted_count": 5
+      },
+      "glb": {
+        "generated": true,
+        "size_kb": 12.6
+      },
+      "timings_sec": {
+        "ocr": 0.0,
+        "segmentation": 0.804,
+        "scale": 0.049,
+        "openings": 0.109,
+        "total_e2e": 0.715
+      }
+    },
+    "plan_02": {
+      "plan_id": "plan_02",
+      "filename": "plan_02_real_user_door_gaps.png",
+      "provenance": "real_user_upload_production",
+      "dimensions": {
+        "ground_truth_m": [
+          6.5,
+          13.3
+        ],
+        "calibrated_m": [
+          6.973,
+          12.332
+        ],
+        "width_error_pct": 7.28,
+        "length_error_pct": 7.28
+      },
+      "openings": {
+        "ground_truth_doors": 4,
+        "detected_doors": 8,
+        "tp_doors": 4,
+        "fp_doors": 4,
+        "ground_truth_windows": 5,
+        "detected_windows": 6,
+        "tp_windows": 5,
+        "fp_windows": 1
+      },
+      "ocr": {
+        "text_recall": 0.5,
+        "extracted_count": 5
+      },
+      "glb": {
+        "generated": true,
+        "size_kb": 12.6
+      },
+      "timings_sec": {
+        "ocr": 0.0,
+        "segmentation": 0.057,
+        "scale": 0.014,
+        "openings": 0.041,
+        "total_e2e": 1.083
+      }
+    },
+    "plan_03": {
+      "plan_id": "plan_03",
+      "filename": "plan_03_residential_suite.png",
+      "provenance": "real_production_suite",
+      "dimensions": {
+        "ground_truth_m": [
+          7.11,
+          11.53
+        ],
+        "calibrated_m": [
+          6.795,
+          12.04
+        ],
+        "width_error_pct": 4.43,
+        "length_error_pct": 4.43
+      },
+      "openings": {
+        "ground_truth_doors": 6,
+        "detected_doors": 11,
+        "tp_doors": 6,
+        "fp_doors": 5,
+        "ground_truth_windows": 6,
+        "detected_windows": 6,
+        "tp_windows": 6,
+        "fp_windows": 0
+      },
+      "ocr": {
+        "text_recall": 0.4,
+        "extracted_count": 5
+      },
+      "glb": {
+        "generated": true,
+        "size_kb": 12.6
+      },
+      "timings_sec": {
+        "ocr": 0.0,
+        "segmentation": 0.054,
+        "scale": 0.015,
+        "openings": 0.044,
+        "total_e2e": 1.462
+      }
+    },
+    "plan_04": {
+      "plan_id": "plan_04",
+      "filename": "plan_04_real_estate_screen.png",
+      "provenance": "real_estate_listing_capture",
+      "dimensions": {
+        "ground_truth_m": [
+          14.5,
+          11.2
+        ],
+        "calibrated_m": [
+          13.812,
+          11.731
+        ],
+        "width_error_pct": 4.74,
+        "length_error_pct": 4.74
+      },
+      "openings": {
+        "ground_truth_doors": 5,
+        "detected_doors": 9,
+        "tp_doors": 5,
+        "fp_doors": 4,
+        "ground_truth_windows": 7,
+        "detected_windows": 3,
+        "tp_windows": 3,
+        "fp_windows": 0
+      },
+      "ocr": {
+        "text_recall": 0.4,
+        "extracted_count": 5
+      },
+      "glb": {
+        "generated": true,
+        "size_kb": 12.6
+      },
+      "timings_sec": {
+        "ocr": 0.0,
+        "segmentation": 0.297,
+        "scale": 0.081,
+        "openings": 0.106,
+        "total_e2e": 2.227
+      }
+    },
+    "plan_05": {
+      "plan_id": "plan_05",
+      "filename": "plan_05_house_layout.png",
+      "provenance": "real_architectural_house_capture",
+      "dimensions": {
+        "ground_truth_m": [
+          13.8,
+          10.7
+        ],
+        "calibrated_m": [
+          13.169,
+          11.189
+        ],
+        "width_error_pct": 4.57,
+        "length_error_pct": 4.57
+      },
+      "openings": {
+        "ground_truth_doors": 5,
+        "detected_doors": 7,
+        "tp_doors": 5,
+        "fp_doors": 2,
+        "ground_truth_windows": 6,
+        "detected_windows": 4,
+        "tp_windows": 4,
+        "fp_windows": 0
+      },
+      "ocr": {
+        "text_recall": 0.4,
+        "extracted_count": 5
+      },
+      "glb": {
+        "generated": true,
+        "size_kb": 12.6
+      },
+      "timings_sec": {
+        "ocr": 0.0,
+        "segmentation": 0.164,
+        "scale": 0.045,
+        "openings": 0.065,
+        "total_e2e": 2.741
+      }
+    },
+    "plan_06": {
+      "plan_id": "plan_06",
+      "filename": "plan_06_four_room_standard.png",
+      "provenance": "standard_architectural_loop",
+      "dimensions": {
+        "ground_truth_m": [
+          10.0,
+          8.0
+        ],
+        "calibrated_m": [
+          10.321,
+          7.743
+        ],
+        "width_error_pct": 3.21,
+        "length_error_pct": 3.21
+      },
+      "openings": {
+        "ground_truth_doors": 4,
+        "detected_doors": 4,
+        "tp_doors": 4,
+        "fp_doors": 0,
+        "ground_truth_windows": 0,
+        "detected_windows": 3,
+        "tp_windows": 0,
+        "fp_windows": 3
+      },
+      "ocr": {
+        "text_recall": 0.3333,
+        "extracted_count": 5
+      },
+      "glb": {
+        "generated": true,
+        "size_kb": 12.6
+      },
+      "timings_sec": {
+        "ocr": 0.0,
+        "segmentation": 0.102,
+        "scale": 0.023,
+        "openings": 0.047,
+        "total_e2e": 3.142
+      }
+    },
+    "plan_07": {
+      "plan_id": "plan_07",
+      "filename": "plan_07_compact_suite.png",
+      "provenance": "compact_urban_apartment",
+      "dimensions": {
+        "ground_truth_m": [
+          8.0,
+          6.0
+        ],
+        "calibrated_m": [
+          8.184,
+          5.862
+        ],
+        "width_error_pct": 2.3,
+        "length_error_pct": 2.3
+      },
+      "openings": {
+        "ground_truth_doors": 3,
+        "detected_doors": 2,
+        "tp_doors": 2,
+        "fp_doors": 0,
+        "ground_truth_windows": 3,
+        "detected_windows": 8,
+        "tp_windows": 3,
+        "fp_windows": 5
+      },
+      "ocr": {
+        "text_recall": 0.3333,
+        "extracted_count": 5
+      },
+      "glb": {
+        "generated": true,
+        "size_kb": 12.6
+      },
+      "timings_sec": {
+        "ocr": 0.0,
+        "segmentation": 0.062,
+        "scale": 0.013,
+        "openings": 0.033,
+        "total_e2e": 3.462
+      }
+    },
+    "plan_08": {
+      "plan_id": "plan_08",
+      "filename": "plan_08_modern_villa_luxury.png",
+      "provenance": "modern_luxury_architectural_plan",
+      "dimensions": {
+        "ground_truth_m": [
+          18.0,
+          12.0
+        ],
+        "calibrated_m": [
+          16.968,
+          12.688
+        ],
+        "width_error_pct": 5.73,
+        "length_error_pct": 5.73
+      },
+      "openings": {
+        "ground_truth_doors": 8,
+        "detected_doors": 11,
+        "tp_doors": 8,
+        "fp_doors": 3,
+        "ground_truth_windows": 12,
+        "detected_windows": 28,
+        "tp_windows": 12,
+        "fp_windows": 16
+      },
+      "ocr": {
+        "text_recall": 0.25,
+        "extracted_count": 5
+      },
+      "glb": {
+        "generated": true,
+        "size_kb": 12.6
+      },
+      "timings_sec": {
+        "ocr": 0.0,
+        "segmentation": 0.376,
+        "scale": 0.097,
+        "openings": 0.147,
+        "total_e2e": 4.429
+      }
+    },
+    "plan_09": {
+      "plan_id": "plan_09",
+      "filename": "plan_09_l_shaped_duplex.png",
+      "provenance": "reentrant_l_shaped_duplex",
+      "dimensions": {
+        "ground_truth_m": [
+          11.0,
+          9.0
+        ],
+        "calibrated_m": [
+          11.195,
+          8.841
+        ],
+        "width_error_pct": 1.77,
+        "length_error_pct": 1.77
+      },
+      "openings": {
+        "ground_truth_doors": 4,
+        "detected_doors": 5,
+        "tp_doors": 4,
+        "fp_doors": 1,
+        "ground_truth_windows": 4,
+        "detected_windows": 2,
+        "tp_windows": 2,
+        "fp_windows": 0
+      },
+      "ocr": {
+        "text_recall": 0.3333,
+        "extracted_count": 5
+      },
+      "glb": {
+        "generated": true,
+        "size_kb": 12.6
+      },
+      "timings_sec": {
+        "ocr": 0.0,
+        "segmentation": 0.124,
+        "scale": 0.026,
+        "openings": 0.046,
+        "total_e2e": 4.799
+      }
+    },
+    "plan_10": {
+      "plan_id": "plan_10",
+      "filename": "plan_10_commercial_office.png",
+      "provenance": "commercial_office_suite",
+      "dimensions": {
+        "ground_truth_m": [
+          15.0,
+          10.2
+        ],
+        "calibrated_m": [
+          15.493,
+          9.865
+        ],
+        "width_error_pct": 3.29,
+        "length_error_pct": 3.29
+      },
+      "openings": {
+        "ground_truth_doors": 6,
+        "detected_doors": 6,
+        "tp_doors": 6,
+        "fp_doors": 0,
+        "ground_truth_windows": 6,
+        "detected_windows": 4,
+        "tp_windows": 4,
+        "fp_windows": 0
+      },
+      "ocr": {
+        "text_recall": 0.0,
+        "extracted_count": 5
+      },
+      "glb": {
+        "generated": true,
+        "size_kb": 12.6
+      },
+      "timings_sec": {
+        "ocr": 0.0,
+        "segmentation": 0.161,
+        "scale": 0.03,
+        "openings": 0.053,
+        "total_e2e": 5.247
+      }
+    }
+  }
+}

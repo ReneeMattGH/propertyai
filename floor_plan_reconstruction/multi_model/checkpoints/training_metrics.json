@@ -1,0 +1,49 @@
+{
+  "epochs": 5,
+  "best_val_iou": 0.9342,
+  "total_duration_seconds": 153.28,
+  "device": "cpu",
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 2.1822,
+      "val_loss": 2.8172,
+      "val_iou": 0.4669,
+      "val_precision": 0.5104,
+      "val_recall": 0.8456
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.5488,
+      "val_loss": 1.5178,
+      "val_iou": 0.7979,
+      "val_precision": 0.8712,
+      "val_recall": 0.9047
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.2182,
+      "val_loss": 1.2542,
+      "val_iou": 0.8389,
+      "val_precision": 0.8922,
+      "val_recall": 0.9335
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.9787,
+      "val_loss": 1.0672,
+      "val_iou": 0.874,
+      "val_precision": 0.9415,
+      "val_recall": 0.9242
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.831,
+      "val_loss": 0.8454,
+      "val_iou": 0.9342,
+      "val_precision": 0.9623,
+      "val_recall": 0.9697
+    }
+  ],
+  "checkpoint_path": "propertyai\\floor_plan_reconstruction\\multi_model\\checkpoints\\cubicasa_unet_best.pt"
+}

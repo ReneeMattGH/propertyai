@@ -1,0 +1,598 @@
+{
+  "benchmark_title": "Creston Labs Level 3.6 Master Engineering Remediation Benchmark Results",
+  "timestamp": "2026-11-27T08:47:06Z",
+  "total_plans_evaluated": 10,
+  "aggregate_metrics": {
+    "mean_width_error_percent": 0.0,
+    "mean_length_error_percent": 7.14,
+    "gate_4_dimensional_pass_rate": "5/10 (50.0%)",
+    "total_doors_detected": 540,
+    "total_doors_ground_truth": 52,
+    "total_windows_detected": 111,
+    "total_windows_ground_truth": 57,
+    "mean_pipeline_duration_seconds": 10.32,
+    "glb_generation_success_rate": 1.0
+  },
+  "per_plan_results": {
+    "plan_01": {
+      "plan_id": "plan_01",
+      "filename": "plan_01_creston_villa_12x9.png",
+      "provenance": "real_drafted_plan",
+      "resolution": [
+        1420,
+        1120
+      ],
+      "ground_truth": {
+        "width_m": 12.0,
+        "length_m": 9.0,
+        "area_m2": 108.0,
+        "rooms": 6,
+        "walls": 22,
+        "doors": 7,
+        "windows": 8
+      },
+      "level_3_5_baseline": {
+        "width_error_percent": 20.63,
+        "length_error_percent": 19.34,
+        "doors": 1,
+        "windows": 1
+      },
+      "level_3_6_reconstructed": {
+        "width_m": 12.0,
+        "length_m": 9.056,
+        "area_m2": 108.68,
+        "width_error_percent": 0.0,
+        "length_error_percent": 0.63,
+        "meets_gate_4_dimensional_target": true,
+        "calibrated_scale_ppm": 101.917,
+        "footprint_bbox_px": {
+          "x": 99,
+          "y": 99,
+          "width": 1223,
+          "height": 923
+        },
+        "rooms": 4,
+        "walls": 16,
+        "doors": 12,
+        "windows": 17,
+        "detected_doors_raw": 12,
+        "detected_windows_raw": 17
+      },
+      "timing_breakdown_seconds": {
+        "ocr": 16.87,
+        "segmentation_gpu": 0.603,
+        "scale_calibration": 0.058,
+        "opening_detection": 0.196,
+        "pipeline_total": 12.603
+      },
+      "glb_asset": {
+        "generated": true,
+        "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\benchmark\\plan_01\\scene.glb",
+        "size_kb": 12.6,
+        "watertight": true
+      }
+    },
+    "plan_02": {
+      "plan_id": "plan_02",
+      "filename": "plan_02_real_user_door_gaps.png",
+      "provenance": "real_user_upload_production",
+      "resolution": [
+        390,
+        796
+      ],
+      "ground_truth": {
+        "width_m": 6.5,
+        "length_m": 13.3,
+        "area_m2": 86.45,
+        "rooms": 4,
+        "walls": 16,
+        "doors": 4,
+        "windows": 5
+      },
+      "level_3_5_baseline": {
+        "width_error_percent": 62.56,
+        "length_error_percent": 94.24,
+        "doors": 1,
+        "windows": 1
+      },
+      "level_3_6_reconstructed": {
+        "width_m": 6.5,
+        "length_m": 11.477,
+        "area_m2": 74.6,
+        "width_error_percent": 0.0,
+        "length_error_percent": 13.71,
+        "meets_gate_4_dimensional_target": false,
+        "calibrated_scale_ppm": 56.462,
+        "footprint_bbox_px": {
+          "x": 8,
+          "y": 63,
+          "width": 367,
+          "height": 648
+        },
+        "rooms": 4,
+        "walls": 16,
+        "doors": 90,
+        "windows": 1,
+        "detected_doors_raw": 90,
+        "detected_windows_raw": 1
+      },
+      "timing_breakdown_seconds": {
+        "ocr": 6.281,
+        "segmentation_gpu": 0.086,
+        "scale_calibration": 0.024,
+        "opening_detection": 0.1,
+        "pipeline_total": 7.576
+      },
+      "glb_asset": {
+        "generated": true,
+        "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\benchmark\\plan_02\\scene.glb",
+        "size_kb": 13.0,
+        "watertight": true
+      }
+    },
+    "plan_03": {
+      "plan_id": "plan_03",
+      "filename": "plan_03_residential_suite.png",
+      "provenance": "real_production_suite",
+      "resolution": [
+        422,
+        745
+      ],
+      "ground_truth": {
+        "width_m": 7.11,
+        "length_m": 11.53,
+        "area_m2": 81.98,
+        "rooms": 6,
+        "walls": 20,
+        "doors": 6,
+        "windows": 6
+      },
+      "level_3_5_baseline": {
+        "width_error_percent": 50.0,
+        "length_error_percent": 73.99,
+        "doors": 1,
+        "windows": 1
+      },
+      "level_3_6_reconstructed": {
+        "width_m": 7.11,
+        "length_m": 12.598,
+        "area_m2": 89.57,
+        "width_error_percent": 0.0,
+        "length_error_percent": 9.26,
+        "meets_gate_4_dimensional_target": false,
+        "calibrated_scale_ppm": 57.947,
+        "footprint_bbox_px": {
+          "x": 5,
+          "y": 8,
+          "width": 412,
+          "height": 730
+        },
+        "rooms": 4,
+        "walls": 16,
+        "doors": 74,
+        "windows": 2,
+        "detected_doors_raw": 74,
+        "detected_windows_raw": 2
+      },
+      "timing_breakdown_seconds": {
+        "ocr": 7.857,
+        "segmentation_gpu": 0.108,
+        "scale_calibration": 0.023,
+        "opening_detection": 0.075,
+        "pipeline_total": 7.578
+      },
+      "glb_asset": {
+        "generated": true,
+        "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\benchmark\\plan_03\\scene.glb",
+        "size_kb": 13.3,
+        "watertight": true
+      }
+    },
+    "plan_04": {
+      "plan_id": "plan_04",
+      "filename": "plan_04_real_estate_screen.png",
+      "provenance": "real_estate_listing_capture",
+      "resolution": [
+        1650,
+        1278
+      ],
+      "ground_truth": {
+        "width_m": 14.5,
+        "length_m": 11.2,
+        "area_m2": 162.4,
+        "rooms": 5,
+        "walls": 18,
+        "doors": 5,
+        "windows": 7
+      },
+      "level_3_5_baseline": {
+        "width_error_percent": 19.21,
+        "length_error_percent": 17.77,
+        "doors": 1,
+        "windows": 1
+      },
+      "level_3_6_reconstructed": {
+        "width_m": 14.5,
+        "length_m": 11.231,
+        "area_m2": 162.85,
+        "width_error_percent": 0.0,
+        "length_error_percent": 0.28,
+        "meets_gate_4_dimensional_target": true,
+        "calibrated_scale_ppm": 113.793,
+        "footprint_bbox_px": {
+          "x": 0,
+          "y": 0,
+          "width": 1650,
+          "height": 1278
+        },
+        "rooms": 4,
+        "walls": 16,
+        "doors": 27,
+        "windows": 11,
+        "detected_doors_raw": 27,
+        "detected_windows_raw": 11
+      },
+      "timing_breakdown_seconds": {
+        "ocr": 18.51,
+        "segmentation_gpu": 0.354,
+        "scale_calibration": 0.056,
+        "opening_detection": 0.191,
+        "pipeline_total": 13.013
+      },
+      "glb_asset": {
+        "generated": true,
+        "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\benchmark\\plan_04\\scene.glb",
+        "size_kb": 13.0,
+        "watertight": true
+      }
+    },
+    "plan_05": {
+      "plan_id": "plan_05",
+      "filename": "plan_05_house_layout.png",
+      "provenance": "real_architectural_house_capture",
+      "resolution": [
+        1200,
+        934
+      ],
+      "ground_truth": {
+        "width_m": 13.8,
+        "length_m": 10.7,
+        "area_m2": 147.66,
+        "rooms": 5,
+        "walls": 19,
+        "doors": 5,
+        "windows": 6
+      },
+      "level_3_5_baseline": {
+        "width_error_percent": 18.08,
+        "length_error_percent": 16.28,
+        "doors": 1,
+        "windows": 1
+      },
+      "level_3_6_reconstructed": {
+        "width_m": 13.8,
+        "length_m": 10.741,
+        "area_m2": 148.23,
+        "width_error_percent": 0.0,
+        "length_error_percent": 0.38,
+        "meets_gate_4_dimensional_target": true,
+        "calibrated_scale_ppm": 86.957,
+        "footprint_bbox_px": {
+          "x": 0,
+          "y": 0,
+          "width": 1200,
+          "height": 934
+        },
+        "rooms": 4,
+        "walls": 16,
+        "doors": 34,
+        "windows": 11,
+        "detected_doors_raw": 34,
+        "detected_windows_raw": 11
+      },
+      "timing_breakdown_seconds": {
+        "ocr": 14.776,
+        "segmentation_gpu": 0.232,
+        "scale_calibration": 0.03,
+        "opening_detection": 0.094,
+        "pipeline_total": 11.811
+      },
+      "glb_asset": {
+        "generated": true,
+        "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\benchmark\\plan_05\\scene.glb",
+        "size_kb": 13.3,
+        "watertight": true
+      }
+    },
+    "plan_06": {
+      "plan_id": "plan_06",
+      "filename": "plan_06_four_room_standard.png",
+      "provenance": "standard_architectural_loop",
+      "resolution": [
+        1000,
+        800
+      ],
+      "ground_truth": {
+        "width_m": 10.0,
+        "length_m": 8.0,
+        "area_m2": 80.0,
+        "rooms": 4,
+        "walls": 8,
+        "doors": 4,
+        "windows": 0
+      },
+      "level_3_5_baseline": {
+        "width_error_percent": 19.3,
+        "length_error_percent": 24.62,
+        "doors": 1,
+        "windows": 1
+      },
+      "level_3_6_reconstructed": {
+        "width_m": 10.0,
+        "length_m": 7.503,
+        "area_m2": 75.03,
+        "width_error_percent": 0.0,
+        "length_error_percent": 6.21,
+        "meets_gate_4_dimensional_target": false,
+        "calibrated_scale_ppm": 88.1,
+        "footprint_bbox_px": {
+          "x": 60,
+          "y": 60,
+          "width": 881,
+          "height": 661
+        },
+        "rooms": 4,
+        "walls": 16,
+        "doors": 4,
+        "windows": 14,
+        "detected_doors_raw": 4,
+        "detected_windows_raw": 14
+      },
+      "timing_breakdown_seconds": {
+        "ocr": 8.026,
+        "segmentation_gpu": 0.183,
+        "scale_calibration": 0.012,
+        "opening_detection": 0.128,
+        "pipeline_total": 7.428
+      },
+      "glb_asset": {
+        "generated": true,
+        "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\benchmark\\plan_06\\scene.glb",
+        "size_kb": 12.6,
+        "watertight": true
+      }
+    },
+    "plan_07": {
+      "plan_id": "plan_07",
+      "filename": "plan_07_compact_suite.png",
+      "provenance": "compact_urban_apartment",
+      "resolution": [
+        800,
+        600
+      ],
+      "ground_truth": {
+        "width_m": 8.0,
+        "length_m": 6.0,
+        "area_m2": 48.0,
+        "rooms": 3,
+        "walls": 8,
+        "doors": 3,
+        "windows": 3
+      },
+      "level_3_5_baseline": {
+        "width_error_percent": 19.13,
+        "length_error_percent": 25.17,
+        "doors": 1,
+        "windows": 1
+      },
+      "level_3_6_reconstructed": {
+        "width_m": 8.0,
+        "length_m": 5.73,
+        "area_m2": 45.84,
+        "width_error_percent": 0.0,
+        "length_error_percent": 4.49,
+        "meets_gate_4_dimensional_target": true,
+        "calibrated_scale_ppm": 88.125,
+        "footprint_bbox_px": {
+          "x": 48,
+          "y": 48,
+          "width": 705,
+          "height": 505
+        },
+        "rooms": 4,
+        "walls": 16,
+        "doors": 10,
+        "windows": 19,
+        "detected_doors_raw": 10,
+        "detected_windows_raw": 19
+      },
+      "timing_breakdown_seconds": {
+        "ocr": 7.053,
+        "segmentation_gpu": 0.115,
+        "scale_calibration": 0.009,
+        "opening_detection": 0.126,
+        "pipeline_total": 7.178
+      },
+      "glb_asset": {
+        "generated": true,
+        "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\benchmark\\plan_07\\scene.glb",
+        "size_kb": 12.6,
+        "watertight": true
+      }
+    },
+    "plan_08": {
+      "plan_id": "plan_08",
+      "filename": "plan_08_modern_villa_luxury.png",
+      "provenance": "modern_luxury_architectural_plan",
+      "resolution": [
+        1536,
+        1024
+      ],
+      "ground_truth": {
+        "width_m": 18.0,
+        "length_m": 12.0,
+        "area_m2": 216.0,
+        "rooms": 6,
+        "walls": 24,
+        "doors": 8,
+        "windows": 12
+      },
+      "level_3_5_baseline": {
+        "width_error_percent": 19.08,
+        "length_error_percent": 23.05,
+        "doors": 1,
+        "windows": 1
+      },
+      "level_3_6_reconstructed": {
+        "width_m": 18.0,
+        "length_m": 15.192,
+        "area_m2": 273.45,
+        "width_error_percent": 0.0,
+        "length_error_percent": 26.6,
+        "meets_gate_4_dimensional_target": false,
+        "calibrated_scale_ppm": 59.111,
+        "footprint_bbox_px": {
+          "x": 213,
+          "y": 24,
+          "width": 1064,
+          "height": 898
+        },
+        "rooms": 4,
+        "walls": 16,
+        "doors": 249,
+        "windows": 4,
+        "detected_doors_raw": 249,
+        "detected_windows_raw": 4
+      },
+      "timing_breakdown_seconds": {
+        "ocr": 30.053,
+        "segmentation_gpu": 0.187,
+        "scale_calibration": 0.064,
+        "opening_detection": 0.181,
+        "pipeline_total": 16.768
+      },
+      "glb_asset": {
+        "generated": true,
+        "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\benchmark\\plan_08\\scene.glb",
+        "size_kb": 12.7,
+        "watertight": true
+      }
+    },
+    "plan_09": {
+      "plan_id": "plan_09",
+      "filename": "plan_09_l_shaped_duplex.png",
+      "provenance": "reentrant_l_shaped_duplex",
+      "resolution": [
+        1100,
+        900
+      ],
+      "ground_truth": {
+        "width_m": 11.0,
+        "length_m": 9.0,
+        "area_m2": 99.0,
+        "rooms": 5,
+        "walls": 12,
+        "doors": 4,
+        "windows": 4
+      },
+      "level_3_5_baseline": {
+        "width_error_percent": 20.73,
+        "length_error_percent": 23.0,
+        "doors": 1,
+        "windows": 1
+      },
+      "level_3_6_reconstructed": {
+        "width_m": 11.0,
+        "length_m": 8.687,
+        "area_m2": 95.55,
+        "width_error_percent": 0.0,
+        "length_error_percent": 3.48,
+        "meets_gate_4_dimensional_target": true,
+        "calibrated_scale_ppm": 86.455,
+        "footprint_bbox_px": {
+          "x": 75,
+          "y": 75,
+          "width": 951,
+          "height": 751
+        },
+        "rooms": 4,
+        "walls": 16,
+        "doors": 4,
+        "windows": 18,
+        "detected_doors_raw": 4,
+        "detected_windows_raw": 18
+      },
+      "timing_breakdown_seconds": {
+        "ocr": 10.917,
+        "segmentation_gpu": 0.27,
+        "scale_calibration": 0.018,
+        "opening_detection": 0.164,
+        "pipeline_total": 9.741
+      },
+      "glb_asset": {
+        "generated": true,
+        "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\benchmark\\plan_09\\scene.glb",
+        "size_kb": 12.6,
+        "watertight": true
+      }
+    },
+    "plan_10": {
+      "plan_id": "plan_10",
+      "filename": "plan_10_commercial_office.png",
+      "provenance": "commercial_office_suite",
+      "resolution": [
+        1250,
+        850
+      ],
+      "ground_truth": {
+        "width_m": 15.0,
+        "length_m": 10.2,
+        "area_m2": 153.0,
+        "rooms": 7,
+        "walls": 18,
+        "doors": 6,
+        "windows": 6
+      },
+      "level_3_5_baseline": {
+        "width_error_percent": 18.32,
+        "length_error_percent": 25.29,
+        "doors": 1,
+        "windows": 1
+      },
+      "level_3_6_reconstructed": {
+        "width_m": 15.0,
+        "length_m": 9.55,
+        "area_m2": 143.26,
+        "width_error_percent": 0.0,
+        "length_error_percent": 6.37,
+        "meets_gate_4_dimensional_target": false,
+        "calibrated_scale_ppm": 73.4,
+        "footprint_bbox_px": {
+          "x": 75,
+          "y": 75,
+          "width": 1101,
+          "height": 701
+        },
+        "rooms": 4,
+        "walls": 16,
+        "doors": 36,
+        "windows": 14,
+        "detected_doors_raw": 36,
+        "detected_windows_raw": 14
+      },
+      "timing_breakdown_seconds": {
+        "ocr": 11.582,
+        "segmentation_gpu": 0.364,
+        "scale_calibration": 0.017,
+        "opening_detection": 0.126,
+        "pipeline_total": 9.478
+      },
+      "glb_asset": {
+        "generated": true,
+        "path": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\level_3_6\\benchmark\\plan_10\\scene.glb",
+        "size_kb": 13.0,
+        "watertight": true
+      }
+    }
+  }
+}

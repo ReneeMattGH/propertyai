@@ -99,7 +99,7 @@ class RoomClassifier:
                 from transformers import CLIPModel, CLIPProcessor
 
                 torch.set_num_threads(min(4, os.cpu_count() or 2))
-                self._model = CLIPModel.from_pretrained(self.model_name)
+                self._model = CLIPModel.from_pretrained(self.model_name, use_safetensors=True)
                 self._processor = CLIPProcessor.from_pretrained(self.model_name)
                 self._model.eval()
                 self._load_error = None
