@@ -1,0 +1,25 @@
+{
+  "is_valid": true,
+  "total_issues": 2,
+  "summary": {
+    "errors": 0,
+    "warnings": 2,
+    "info": 0
+  },
+  "issues": [
+    {
+      "tier": "clearance",
+      "severity": "WARNING",
+      "element_id": "door_09",
+      "message": "Door 'door_09' width 0.60m violates accessibility guidelines (< 0.70m).",
+      "suggested_fix": "Widen door opening to minimum 0.80m."
+    },
+    {
+      "tier": "clearance",
+      "severity": "WARNING",
+      "element_id": "door_11",
+      "message": "Door 'door_11' width 0.60m violates accessibility guidelines (< 0.70m).",
+      "suggested_fix": "Widen door opening to minimum 0.80m."
+    }
+  ]
+}

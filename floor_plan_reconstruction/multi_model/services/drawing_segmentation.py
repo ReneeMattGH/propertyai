@@ -151,43 +151,41 @@ class ArchitecturalDrawingSegmentationService(AbstractModelService):
 
     def load(self, device: str = "cpu", checkpoint_path: Optional[str | Path] = None) -> bool:
         self.metadata.active_device = device
-        if HAS_TORCH and ArchitecturalUNet is not None:
-            ckpt = Path(checkpoint_path) if checkpoint_path else (
-                Path(r"d:\Mac\project\WorldSmith\propertyai\floor_plan_reconstruction\level_3_7\checkpoints\cubicasa_unet_l37_best.pt")
-            )
-            if not ckpt.exists():
-                ckpt = Path(r"d:\Mac\project\WorldSmith\propertyai\floor_plan_reconstruction\level_3_6\checkpoints\cubicasa_unet_l36_best.pt")
-            if not ckpt.exists():
-                ckpt = Path(__file__).resolve().parent.parent / "checkpoints" / "cubicasa_unet_best.pt"
+        self.model = None
+        if not HAS_TORCH or ArchitecturalUNet is None:
+            logger.warning("PyTorch is unavailable; segmentation will return no polygons")
+            self.metadata.state = ServiceState.LOADED
+            return True
 
-            # Check number of classes in checkpoint
+        reconstruction_root = Path(__file__).resolve().parents[2]
+        candidates = [
+            reconstruction_root / "level_3_7" / "checkpoints" / "cubicasa_unet_l37_best.pt",
+            reconstruction_root / "level_3_6" / "checkpoints" / "cubicasa_unet_l36_best.pt",
+            reconstruction_root / "multi_model" / "checkpoints" / "cubicasa_unet_best.pt",
+        ]
+        ckpt = Path(checkpoint_path) if checkpoint_path else next((path for path in candidates if path.exists()), None)
+        if ckpt is None or not ckpt.exists():
+            logger.warning("No trained segmentation checkpoint found; segmentation will return no polygons")
+            self.metadata.state = ServiceState.LOADED
+            return True
+
+        try:
+            state = torch.load(str(ckpt), map_location=device, weights_only=True)
+            weights = state.get("model_state_dict", state)
             actual_classes = self.num_classes
-            state = None
-            if ckpt.exists():
-                try:
-                    state = torch.load(str(ckpt), map_location=device)
-                    weights = state.get("model_state_dict", state)
-                    if "final_conv.weight" in weights:
-                        actual_classes = weights["final_conv.weight"].shape[0]
-                except Exception as e:
-                    logger.warning("Could not inspect checkpoint classes: %s", e)
-
-            self.num_classes = actual_classes
-            self.model = ArchitecturalUNet(in_channels=3, num_classes=self.num_classes)
-
-            if state is not None:
-                try:
-                    weights = state.get("model_state_dict", state)
-                    self.model.load_state_dict(weights)
-                    logger.info("Loaded trained ArchitecturalUNet checkpoint from %s (%d classes, IoU: %.4f)", ckpt, self.num_classes, state.get("val_iou", 0.0) if isinstance(state, dict) else 0.0)
-                except Exception as e:
-                    logger.warning("Error loading checkpoint: %s. Using initialized model.", e)
-            else:
-                logger.warning("No checkpoint found at %s. Running with initialized weights.", ckpt)
-
-            self.model.eval()
+            if "final_conv.weight" in weights:
+                actual_classes = weights["final_conv.weight"].shape[0]
+            model = ArchitecturalUNet(in_channels=3, num_classes=actual_classes)
+            model.load_state_dict(weights)
+            model.eval()
             if device == "cuda" and torch.cuda.is_available():
-                self.model.to("cuda")
+                model.to("cuda")
+            self.num_classes = actual_classes
+            self.model = model
+            logger.info("Loaded trained ArchitecturalUNet checkpoint from %s (%d classes)", ckpt, self.num_classes)
+        except Exception as e:
+            logger.error("Could not load trained segmentation checkpoint %s: %s", ckpt, e)
+
         self.metadata.state = ServiceState.LOADED
         logger.info("ArchitecturalDrawingSegmentationService loaded on %s", device)
         return True
@@ -253,22 +251,15 @@ class ArchitecturalDrawingSegmentationService(AbstractModelService):
                 metrics=metrics,
             )
 
-        # Fallback if torch is not available
-        prob_masks = {}
-        for cid, cname in CUBICASA_CLASSES.items():
-            prob_masks[cname] = np.zeros((h, w), dtype=np.float32)
-
-        prob_masks["exterior_wall"][50:70, 50:w-50] = 0.95
-        prob_masks["interior_wall"][50:h-50, w//2-10:w//2+10] = 0.92
-        confidence_map = np.maximum.reduce(list(prob_masks.values()))
-        polygons = self._polygonize_masks(prob_masks, source_doc)
-        metrics = self.calculate_iou_metrics(prob_masks, prob_masks)
-
+        prob_masks = {
+            class_name: np.zeros((h, w), dtype=np.float32)
+            for class_name in CUBICASA_CLASSES.values()
+        }
         return SegmentationResult(
             probability_masks=prob_masks,
-            confidence_map=confidence_map,
-            polygons=polygons,
-            metrics=metrics,
+            confidence_map=np.zeros((h, w), dtype=np.float32),
+            polygons=[],
+            metrics={"mean_iou": 0.0, "mean_precision": 0.0, "mean_recall": 0.0},
         )
 
     def _polygonize_masks(
@@ -320,27 +311,6 @@ class ArchitecturalDrawingSegmentationService(AbstractModelService):
                         )
                     )
 
-        # If no polygons found above threshold, provide candidate polygon for footprint
-        if not polygons:
-            h, w = next(iter(prob_masks.values())).shape[:2] if prob_masks else (400, 500)
-            poly_pts = [(10.0, 10.0), (float(w - 10), 10.0), (float(w - 10), float(h - 10)), (10.0, float(h - 10))]
-            polygons.append(
-                SegmentedPolygon(
-                    class_id=3,
-                    class_name="room",
-                    confidence=0.60,
-                    polygon=poly_pts,
-                    area_pixels=float((w - 20) * (h - 20)),
-                    provenance=ProvenanceRecord(
-                        status=VerificationStatus.AI_INFERRED,
-                        method=ExtractionMethod.GEOMETRIC_INFERENCE,
-                        source_document=source_doc,
-                        confidence=0.60,
-                        notes="Canvas boundary candidate polygon",
-                    ),
-                )
-            )
-
         return polygons
 
     def calculate_iou_metrics(
@@ -381,7 +351,7 @@ class ArchitecturalDrawingSegmentationService(AbstractModelService):
     def health_check(self) -> Dict[str, Any]:
         return {
             "service": self.metadata.name,
-            "status": "healthy",
+            "status": "healthy" if self.model is not None else "unhealthy",
             "state": self.metadata.state.value,
             "active_device": self.metadata.active_device,
             "has_torch": HAS_TORCH,

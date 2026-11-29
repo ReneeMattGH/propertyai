@@ -63,9 +63,17 @@ def test_information_fusion_and_conflict_detection():
         association_confidence=0.9,
     )
 
+    room_polygon = SegmentedPolygon(
+        class_id=5,
+        class_name="room",
+        confidence=0.95,
+        polygon=[(0, 0), (600, 0), (600, 400), (0, 400)],
+        area_pixels=240000.0,
+    )
     project = fusion.fuse(
         proposal=proposal,
         dimensions=[conflicting_dim],
+        polygons=[room_polygon],
         scale_pixels_per_metre=100.0,
     )
 
@@ -107,7 +115,14 @@ def test_uncertainty_detector_generates_questionnaire():
         association_confidence=0.9,
     )
 
-    project = fusion.fuse(proposal=proposal, dimensions=[conflicting_dim])
+    room_polygon = SegmentedPolygon(
+        class_id=5,
+        class_name="room",
+        confidence=0.95,
+        polygon=[(0, 0), (500, 0), (500, 400), (0, 400)],
+        area_pixels=200000.0,
+    )
+    project = fusion.fuse(proposal=proposal, dimensions=[conflicting_dim], polygons=[room_polygon])
     report = UncertaintyDetector.scan_project(project)
 
     assert report.total_uncertainties > 0
@@ -117,3 +132,9 @@ def test_uncertainty_detector_generates_questionnaire():
     assert conflict_q is not None
     assert conflict_q.priority == "HIGH"
     assert "conflicting dimensions" in conflict_q.prompt
+
+
+def test_fusion_rejects_missing_room_geometry():
+    fusion = InformationFusionEngine()
+    with pytest.raises(ValueError, match="No authentic room boundaries"):
+        fusion.fuse()

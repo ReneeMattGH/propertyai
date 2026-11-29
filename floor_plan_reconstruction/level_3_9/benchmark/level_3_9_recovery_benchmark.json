@@ -1,0 +1,873 @@
+{
+  "timestamp": "2026-11-28 16:56:17",
+  "status": "COMPLETED_WITH_FAILURES",
+  "acceptance_passed": false,
+  "summary": {
+    "total_plans": 10,
+    "failed_pipeline_count": 2,
+    "unique_bounding_boxes": 8,
+    "unique_glb_hashes": 8,
+    "unique_geometry_signatures": 8,
+    "distinct_room_distributions": 6,
+    "all_glbs_valid": false,
+    "all_pipelines_succeeded": false,
+    "geometry_collapse_detected": false,
+    "synthetic_fallback_room_total": 0,
+    "non_rectangular_room_total": 31,
+    "room_count_match_count": 4,
+    "dimension_gate_count": 2,
+    "drawing_calibrated_count": 6
+  },
+  "plans": [
+    {
+      "plan_id": "plan_01",
+      "filename": "plan_01_creston_villa_12x9.png",
+      "provenance": "real_drafted_plan",
+      "pipeline_duration_s": 74.17,
+      "pipeline_success": true,
+      "calibration": {
+        "footprint_bbox_px": {
+          "x": 98,
+          "y": 98,
+          "width": 1225,
+          "height": 925
+        },
+        "calibrated_ppm": 94.562,
+        "reconstructed_dimensions_m": {
+          "width": 12.954,
+          "length": 9.782,
+          "area_m2": 126.72
+        },
+        "ground_truth_dimensions_m": {
+          "width": null,
+          "length": null
+        },
+        "accuracy": {
+          "width_error_percent": null,
+          "length_error_percent": null,
+          "meets_gate_4_target": false
+        },
+        "scale_source": "ocr_local_room_dimension",
+        "provenance": {
+          "status": "AI_INFERRED",
+          "method": "OCR_DIMENSION",
+          "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+          "confidence": 0.9974,
+          "extracted_at": "2026-11-28T11:21:08.348143+00:00",
+          "notes": "Scale derived from observed room dimensions and local enclosed components (1225x925 px footprint)",
+          "conflicting_values": []
+        }
+      },
+      "cbr": {
+        "room_count": 6,
+        "wall_count": 24,
+        "door_count": 10,
+        "window_count": 8,
+        "total_floor_area_m2": 107.58,
+        "room_names": [
+          "Room 1",
+          "Room 2",
+          "Room 3",
+          "Room 4",
+          "Room 5",
+          "Room 6"
+        ],
+        "room_corner_counts": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "non_rectangular_room_count": 0,
+        "synthetic_fallback_room_count": 0
+      },
+      "glb": {
+        "file_size_kb": 19.8,
+        "sha256": "e02e0f1f410754a99a6de8286d431a16ed11144e5f7032e259a93bb8432a4e47",
+        "vertices": 288,
+        "faces": 432,
+        "extents_m": {
+          "width": 12.736,
+          "length": 9.564,
+          "height": 2.9
+        }
+      },
+      "ground_truth_comparison": {
+        "gt_dimensions_m": [
+          12.0,
+          9.0
+        ],
+        "measured_dimensions_m": [
+          12.74,
+          9.56
+        ],
+        "dimension_error_max_pct": 6.13,
+        "dimension_error_min_pct": 6.26,
+        "dimension_discrepancy_pct": 6.2,
+        "dimension_gate_passed": false,
+        "gt_room_count": 6,
+        "extracted_room_count": 6,
+        "room_count_matches": true
+      }
+    },
+    {
+      "plan_id": "plan_02",
+      "filename": "plan_02_real_user_door_gaps.png",
+      "provenance": "real_user_upload_production",
+      "pipeline_duration_s": 15.22,
+      "pipeline_success": false,
+      "error": "ValueError: No authentic room boundaries were extracted from the drawing or segmentation",
+      "calibration": null,
+      "cbr": {
+        "room_count": 0,
+        "wall_count": 0,
+        "door_count": 0,
+        "window_count": 0,
+        "total_floor_area_m2": 0.0,
+        "room_names": [],
+        "room_corner_counts": [],
+        "non_rectangular_room_count": 0,
+        "synthetic_fallback_room_count": 0
+      },
+      "glb": {
+        "file_size_kb": 0.0,
+        "sha256": null,
+        "vertices": 0,
+        "faces": 0,
+        "extents_m": {
+          "width": 0.0,
+          "length": 0.0,
+          "height": 0.0
+        }
+      },
+      "ground_truth_comparison": {
+        "gt_dimensions_m": [
+          6.5,
+          13.3
+        ],
+        "measured_dimensions_m": null,
+        "dimension_error_max_pct": null,
+        "dimension_error_min_pct": null,
+        "dimension_discrepancy_pct": null,
+        "dimension_gate_passed": false,
+        "gt_room_count": 4,
+        "extracted_room_count": 0,
+        "room_count_matches": false
+      }
+    },
+    {
+      "plan_id": "plan_03",
+      "filename": "plan_03_residential_suite.png",
+      "provenance": "real_production_suite",
+      "pipeline_duration_s": 15.91,
+      "pipeline_success": false,
+      "error": "ValueError: No authentic room boundaries were extracted from the drawing or segmentation",
+      "calibration": null,
+      "cbr": {
+        "room_count": 0,
+        "wall_count": 0,
+        "door_count": 0,
+        "window_count": 0,
+        "total_floor_area_m2": 0.0,
+        "room_names": [],
+        "room_corner_counts": [],
+        "non_rectangular_room_count": 0,
+        "synthetic_fallback_room_count": 0
+      },
+      "glb": {
+        "file_size_kb": 0.0,
+        "sha256": null,
+        "vertices": 0,
+        "faces": 0,
+        "extents_m": {
+          "width": 0.0,
+          "length": 0.0,
+          "height": 0.0
+        }
+      },
+      "ground_truth_comparison": {
+        "gt_dimensions_m": [
+          7.11,
+          11.53
+        ],
+        "measured_dimensions_m": null,
+        "dimension_error_max_pct": null,
+        "dimension_error_min_pct": null,
+        "dimension_discrepancy_pct": null,
+        "dimension_gate_passed": false,
+        "gt_room_count": 6,
+        "extracted_room_count": 0,
+        "room_count_matches": false
+      }
+    },
+    {
+      "plan_id": "plan_04",
+      "filename": "plan_04_real_estate_screen.png",
+      "provenance": "real_estate_listing_capture",
+      "pipeline_duration_s": 56.14,
+      "pipeline_success": true,
+      "calibration": {
+        "footprint_bbox_px": {
+          "x": 166,
+          "y": 128,
+          "width": 1323,
+          "height": 1051
+        },
+        "calibrated_ppm": 85.0,
+        "reconstructed_dimensions_m": {
+          "width": 15.565,
+          "length": 12.365,
+          "area_m2": 192.45
+        },
+        "ground_truth_dimensions_m": {
+          "width": null,
+          "length": null
+        },
+        "accuracy": {
+          "width_error_percent": null,
+          "length_error_percent": null,
+          "meets_gate_4_target": false
+        },
+        "scale_source": "provided_scale_prior",
+        "provenance": {
+          "status": "AI_INFERRED",
+          "method": "HEURISTIC_RULE",
+          "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_04_real_estate_screen.png",
+          "confidence": 0.35,
+          "extracted_at": "2026-11-28T11:22:35.492672+00:00",
+          "notes": "Uncalibrated caller-provided scale prior; no drawing dimension or client confirmation available",
+          "conflicting_values": []
+        }
+      },
+      "cbr": {
+        "room_count": 11,
+        "wall_count": 71,
+        "door_count": 9,
+        "window_count": 3,
+        "total_floor_area_m2": 113.38,
+        "room_names": [
+          "Room 1",
+          "Room 2",
+          "Room 3",
+          "Room 4",
+          "Room 5",
+          "Room 6",
+          "Room 7",
+          "Room 8",
+          "Room 9",
+          "Room 10",
+          "Room 11"
+        ],
+        "room_corner_counts": [
+          9,
+          9,
+          5,
+          6,
+          4,
+          6,
+          6,
+          8,
+          8,
+          5,
+          5
+        ],
+        "non_rectangular_room_count": 10,
+        "synthetic_fallback_room_count": 0
+      },
+      "glb": {
+        "file_size_kb": 55.4,
+        "sha256": "243c4fe1217ae1fbb952580ab22d93b121900772338422a1a0ec2d20c5d23c9e",
+        "vertices": 852,
+        "faces": 1332,
+        "extents_m": {
+          "width": 15.006,
+          "length": 12.1,
+          "height": 2.9
+        }
+      },
+      "ground_truth_comparison": {
+        "gt_dimensions_m": [
+          14.5,
+          11.2
+        ],
+        "measured_dimensions_m": [
+          15.01,
+          12.1
+        ],
+        "dimension_error_max_pct": 3.49,
+        "dimension_error_min_pct": 8.04,
+        "dimension_discrepancy_pct": 5.76,
+        "dimension_gate_passed": false,
+        "gt_room_count": 5,
+        "extracted_room_count": 11,
+        "room_count_matches": false
+      }
+    },
+    {
+      "plan_id": "plan_05",
+      "filename": "plan_05_house_layout.png",
+      "provenance": "real_architectural_house_capture",
+      "pipeline_duration_s": 43.78,
+      "pipeline_success": true,
+      "calibration": {
+        "footprint_bbox_px": {
+          "x": 109,
+          "y": 91,
+          "width": 980,
+          "height": 780
+        },
+        "calibrated_ppm": 85.0,
+        "reconstructed_dimensions_m": {
+          "width": 11.529,
+          "length": 9.176,
+          "area_m2": 105.8
+        },
+        "ground_truth_dimensions_m": {
+          "width": null,
+          "length": null
+        },
+        "accuracy": {
+          "width_error_percent": null,
+          "length_error_percent": null,
+          "meets_gate_4_target": false
+        },
+        "scale_source": "provided_scale_prior",
+        "provenance": {
+          "status": "AI_INFERRED",
+          "method": "HEURISTIC_RULE",
+          "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_05_house_layout.png",
+          "confidence": 0.35,
+          "extracted_at": "2026-11-28T11:23:19.463036+00:00",
+          "notes": "Uncalibrated caller-provided scale prior; no drawing dimension or client confirmation available",
+          "conflicting_values": []
+        }
+      },
+      "cbr": {
+        "room_count": 7,
+        "wall_count": 48,
+        "door_count": 7,
+        "window_count": 4,
+        "total_floor_area_m2": 50.13,
+        "room_names": [
+          "Room 1",
+          "Room 2",
+          "Room 3",
+          "Room 4",
+          "Room 5",
+          "Room 6",
+          "Room 7"
+        ],
+        "room_corner_counts": [
+          7,
+          9,
+          5,
+          6,
+          5,
+          9,
+          7
+        ],
+        "non_rectangular_room_count": 7,
+        "synthetic_fallback_room_count": 0
+      },
+      "glb": {
+        "file_size_kb": 37.8,
+        "sha256": "26212248a52e9a3073a08e2bb218321dbeb43c8ff4612a4ffe87fe76aeebba00",
+        "vertices": 576,
+        "faces": 904,
+        "extents_m": {
+          "width": 11.182,
+          "length": 8.582,
+          "height": 2.9
+        }
+      },
+      "ground_truth_comparison": {
+        "gt_dimensions_m": [
+          13.8,
+          10.7
+        ],
+        "measured_dimensions_m": [
+          11.18,
+          8.58
+        ],
+        "dimension_error_max_pct": 18.97,
+        "dimension_error_min_pct": 19.79,
+        "dimension_discrepancy_pct": 19.38,
+        "dimension_gate_passed": false,
+        "gt_room_count": 5,
+        "extracted_room_count": 7,
+        "room_count_matches": false
+      }
+    },
+    {
+      "plan_id": "plan_06",
+      "filename": "plan_06_four_room_standard.png",
+      "provenance": "standard_architectural_loop",
+      "pipeline_duration_s": 23.92,
+      "pipeline_success": true,
+      "calibration": {
+        "footprint_bbox_px": {
+          "x": 59,
+          "y": 59,
+          "width": 883,
+          "height": 663
+        },
+        "calibrated_ppm": 73.625,
+        "reconstructed_dimensions_m": {
+          "width": 11.993,
+          "length": 9.005,
+          "area_m2": 108.0
+        },
+        "ground_truth_dimensions_m": {
+          "width": null,
+          "length": null
+        },
+        "accuracy": {
+          "width_error_percent": null,
+          "length_error_percent": null,
+          "meets_gate_4_target": false
+        },
+        "scale_source": "ocr_dimension_in_drawing",
+        "provenance": {
+          "status": "AI_INFERRED",
+          "method": "OCR_DIMENSION",
+          "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_06_four_room_standard.png",
+          "confidence": 0.999,
+          "extracted_at": "2026-11-28T11:23:44.000922+00:00",
+          "notes": "Scale derived from observed external drawing dimensions and structural footprint (883x663 px)",
+          "conflicting_values": []
+        }
+      },
+      "cbr": {
+        "room_count": 4,
+        "wall_count": 16,
+        "door_count": 4,
+        "window_count": 3,
+        "total_floor_area_m2": 99.33,
+        "room_names": [
+          "Room 1",
+          "Room 2",
+          "Room 3",
+          "Room 4"
+        ],
+        "room_corner_counts": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "non_rectangular_room_count": 0,
+        "synthetic_fallback_room_count": 0
+      },
+      "glb": {
+        "file_size_kb": 13.6,
+        "sha256": "b40232f7d1b2fb19e1e68e9ba83580cc35c3b8127ff5b3401f5f0671b3ce093d",
+        "vertices": 192,
+        "faces": 288,
+        "extents_m": {
+          "width": 12.008,
+          "length": 9.02,
+          "height": 2.9
+        }
+      },
+      "ground_truth_comparison": {
+        "gt_dimensions_m": [
+          10.0,
+          8.0
+        ],
+        "measured_dimensions_m": [
+          12.01,
+          9.02
+        ],
+        "dimension_error_max_pct": 20.08,
+        "dimension_error_min_pct": 12.75,
+        "dimension_discrepancy_pct": 16.41,
+        "dimension_gate_passed": false,
+        "gt_room_count": 4,
+        "extracted_room_count": 4,
+        "room_count_matches": true
+      }
+    },
+    {
+      "plan_id": "plan_07",
+      "filename": "plan_07_compact_suite.png",
+      "provenance": "compact_urban_apartment",
+      "pipeline_duration_s": 18.07,
+      "pipeline_success": true,
+      "calibration": {
+        "footprint_bbox_px": {
+          "x": 47,
+          "y": 47,
+          "width": 707,
+          "height": 507
+        },
+        "calibrated_ppm": 67.037,
+        "reconstructed_dimensions_m": {
+          "width": 10.546,
+          "length": 7.563,
+          "area_m2": 79.76
+        },
+        "ground_truth_dimensions_m": {
+          "width": null,
+          "length": null
+        },
+        "accuracy": {
+          "width_error_percent": null,
+          "length_error_percent": null,
+          "meets_gate_4_target": false
+        },
+        "scale_source": "ocr_dimension_in_drawing",
+        "provenance": {
+          "status": "AI_INFERRED",
+          "method": "OCR_DIMENSION",
+          "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+          "confidence": 0.9997,
+          "extracted_at": "2026-11-28T11:24:02.021539+00:00",
+          "notes": "Scale derived from observed external drawing dimensions and structural footprint (707x507 px)",
+          "conflicting_values": []
+        }
+      },
+      "cbr": {
+        "room_count": 5,
+        "wall_count": 25,
+        "door_count": 2,
+        "window_count": 7,
+        "total_floor_area_m2": 74.04,
+        "room_names": [
+          "Room 1",
+          "Room 2",
+          "Room 3",
+          "Room 4",
+          "Room 5"
+        ],
+        "room_corner_counts": [
+          9,
+          4,
+          4,
+          4,
+          4
+        ],
+        "non_rectangular_room_count": 3,
+        "synthetic_fallback_room_count": 0
+      },
+      "glb": {
+        "file_size_kb": 20.7,
+        "sha256": "e7ea667cbe59926d5aba785b90d1c9388556e2c86682415f1a6021bf16fa021b",
+        "vertices": 300,
+        "faces": 460,
+        "extents_m": {
+          "width": 10.652,
+          "length": 7.669,
+          "height": 2.9
+        }
+      },
+      "ground_truth_comparison": {
+        "gt_dimensions_m": [
+          8.0,
+          6.0
+        ],
+        "measured_dimensions_m": [
+          10.65,
+          7.67
+        ],
+        "dimension_error_max_pct": 33.16,
+        "dimension_error_min_pct": 27.82,
+        "dimension_discrepancy_pct": 30.49,
+        "dimension_gate_passed": false,
+        "gt_room_count": 3,
+        "extracted_room_count": 5,
+        "room_count_matches": false
+      }
+    },
+    {
+      "plan_id": "plan_08",
+      "filename": "plan_08_modern_villa_luxury.png",
+      "provenance": "modern_luxury_architectural_plan",
+      "pipeline_duration_s": 72.78,
+      "pipeline_success": true,
+      "calibration": {
+        "footprint_bbox_px": {
+          "x": 268,
+          "y": 68,
+          "width": 1007,
+          "height": 723
+        },
+        "calibrated_ppm": 62.689,
+        "reconstructed_dimensions_m": {
+          "width": 16.064,
+          "length": 11.533,
+          "area_m2": 185.26
+        },
+        "ground_truth_dimensions_m": {
+          "width": null,
+          "length": null
+        },
+        "accuracy": {
+          "width_error_percent": null,
+          "length_error_percent": null,
+          "meets_gate_4_target": false
+        },
+        "scale_source": "ocr_dimension_in_drawing",
+        "provenance": {
+          "status": "AI_INFERRED",
+          "method": "OCR_DIMENSION",
+          "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_08_modern_villa_luxury.png",
+          "confidence": 0.9033,
+          "extracted_at": "2026-11-28T11:25:13.414879+00:00",
+          "notes": "Scale derived from observed external drawing dimensions and structural footprint (1007x723 px)",
+          "conflicting_values": []
+        }
+      },
+      "cbr": {
+        "room_count": 11,
+        "wall_count": 78,
+        "door_count": 11,
+        "window_count": 28,
+        "total_floor_area_m2": 109.91,
+        "room_names": [
+          "Room 1",
+          "Room 2",
+          "Room 3",
+          "Room 4",
+          "Room 5",
+          "Room 6",
+          "Room 7",
+          "Room 8",
+          "Room 9",
+          "Room 10",
+          "Room 11"
+        ],
+        "room_corner_counts": [
+          13,
+          9,
+          11,
+          8,
+          8,
+          7,
+          4,
+          4,
+          4,
+          6,
+          4
+        ],
+        "non_rectangular_room_count": 11,
+        "synthetic_fallback_room_count": 0
+      },
+      "glb": {
+        "file_size_kb": 61.6,
+        "sha256": "8a023ba359531178b4cfa2f7595a4dfc3a3ac8e6f1a4e969dcc295deb51ba4a9",
+        "vertices": 936,
+        "faces": 1472,
+        "extents_m": {
+          "width": 15.646,
+          "length": 11.115,
+          "height": 2.9
+        }
+      },
+      "ground_truth_comparison": {
+        "gt_dimensions_m": [
+          18.0,
+          12.0
+        ],
+        "measured_dimensions_m": [
+          15.65,
+          11.12
+        ],
+        "dimension_error_max_pct": 13.08,
+        "dimension_error_min_pct": 7.37,
+        "dimension_discrepancy_pct": 10.23,
+        "dimension_gate_passed": false,
+        "gt_room_count": 6,
+        "extracted_room_count": 11,
+        "room_count_matches": false
+      }
+    },
+    {
+      "plan_id": "plan_09",
+      "filename": "plan_09_l_shaped_duplex.png",
+      "provenance": "reentrant_l_shaped_duplex",
+      "pipeline_duration_s": 28.06,
+      "pipeline_success": true,
+      "calibration": {
+        "footprint_bbox_px": {
+          "x": 74,
+          "y": 74,
+          "width": 953,
+          "height": 753
+        },
+        "calibrated_ppm": 85.152,
+        "reconstructed_dimensions_m": {
+          "width": 11.192,
+          "length": 8.843,
+          "area_m2": 98.97
+        },
+        "ground_truth_dimensions_m": {
+          "width": null,
+          "length": null
+        },
+        "accuracy": {
+          "width_error_percent": null,
+          "length_error_percent": null,
+          "meets_gate_4_target": false
+        },
+        "scale_source": "ocr_dimension_in_drawing",
+        "provenance": {
+          "status": "AI_INFERRED",
+          "method": "OCR_DIMENSION",
+          "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+          "confidence": 0.9106,
+          "extracted_at": "2026-11-28T11:25:42.798475+00:00",
+          "notes": "Scale derived from observed external drawing dimensions and structural footprint (953x753 px)",
+          "conflicting_values": []
+        }
+      },
+      "cbr": {
+        "room_count": 5,
+        "wall_count": 20,
+        "door_count": 5,
+        "window_count": 2,
+        "total_floor_area_m2": 73.06,
+        "room_names": [
+          "Room 1",
+          "Room 2",
+          "Room 3",
+          "Room 4",
+          "Room 5"
+        ],
+        "room_corner_counts": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "non_rectangular_room_count": 0,
+        "synthetic_fallback_room_count": 0
+      },
+      "glb": {
+        "file_size_kb": 16.7,
+        "sha256": "7925c689266f15d459ce23cd841e2e4ed91eee4952c008cb4c8b36b821428cb4",
+        "vertices": 240,
+        "faces": 360,
+        "extents_m": {
+          "width": 11.198,
+          "length": 8.85,
+          "height": 2.9
+        }
+      },
+      "ground_truth_comparison": {
+        "gt_dimensions_m": [
+          11.0,
+          9.0
+        ],
+        "measured_dimensions_m": [
+          11.2,
+          8.85
+        ],
+        "dimension_error_max_pct": 1.8,
+        "dimension_error_min_pct": 1.67,
+        "dimension_discrepancy_pct": 1.74,
+        "dimension_gate_passed": true,
+        "gt_room_count": 5,
+        "extracted_room_count": 5,
+        "room_count_matches": true
+      }
+    },
+    {
+      "plan_id": "plan_10",
+      "filename": "plan_10_commercial_office.png",
+      "provenance": "commercial_office_suite",
+      "pipeline_duration_s": 32.9,
+      "pipeline_success": true,
+      "calibration": {
+        "footprint_bbox_px": {
+          "x": 74,
+          "y": 74,
+          "width": 1103,
+          "height": 703
+        },
+        "calibrated_ppm": 71.227,
+        "reconstructed_dimensions_m": {
+          "width": 15.486,
+          "length": 9.87,
+          "area_m2": 152.84
+        },
+        "ground_truth_dimensions_m": {
+          "width": null,
+          "length": null
+        },
+        "accuracy": {
+          "width_error_percent": null,
+          "length_error_percent": null,
+          "meets_gate_4_target": false
+        },
+        "scale_source": "ocr_dimension_in_drawing",
+        "provenance": {
+          "status": "AI_INFERRED",
+          "method": "OCR_DIMENSION",
+          "source_document": "d:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_10_commercial_office.png",
+          "confidence": 0.9501,
+          "extracted_at": "2026-11-28T11:26:15.687923+00:00",
+          "notes": "Scale derived from observed external drawing dimensions and structural footprint (1103x703 px)",
+          "conflicting_values": []
+        }
+      },
+      "cbr": {
+        "room_count": 7,
+        "wall_count": 28,
+        "door_count": 6,
+        "window_count": 4,
+        "total_floor_area_m2": 136.24,
+        "room_names": [
+          "Room 1",
+          "Room 2",
+          "Room 3",
+          "Room 4",
+          "Room 5",
+          "Room 6",
+          "Room 7"
+        ],
+        "room_corner_counts": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "non_rectangular_room_count": 0,
+        "synthetic_fallback_room_count": 0
+      },
+      "glb": {
+        "file_size_kb": 22.9,
+        "sha256": "80682c345ef873cdbefe29a952d8ea7d88d3a95290305f8898ae8ca5df0e4939",
+        "vertices": 336,
+        "faces": 504,
+        "extents_m": {
+          "width": 15.435,
+          "length": 9.819,
+          "height": 2.9
+        }
+      },
+      "ground_truth_comparison": {
+        "gt_dimensions_m": [
+          15.0,
+          10.2
+        ],
+        "measured_dimensions_m": [
+          15.43,
+          9.82
+        ],
+        "dimension_error_max_pct": 2.9,
+        "dimension_error_min_pct": 3.74,
+        "dimension_discrepancy_pct": 3.32,
+        "dimension_gate_passed": true,
+        "gt_room_count": 7,
+        "extracted_room_count": 7,
+        "room_count_matches": true
+      }
+    }
+  ]
+}

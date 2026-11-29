@@ -49,10 +49,10 @@ class ModelOrchestrator:
         required_vram = service.metadata.estimated_vram_mb
 
         with self.memory_manager.execution_scope(service_name, required_vram) as device:
-            service.metadata.state = ServiceState.BUSY
             # Load service on designated device if not already loaded there
             if service.metadata.active_device != device or service.metadata.state != ServiceState.LOADED:
                 service.load(device=device)
+            service.metadata.state = ServiceState.BUSY
 
             snap_before = self.memory_manager.get_memory_snapshot()
             error_msg: Optional[str] = None
@@ -61,7 +61,7 @@ class ModelOrchestrator:
 
             try:
                 result = service.execute(*args, **kwargs)
-                service.metadata.state = ServiceState.READY
+                service.metadata.state = ServiceState.LOADED
             except Exception as e:
                 success = False
                 error_msg = str(e)

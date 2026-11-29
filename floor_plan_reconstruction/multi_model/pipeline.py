@@ -20,8 +20,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import numpy as np
-
 from .fusion import DocumentClassifier, InformationFusionEngine, UncertaintyDetector, UncertaintyReport
 from .memory_manager import GPUMemoryManager
 from .orchestrator import ModelOrchestrator
@@ -100,6 +98,8 @@ class CrestonReconstructionPipeline:
         logger.info("Starting Creston Reconstruction Pipeline for %s", project_name)
 
         # Step 1: Ingestion
+        if not input_files:
+            raise ValueError("At least one input document is required")
         logger.info("[Step 1/10] Ingesting %d documents", len(input_files))
 
         # Step 2: Classification
@@ -117,7 +117,7 @@ class CrestonReconstructionPipeline:
         if primary_floor_plan and Path(primary_floor_plan.file_path).exists():
             real_img = cv2.imread(str(primary_floor_plan.file_path))
         if real_img is None:
-            real_img = np.ones((800, 1000, 3), dtype=np.uint8) * 255
+            raise ValueError("The primary floor plan is missing or unreadable")
 
         # Step 3: Model Inference (Sequential & Safe)
         logger.info("[Step 3/10] Executing AI model inference")
@@ -146,6 +146,8 @@ class CrestonReconstructionPipeline:
             real_img,
             client_confirmed_dimensions=client_confirmed_dimensions,
             ocr_dimensions=ocr_dimensions,
+            provided_scale_ppm=scale_pixels_per_metre,
+            segmentation_polygons=segmentation_res.polygons,
             source_doc=primary_floor_plan.file_path if primary_floor_plan else "default_plan",
             visualization_path=out_path / "calibrated_footprint.png",
         )

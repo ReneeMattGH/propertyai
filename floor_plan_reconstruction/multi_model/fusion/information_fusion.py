@@ -38,6 +38,7 @@ from ..representation.provenance import (
 from ..services.architectural_understanding import ArchitecturalProposal
 from ..services.drawing_segmentation import SegmentedPolygon
 from ..services.ocr_extraction import ExtractedDimension
+from ..services.scale_calibration import extract_structural_wall_crop
 
 logger = logging.getLogger("multi_model.fusion.information_fusion")
 
@@ -81,7 +82,10 @@ class InformationFusionEngine:
             image_input=image_input,
             calibrated_footprint=calibrated_footprint,
             dimensions=dimensions,
+            detected_openings=detected_openings,
         )
+        if not storey.rooms:
+            raise ValueError("No authentic room boundaries were extracted from the drawing or segmentation")
 
         # 2. Fuse Walls from Segmentation Boundaries
         self._fuse_walls(storey, polygons, scale_pixels_per_metre, source_doc)
@@ -103,30 +107,49 @@ class InformationFusionEngine:
         proposal: Optional[ArchitecturalProposal] = None,
         source_doc: Optional[str] = None,
         calibrated_footprint: Optional[Any] = None,
+        polygons: Optional[List[SegmentedPolygon]] = None,
+        detected_openings: Optional[List[Any]] = None,
     ) -> List[Room]:
         """Extracts genuine architectural rooms from the negative space of structural wall linework."""
-        import cv2
         import re
 
-        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) == 3 else image.copy()
-        h, w = gray.shape[:2]
+        bin_walls, wall_offset = extract_structural_wall_crop(image)
+        if bin_walls is None or wall_offset is None:
+            return []
+        offset_x, offset_y, _, _ = wall_offset
+        h, w = bin_walls.shape[:2]
 
-        # 1. Mode-Adaptive Universal Structural Wall Isolation
-        vals, counts = np.unique(gray, return_counts=True)
-        mode_val = vals[np.argmax(counts)]
-
-        if mode_val > 160:
-            bin_walls = (gray < min(210, mode_val - 35)).astype(np.uint8) * 255
+        sealed_walls = bin_walls.copy()
+        door_spans = [
+            op for op in (detected_openings or [])
+            if getattr(op, "kind", None) in ("door", "cased_opening")
+            and not getattr(op, "is_uncertain", False)
+            and getattr(op, "span_m", None)
+        ]
+        if door_spans:
+            for op in door_spans:
+                p1, p2 = op.span_m
+                start = (round(p1.x * ppm - offset_x), round(p1.y * ppm - offset_y))
+                end = (round(p2.x * ppm - offset_x), round(p2.y * ppm - offset_y))
+                cv2.line(sealed_walls, start, end, 255, 5)
         else:
-            bin_walls = (gray > max(120, mode_val + 35)).astype(np.uint8) * 255
+            for polygon in polygons or []:
+                if polygon.class_name != "door" or len(polygon.polygon) < 3:
+                    continue
+                points = np.array(
+                    [[round(x - offset_x), round(y - offset_y)] for x, y in polygon.polygon],
+                    dtype=np.int32,
+                )
+                cv2.fillPoly(sealed_walls, [points], 255)
 
-        # 2. Bridge doorways (typical doorway 0.7m - 1.2m)
-        bridge_radius_px = int(max(4, min(40, round(1.0 * ppm))))
-        kernel_sq = cv2.getStructuringElement(cv2.MORPH_RECT, (max(3, bridge_radius_px // 2), max(3, bridge_radius_px // 2)))
-        kernel_h = cv2.getStructuringElement(cv2.MORPH_RECT, (bridge_radius_px, 1))
-        kernel_v = cv2.getStructuringElement(cv2.MORPH_RECT, (1, bridge_radius_px))
+        # Horizontal door gaps need wider bridging than vertical ones to avoid closing narrow corridors.
+        horizontal_radius = max(4, round(1.0 * ppm))
+        vertical_radius = max(4, round(0.45 * ppm))
+        kernel_sq = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+        kernel_h = cv2.getStructuringElement(cv2.MORPH_RECT, (horizontal_radius, 1))
+        kernel_v = cv2.getStructuringElement(cv2.MORPH_RECT, (1, vertical_radius))
 
-        closed_walls = cv2.morphologyEx(bin_walls, cv2.MORPH_CLOSE, kernel_sq)
+        closed_walls = cv2.morphologyEx(sealed_walls, cv2.MORPH_CLOSE, kernel_sq)
         closed_walls = cv2.morphologyEx(closed_walls, cv2.MORPH_CLOSE, kernel_h)
         closed_walls = cv2.morphologyEx(closed_walls, cv2.MORPH_CLOSE, kernel_v)
 
@@ -183,7 +206,10 @@ class InformationFusionEngine:
             if len(approx) < 3:
                 continue
 
-            coords_m = [(round(float(p[0][0]) / ppm, 4), round(float(p[0][1]) / ppm, 4)) for p in approx]
+            coords_m = [
+                (round((float(p[0][0]) + offset_x) / ppm, 4), round((float(p[0][1]) + offset_y) / ppm, 4))
+                for p in approx
+            ]
 
             # Try to match semantic label from OCR inside polygon
             assigned_name = None
@@ -195,7 +221,7 @@ class InformationFusionEngine:
                 else:
                     tx_c = (bbox[0] + bbox[2]) / 2.0
                     ty_c = (bbox[1] + bbox[3]) / 2.0
-                if cv2.pointPolygonTest(cnt, (float(tx_c), float(ty_c)), False) >= 0:
+                if cv2.pointPolygonTest(cnt, (float(tx_c) - offset_x, float(ty_c) - offset_y), False) >= 0:
                     clean_txt = re.sub(r"[^\w\s]", "", txt).strip()
                     if any(w in clean_txt.lower() for w in ["living", "bed", "kitchen", "bath", "dining", "office", "hall", "suite", "room", "entry", "balcony"]):
                         assigned_name = clean_txt
@@ -218,11 +244,11 @@ class InformationFusionEngine:
                 polygon=coords_m,
                 ceiling_height=proposal.ceiling_height_hint if proposal and proposal.ceiling_height_hint else 2.80,
                 provenance=ProvenanceRecord(
-                    status=VerificationStatus.VERIFIED,
+                    status=VerificationStatus.AI_INFERRED,
                     method=ExtractionMethod.GEOMETRIC_INFERENCE,
                     source_document=source_doc,
                     confidence=0.86,
-                    notes=f"Authentic room contour extracted from drawing wall negative space for {assigned_name}",
+                    notes=f"Room contour extracted from drawing wall negative space for {assigned_name}",
                 ),
             )
             room.calculate_area()
@@ -243,6 +269,7 @@ class InformationFusionEngine:
         image_input: Optional[np.ndarray] = None,
         calibrated_footprint: Optional[Any] = None,
         dimensions: Optional[List[ExtractedDimension]] = None,
+        detected_openings: Optional[List[Any]] = None,
     ) -> None:
         """Merge room boundaries and semantic labels from drawing negative space or segmentation."""
         room_idx = 1
@@ -250,7 +277,14 @@ class InformationFusionEngine:
         # 1. First priority: Extract authentic rooms directly from drawing linework if image is available
         if image_input is not None:
             drawing_rooms = self._extract_authentic_rooms_from_drawing(
-                image_input, ppm, dimensions, proposal, source_doc, calibrated_footprint
+                image_input,
+                ppm,
+                dimensions,
+                proposal,
+                source_doc,
+                calibrated_footprint,
+                polygons,
+                detected_openings,
             )
             if drawing_rooms:
                 for r in drawing_rooms:
@@ -305,71 +339,6 @@ class InformationFusionEngine:
                     storey.rooms[r_id] = room
                     room_idx += 1
 
-        # 3. Third priority: Derive from calibrated footprint
-        if len(storey.rooms) == 0:
-            dims = client_confirmed_dimensions or {}
-            fp_w = getattr(calibrated_footprint, "width_m", None) if calibrated_footprint else None
-            fp_l = getattr(calibrated_footprint, "length_m", None) if calibrated_footprint else None
-            w_m = float(dims.get("w_total", dims.get("width", fp_w if fp_w else 12.0)))
-            l_m = float(dims.get("l_total", dims.get("length", fp_l if fp_l else 9.0)))
-
-            proposed_room_names = []
-            if proposal:
-                for elem in proposal.elements:
-                    if elem.element_type == "room" and elem.label:
-                        proposed_room_names.append(elem.label)
-
-            if not proposed_room_names:
-                proposed_room_names = ["Living Room", "Bedroom", "Kitchen", "Bathroom"]
-
-            n_rooms = len(proposed_room_names)
-            if n_rooms == 1:
-                poly = [(0.0, 0.0), (w_m, 0.0), (w_m, l_m), (0.0, l_m)]
-                r = Room(
-                    id="room_01",
-                    name=proposed_room_names[0],
-                    room_type="general",
-                    polygon=poly,
-                    ceiling_height=proposal.ceiling_height_hint if proposal and proposal.ceiling_height_hint else 2.80,
-                    provenance=ProvenanceRecord(
-                        status=VerificationStatus.AI_INFERRED,
-                        method=ExtractionMethod.GEOMETRIC_INFERENCE,
-                        source_document=source_doc,
-                        confidence=0.88,
-                        notes="Parametric room boundary from calibrated footprint",
-                    ),
-                )
-                r.calculate_area()
-                storey.rooms[r.id] = r
-            else:
-                cols = math.ceil(math.sqrt(n_rooms))
-                rows = math.ceil(n_rooms / cols)
-                dw = w_m / cols
-                dl = l_m / rows
-                for i, r_name in enumerate(proposed_room_names):
-                    ci = i % cols
-                    ri = i // cols
-                    rx1, ry1 = round(ci * dw, 3), round(ri * dl, 3)
-                    rx2, ry2 = round(min(rx1 + dw, w_m), 3), round(min(ry1 + dl, l_m), 3)
-                    poly = [(rx1, ry1), (rx2, ry1), (rx2, ry2), (rx1, ry2)]
-                    r_id = f"room_{i+1:02d}"
-                    r = Room(
-                        id=r_id,
-                        name=r_name,
-                        room_type="general",
-                        polygon=poly,
-                        ceiling_height=proposal.ceiling_height_hint if proposal and proposal.ceiling_height_hint else 2.80,
-                        provenance=ProvenanceRecord(
-                            status=VerificationStatus.AI_INFERRED,
-                            method=ExtractionMethod.GEOMETRIC_INFERENCE,
-                            source_document=source_doc,
-                            confidence=0.85,
-                            notes=f"Parametric room boundary partitioned from calibrated footprint for {r_name}",
-                        ),
-                    )
-                    r.calculate_area()
-                    storey.rooms[r_id] = r
-
     def _fuse_walls(
         self,
         storey: Storey,
@@ -384,19 +353,31 @@ class InformationFusionEngine:
         for r_id, room in storey.rooms.items():
             pts = room.polygon
             n = len(pts)
+            centroid_x = sum(p[0] for p in pts) / max(n, 1)
+            centroid_y = sum(p[1] for p in pts) / max(n, 1)
             for i in range(n):
                 p1 = pts[i]
                 p2 = pts[(i + 1) % n]
                 w_id = f"wall_{wall_idx:03d}"
 
-                length = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+                dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+                length = math.hypot(dx, dy)
                 if length < 0.15:
                     continue
 
+                # Room contours trace inner faces; wall centerlines sit half a thickness outside them.
+                normal_x, normal_y = -dy / length, dx / length
+                midpoint_x, midpoint_y = (p1[0] + p2[0]) / 2.0, (p1[1] + p2[1]) / 2.0
+                if normal_x * (centroid_x - midpoint_x) + normal_y * (centroid_y - midpoint_y) > 0:
+                    normal_x, normal_y = -normal_x, -normal_y
+                half_thickness = 0.075
+                start = Vector2D(p1[0] + normal_x * half_thickness, p1[1] + normal_y * half_thickness)
+                end = Vector2D(p2[0] + normal_x * half_thickness, p2[1] + normal_y * half_thickness)
+
                 wall = Wall(
                     id=w_id,
-                    start=Vector2D(p1[0], p1[1]),
-                    end=Vector2D(p2[0], p2[1]),
+                    start=start,
+                    end=end,
                     thickness=0.15,
                     height=room.ceiling_height,
                     wall_type="interior",

@@ -23,8 +23,70 @@ import numpy as np
 from ..representation.models import Vector2D, Wall
 from ..representation.provenance import ExtractionMethod, ProvenanceRecord, VerificationStatus
 from .base import AbstractModelService, ModelMetadata, ServiceState
+from .ocr_extraction import parse_dimension, parse_dimension_pair
 
 logger = logging.getLogger("multi_model.services.scale_calibration")
+
+
+def extract_structural_wall_crop(
+    image: np.ndarray,
+) -> Tuple[Optional[np.ndarray], Optional[Tuple[int, int, int, int]]]:
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) == 3 else image.copy()
+    vals, counts = np.unique(gray, return_counts=True)
+    mode_val = vals[np.argmax(counts)]
+    if mode_val > 160:
+        walls = (gray < min(210, mode_val - 35)).astype(np.uint8) * 255
+    else:
+        walls = (gray > max(120, mode_val + 35)).astype(np.uint8) * 255
+
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(walls, connectivity=8)
+    if count <= 1:
+        return None, None
+
+    distance = cv2.distanceTransform(walls, cv2.DIST_L2, 3)
+    keep_labels = []
+    for label in range(1, count):
+        area = stats[label, cv2.CC_STAT_AREA]
+        width = stats[label, cv2.CC_STAT_WIDTH]
+        height = stats[label, cv2.CC_STAT_HEIGHT]
+        has_thick_core = np.any(distance[labels == label] >= 2.0)
+        if has_thick_core and area >= 150 and (width >= 60 or height >= 60 or area >= 500):
+            keep_labels.append(label)
+    if not keep_labels:
+        return None, None
+
+    structural = np.isin(labels, keep_labels).astype(np.uint8) * 255
+    core = ((distance >= 2.0) & np.isin(labels, keep_labels)).astype(np.uint8) * 255
+    core_count, core_labels, core_stats, _ = cv2.connectedComponentsWithStats(core, connectivity=8)
+    core_keep = []
+    for label in range(1, core_count):
+        area = core_stats[label, cv2.CC_STAT_AREA]
+        width = core_stats[label, cv2.CC_STAT_WIDTH]
+        height = core_stats[label, cv2.CC_STAT_HEIGHT]
+        if area >= 150 and (width >= 60 or height >= 60 or area >= 500):
+            core_keep.append(label)
+    if not core_keep:
+        return None, None
+
+    core_mask = np.isin(core_labels, core_keep).astype(np.uint8) * 255
+    x, y, width, height = cv2.boundingRect(core_mask)
+    margin = 3
+    x, y = max(0, x - margin), max(0, y - margin)
+    width = min(structural.shape[1] - x, width + 2 * margin)
+    height = min(structural.shape[0] - y, height + 2 * margin)
+    return structural[y:y + height, x:x + width], (int(x), int(y), int(width), int(height))
+
+
+def _dimension_center(dimension: Any) -> Optional[Tuple[float, float]]:
+    bbox = getattr(dimension, "bbox", None)
+    if not bbox or len(bbox) != 4:
+        return None
+    if isinstance(bbox[0], (tuple, list, np.ndarray)):
+        return (
+            sum(float(point[0]) for point in bbox) / len(bbox),
+            sum(float(point[1]) for point in bbox) / len(bbox),
+        )
+    return ((float(bbox[0]) + float(bbox[2])) / 2.0, (float(bbox[1]) + float(bbox[3])) / 2.0)
 
 
 @dataclass
@@ -65,6 +127,7 @@ class CalibratedFootprint:
                 ),
             },
             "scale_source": self.scale_source,
+            "provenance": self.provenance.to_dict(),
         }
 
 
@@ -110,88 +173,124 @@ class ArchitecturalScaleCalibrationService(AbstractModelService):
         ground_truth_length: Optional[float] = None,
         client_confirmed_dimensions: Optional[Dict[str, float]] = None,
         ocr_dimensions: Optional[List[Any]] = None,
+        provided_scale_ppm: Optional[float] = None,
+        segmentation_polygons: Optional[List[Any]] = None,
         source_doc: Optional[str] = None,
         visualization_path: Optional[Path | str] = None,
     ) -> CalibratedFootprint:
         """Extracts external wall perimeter and calibrates scale factor with non-circular error calculation."""
-        import re
+        wall_crop, wall_offset = extract_structural_wall_crop(image_input)
+        if wall_crop is None or wall_offset is None:
+            raise ValueError("No structural wall geometry was detected in the drawing")
+        bx, by, bw, bh = wall_offset
 
-        gray = cv2.cvtColor(image_input, cv2.COLOR_BGR2GRAY) if len(image_input.shape) == 3 else image_input.copy()
-        h, w = gray.shape[:2]
-
-        # 1. Mode-Adaptive Universal Structural Wall Isolation (handles light & dark CAD backgrounds)
-        vals, counts = np.unique(gray, return_counts=True)
-        mode_val = vals[np.argmax(counts)]
-
-        if mode_val > 160:
-            bin_walls = (gray < min(210, mode_val - 35)).astype(np.uint8) * 255
-        else:
-            bin_walls = (gray > max(120, mode_val + 35)).astype(np.uint8) * 255
-
-        # Connected component filtering to remove small text/noise and isolate structural walls
-        num_labels, labels, cc_stats, centroids = cv2.connectedComponentsWithStats(bin_walls)
-        structural_walls = np.zeros_like(bin_walls)
-        for i in range(1, num_labels):
-            area = cc_stats[i, cv2.CC_STAT_AREA]
-            cw = cc_stats[i, cv2.CC_STAT_WIDTH]
-            ch = cc_stats[i, cv2.CC_STAT_HEIGHT]
-            if area > 800 or cw > 60 or ch > 60:
-                structural_walls[labels == i] = 255
-
-        # 2. Extract external structural wall boundary (filtering white margins and drawing borders)
-        contours, _ = cv2.findContours(structural_walls, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        significant_contours = [c for c in contours if cv2.contourArea(c) > 500]
-
-        if significant_contours:
-            all_pts = np.vstack(significant_contours)
-            bx, by, bw, bh = cv2.boundingRect(all_pts)
-            hull = cv2.convexHull(all_pts)
-            poly_px = [(int(p[0][0]), int(p[0][1])) for p in hull]
-        else:
-            bx, by, bw, bh = 0, 0, w, h
-            poly_px = [(0, 0), (w, 0), (w, h), (0, h)]
-
-        footprint_bbox = {"x": int(bx), "y": int(by), "width": int(bw), "height": int(bh)}
+        wall_points = cv2.findNonZero(wall_crop)
+        hull = cv2.convexHull(wall_points)
+        poly_px = [(int(point[0][0] + bx), int(point[0][1] + by)) for point in hull]
+        footprint_bbox = {"x": bx, "y": by, "width": bw, "height": bh}
 
         # 3. Independent Scale Candidate Derivation (Prioritizing In-Drawing OCR Evidence)
-        ocr_scale_candidates = []
-        if ocr_dimensions:
-            for dim in ocr_dimensions:
-                raw_txt = getattr(dim, "raw_text", str(dim))
-                # Metric dimensions e.g. "12.0 x 9.0 m" or "11.0 m x 9.0 m"
-                m_metric = re.search(r"(\d+\.?\d*)\s*m?\s*[xX*]\s*(\d+\.?\d*)\s*m?", raw_txt)
-                if m_metric:
-                    v1, v2 = float(m_metric.group(1)), float(m_metric.group(2))
-                    major, minor = max(v1, v2), min(v1, v2)
-                    if major > 5.0:
-                        box_major, box_minor = max(bw, bh), min(bw, bh)
-                        ocr_scale_candidates.append(((box_major / major) + (box_minor / minor)) / 2.0)
-                # Imperial dimensions e.g. 40'-0"
-                m_imp = re.search(r"(\d+)'\s*-\s*(\d+)\"", raw_txt)
-                if m_imp:
-                    ft = float(m_imp.group(1)) + float(m_imp.group(2)) / 12.0
-                    m_val = ft * 0.3048
-                    if m_val > 5.0:
-                        ocr_scale_candidates.append(max(bw, bh) / m_val)
+        ocr_scale_candidates: List[float] = []
+        ocr_confidences: List[float] = []
+        external_pairs: List[Tuple[float, float, float]] = []
+        external_singles: List[Tuple[float, float]] = []
+        box_major, box_minor = max(bw, bh), min(bw, bh)
+        box_aspect = box_major / max(box_minor, 1)
+
+        for dim in ocr_dimensions or []:
+            raw_txt = str(getattr(dim, "raw_text", dim))
+            confidence = float(getattr(dim, "confidence", 0.0))
+            center = _dimension_center(dim)
+            is_external = center is None or not (
+                bx <= center[0] <= bx + bw and by <= center[1] <= by + bh
+            )
+            pair = None
+            if getattr(dim, "secondary_value_metres", None) is not None:
+                pair = (
+                    float(dim.value_metres),
+                    str(getattr(dim, "unit_detected", "m")),
+                    float(dim.secondary_value_metres),
+                    str(getattr(dim, "secondary_unit_detected", "m")),
+                )
+            else:
+                pair = parse_dimension_pair(raw_txt)
+
+            if pair:
+                first, second = float(pair[0]), float(pair[2])
+                if first > 0 and second > 0 and is_external:
+                    external_pairs.append((first, second, confidence))
+                continue
+
+            parsed = parse_dimension(raw_txt)
+            if parsed and parsed[0] > 5.0 and is_external:
+                external_singles.append((parsed[0], confidence))
+
+        for first, second, confidence in external_pairs:
+            major, minor = max(first, second), min(first, second)
+            dimension_aspect = major / max(minor, 0.01)
+            if major > 5.0 and minor > 2.0 and abs(dimension_aspect / box_aspect - 1.0) <= 0.25:
+                ocr_scale_candidates.append(((box_major / major) + (box_minor / minor)) / 2.0)
+                ocr_confidences.append(confidence)
+
+        for index, (first, first_confidence) in enumerate(external_singles):
+            for second, second_confidence in external_singles[index + 1:]:
+                major, minor = max(first, second), min(first, second)
+                dimension_aspect = major / max(minor, 0.01)
+                if minor > 2.0 and abs(dimension_aspect / box_aspect - 1.0) <= 0.20:
+                    ocr_scale_candidates.append(((box_major / major) + (box_minor / minor)) / 2.0)
+                    ocr_confidences.append(min(first_confidence, second_confidence))
+
+        local_ppm = None
+        local_confidence = None
+        used_external_scale = bool(ocr_scale_candidates)
+        if not ocr_scale_candidates:
+            morphology_ppm = provided_scale_ppm if provided_scale_ppm and provided_scale_ppm > 0 else 85.0
+            local_ppm, local_confidence = self._derive_local_room_scale(
+                wall_crop,
+                wall_offset,
+                ocr_dimensions,
+                segmentation_polygons,
+                morphology_ppm,
+            )
+            if local_ppm is not None:
+                ocr_scale_candidates.append(local_ppm)
+                ocr_confidences.append(local_confidence or 0.0)
 
         if ocr_scale_candidates:
             calibrated_ppm = float(np.median(ocr_scale_candidates))
-            scale_source = "ocr_dimension_in_drawing"
+            scale_source = "ocr_dimension_in_drawing" if used_external_scale else "ocr_local_room_dimension"
+            scale_status = VerificationStatus.AI_INFERRED
+            scale_method = ExtractionMethod.OCR_DIMENSION
+            scale_confidence = float(np.median(ocr_confidences)) if ocr_confidences else 0.0
+            if scale_source == "ocr_local_room_dimension":
+                scale_notes = f"Scale derived from observed room dimensions and local enclosed components ({bw}x{bh} px footprint)"
+            else:
+                scale_notes = f"Scale derived from observed external drawing dimensions and structural footprint ({bw}x{bh} px)"
         elif client_confirmed_dimensions and any(k in client_confirmed_dimensions for k in ("w_total", "width")):
             w_nom = float(client_confirmed_dimensions.get("w_total", client_confirmed_dimensions.get("width", 0)))
             l_nom = float(client_confirmed_dimensions.get("l_total", client_confirmed_dimensions.get("length", 0)))
-            if l_nom > 0 and w_nom > 0:
+            if w_nom > 0 and l_nom > 0:
                 calibrated_ppm = ((bw / w_nom) + (bh / l_nom)) / 2.0
             elif w_nom > 0:
                 calibrated_ppm = bw / w_nom
             else:
-                calibrated_ppm = 85.0
+                calibrated_ppm = 0.0
+            if calibrated_ppm <= 0:
+                raise ValueError("Client-confirmed dimensions must define a positive scale")
             scale_source = "client_confirmed_dimensions"
+            scale_status = VerificationStatus.CLIENT_CONFIRMED
+            scale_method = ExtractionMethod.MANUAL_INPUT
+            scale_confidence = 1.0
+            scale_notes = "Scale derived from client-confirmed building dimensions"
+        elif provided_scale_ppm is not None and provided_scale_ppm > 0:
+            calibrated_ppm = float(provided_scale_ppm)
+            scale_source = "provided_scale_prior"
+            scale_status = VerificationStatus.AI_INFERRED
+            scale_method = ExtractionMethod.HEURISTIC_RULE
+            scale_confidence = 0.35
+            scale_notes = "Uncalibrated caller-provided scale prior; no drawing dimension or client confirmation available"
         else:
-            # Derivation from drawing without ground truth leakage:
-            # Use architectural drawing resolution prior (~85 px/m for standard residential 100 DPI)
-            calibrated_ppm = 85.0
-            scale_source = "default_standard_prior"
+            raise ValueError("Scale calibration requires drawing dimensions, client-confirmed dimensions, or an explicit scale prior")
 
         # 4. Isotropic Footprint Reconstruction (Independent Measurement on Both Axes)
         recon_width_m = bw / calibrated_ppm
@@ -234,11 +333,11 @@ class ArchitecturalScaleCalibrationService(AbstractModelService):
             exterior_wall_segments=exterior_segments,
             scale_source=scale_source,
             provenance=ProvenanceRecord(
-                status=VerificationStatus.VERIFIED,
-                method=ExtractionMethod.GEOMETRIC_INFERENCE,
+                status=scale_status,
+                method=scale_method,
                 source_document=source_doc,
-                confidence=0.98,
-                notes=f"Calibrated scale {calibrated_ppm:.2f} px/m from external wall perimeter ({bw}x{bh} px)",
+                confidence=scale_confidence,
+                notes=scale_notes,
             ),
         )
 
@@ -256,6 +355,110 @@ class ArchitecturalScaleCalibrationService(AbstractModelService):
             f"{l_err:.2f}" if l_err is not None else "N/A",
         )
         return result
+
+    def _derive_local_room_scale(
+        self,
+        wall_crop: np.ndarray,
+        wall_offset: Tuple[int, int, int, int],
+        ocr_dimensions: Optional[List[Any]],
+        segmentation_polygons: Optional[List[Any]],
+        morphology_ppm: float,
+    ) -> Tuple[Optional[float], Optional[float]]:
+        bx, by, _, _ = wall_offset
+        sealed_walls = wall_crop.copy()
+        for polygon in segmentation_polygons or []:
+            if getattr(polygon, "class_name", None) != "door":
+                continue
+            points = getattr(polygon, "polygon", None)
+            if not points or len(points) < 3:
+                continue
+            local_points = np.array(
+                [[round(float(x) - bx), round(float(y) - by)] for x, y in points],
+                dtype=np.int32,
+            )
+            cv2.fillPoly(sealed_walls, [local_points], 255)
+
+        horizontal_radius = max(4, round(1.0 * morphology_ppm))
+        vertical_radius = max(4, round(0.45 * morphology_ppm))
+        closed_walls = cv2.morphologyEx(
+            sealed_walls, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+        )
+        closed_walls = cv2.morphologyEx(
+            closed_walls, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (horizontal_radius, 1))
+        )
+        closed_walls = cv2.morphologyEx(
+            closed_walls, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (1, vertical_radius))
+        )
+
+        inv_spaces = cv2.bitwise_not(closed_walls)
+        num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(inv_spaces, connectivity=8)
+        h, w = labels.shape
+        border_mask = np.zeros((h, w), dtype=bool)
+        border_mask[:3, :] = True
+        border_mask[h - 3:, :] = True
+        border_mask[:, :3] = True
+        border_mask[:, w - 3:] = True
+        border_labels = set(np.unique(labels[border_mask]).tolist())
+
+        candidates: List[float] = []
+        confidences: List[float] = []
+        search_radius = max(6, round(0.15 * morphology_ppm))
+        for dim in ocr_dimensions or []:
+            pair = None
+            if getattr(dim, "secondary_value_metres", None) is not None:
+                pair = (
+                    float(dim.value_metres),
+                    float(dim.secondary_value_metres),
+                )
+            else:
+                parsed_pair = parse_dimension_pair(str(getattr(dim, "raw_text", dim)))
+                if parsed_pair:
+                    pair = (parsed_pair[0], parsed_pair[2])
+            center = _dimension_center(dim)
+            if not pair or center is None:
+                continue
+            first, second = pair
+            if first <= 0 or second <= 0:
+                continue
+            cx, cy = center[0] - bx, center[1] - by
+            if not (0 <= cx < w and 0 <= cy < h):
+                continue
+
+            px, py = int(round(cx)), int(round(cy))
+            label = int(labels[py, px])
+            if label == 0 or label in border_labels:
+                nearby_labels = []
+                for dy in range(-search_radius, search_radius + 1, 3):
+                    for dx in range(-search_radius, search_radius + 1, 3):
+                        xx, yy = px + dx, py + dy
+                        if 0 <= xx < w and 0 <= yy < h:
+                            nearby = int(labels[yy, xx])
+                            if nearby and nearby not in border_labels:
+                                nearby_labels.append(nearby)
+                if not nearby_labels:
+                    continue
+                label = max(set(nearby_labels), key=lambda item: stats[item, cv2.CC_STAT_AREA])
+
+            component_width = int(stats[label, cv2.CC_STAT_WIDTH])
+            component_height = int(stats[label, cv2.CC_STAT_HEIGHT])
+            if component_width <= 8 or component_height <= 8:
+                continue
+            expected_aspect = first / second
+            direct_error = abs((component_width / component_height) / expected_aspect - 1.0)
+            swapped_error = abs((component_height / component_width) / expected_aspect - 1.0)
+            if min(direct_error, swapped_error) > 0.25:
+                continue
+            if direct_error <= swapped_error:
+                ppm = (component_width / first + component_height / second) / 2.0
+            else:
+                ppm = (component_height / first + component_width / second) / 2.0
+            if ppm > 0:
+                candidates.append(ppm)
+                confidences.append(float(getattr(dim, "confidence", 0.0)))
+
+        if not candidates:
+            return None, None
+        return float(np.median(candidates)), float(np.median(confidences))
 
     def _render_overlay(
         self,

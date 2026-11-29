@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import cv2
 import numpy as np
 
 from ..representation.models import Vector2D, Wall
@@ -23,6 +24,94 @@ from ..representation.provenance import ExtractionMethod, ProvenanceRecord, Veri
 from .base import AbstractModelService, ModelMetadata, ServiceState
 
 logger = logging.getLogger("multi_model.services.ocr_extraction")
+
+_METRIC_NUMBER = r"\d+(?:[.,]\d+)?"
+_METRIC_PAIR_PATTERN = re.compile(
+    rf"^\s*({_METRIC_NUMBER})\s*(mm|cm|m)?\s*(?:[xX*×]\s*|\s+|(?<=[A-Za-z])(?=\d))({_METRIC_NUMBER})\s*(mm|cm|m)?\s*$",
+    re.IGNORECASE,
+)
+_METRIC_PATTERN = re.compile(rf"^\s*({_METRIC_NUMBER})\s*(mm|cm|m)?\s*$", re.IGNORECASE)
+_IMPERIAL_PAIR_PATTERN = re.compile(
+    r"^\s*(\d+)\s*['’]\s*-?\s*(\d+(?:[.,]\d+)?)?\s*[\"”]?\s*"
+    r"(?:[xX*×]\s*|\s+)\s*(\d+)\s*['’]?\s*-?\s*(\d+(?:[.,]\d+)?)?\s*[\"”]?\s*$",
+    re.IGNORECASE,
+)
+_IMPERIAL_PAIR_SEARCH_PATTERN = re.compile(
+    r"(\d+)\s*['’]\s*-?\s*(\d+(?:[.,]\d+)?)?\s*[\"”]?\s*"
+    r"(?:[xX*×]\s*|\s+)\s*(\d+)\s*['’]?\s*-?\s*(\d+(?:[.,]\d+)?)?\s*[\"”]?",
+    re.IGNORECASE,
+)
+_IMPERIAL_PATTERN = re.compile(r"^\s*(\d+)\s*['’]\s*-?\s*(\d+(?:[.,]\d+)?)\s*[\"”]?\s*$", re.IGNORECASE)
+_FEET_PATTERN = re.compile(r"^\s*(\d+)\s*['’]\s*$", re.IGNORECASE)
+_METRIC_PAIR_SEARCH_PATTERN = re.compile(
+    rf"({_METRIC_NUMBER})\s*(mm|cm|m)\s*[xX*×]\s*({_METRIC_NUMBER})\s*(mm|cm|m)?",
+    re.IGNORECASE,
+)
+
+
+def _metric_to_metres(value: float, unit: Optional[str]) -> Optional[Tuple[float, str]]:
+    normalized_unit = (unit or "").lower()
+    if normalized_unit == "mm":
+        return value / 1000.0, "mm"
+    if normalized_unit == "cm":
+        return value / 100.0, "cm"
+    if normalized_unit == "m":
+        return value, "m"
+    if value > 500:
+        return value / 1000.0, "mm (inferred)"
+    if 0.5 <= value <= 30.0:
+        return value, "m (inferred)"
+    if 30.0 < value <= 500.0:
+        return value / 100.0, "cm (inferred)"
+    return None
+
+
+def parse_dimension_pair(text: str) -> Optional[Tuple[float, str, float, str]]:
+    clean = text.strip().replace(",", ".").lstrip(":;|[]()")
+    if _IMPERIAL_PATTERN.match(clean) or _FEET_PATTERN.match(clean) or _METRIC_PATTERN.match(clean):
+        return None
+
+    imperial = _IMPERIAL_PAIR_PATTERN.match(clean) or _IMPERIAL_PAIR_SEARCH_PATTERN.search(clean)
+    if imperial:
+        first = float(imperial.group(1)) * 0.3048 + float(imperial.group(2) or 0.0) * 0.0254
+        second = float(imperial.group(3)) * 0.3048 + float(imperial.group(4) or 0.0) * 0.0254
+        return first, "ft_in", second, "ft_in"
+
+    metric = _METRIC_PAIR_PATTERN.match(clean) or _METRIC_PAIR_SEARCH_PATTERN.search(clean)
+    if not metric:
+        return None
+
+    first_unit = (metric.group(2) or "").lower() or None
+    second_unit = (metric.group(4) or "").lower() or None
+    inherited_unit = first_unit or second_unit
+    first = _metric_to_metres(float(metric.group(1)), first_unit or inherited_unit)
+    second = _metric_to_metres(float(metric.group(3)), second_unit or inherited_unit)
+    if first is None or second is None:
+        return None
+    return first[0], first[1], second[0], second[1]
+
+
+def parse_dimension(text: str) -> Optional[Tuple[float, str]]:
+    clean = text.strip().replace(",", ".").lstrip(":;|[]()")
+
+    imperial = _IMPERIAL_PATTERN.match(clean)
+    if imperial:
+        feet = float(imperial.group(1))
+        inches = float(imperial.group(2))
+        return feet * 0.3048 + inches * 0.0254, "ft_in"
+
+    feet = _FEET_PATTERN.match(clean)
+    if feet:
+        return float(feet.group(1)) * 0.3048, "ft"
+
+    metric = _METRIC_PATTERN.match(clean)
+    if metric:
+        return _metric_to_metres(float(metric.group(1)), metric.group(2))
+
+    pair = parse_dimension_pair(clean)
+    if pair:
+        return pair[0], pair[1]
+    return None
 
 
 @dataclass
@@ -43,16 +132,17 @@ class ExtractedDimension:
     associated_wall_id: Optional[str] = None
     association_confidence: float = 0.0
     provenance: ProvenanceRecord = field(default_factory=ProvenanceRecord)
+    secondary_value_metres: Optional[float] = None
+    secondary_unit_detected: Optional[str] = None
 
 
 class ArchitecturalOCRExtractionService(AbstractModelService):
     """Architectural OCR service with topological dimension-to-wall spatial association."""
 
-    # Regex patterns for dimensions: e.g. "3.50m", "3500mm", "3500", "12' 6\"", "12'-6\"", "350 cm"
-    METRIC_PATTERN = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?\s*$", re.IGNORECASE)
-    PAIR_PATTERN = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s*[xX*×]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?\s*$", re.IGNORECASE)
-    IMPERIAL_PATTERN = re.compile(r"^\s*(\d+)\s*['’]\s*-?\s*(\d+(?:[.,]\d+)?)\s*[\"”]?\s*$", re.IGNORECASE)
-    FRACTION_IMPERIAL = re.compile(r"^\s*(\d+)\s*['’]\s*$", re.IGNORECASE)
+    METRIC_PATTERN = _METRIC_PATTERN
+    PAIR_PATTERN = _METRIC_PAIR_PATTERN
+    IMPERIAL_PATTERN = _IMPERIAL_PATTERN
+    FRACTION_IMPERIAL = _FEET_PATTERN
 
     def __init__(self) -> None:
         metadata = ModelMetadata(
@@ -77,11 +167,19 @@ class ArchitecturalOCRExtractionService(AbstractModelService):
             os.environ["FLAGS_enable_pir_api"] = "0"
             os.environ["FLAGS_use_onednn"] = "0"
             from paddleocr import PaddleOCR
-            self.ocr_engine = PaddleOCR(lang='en', ocr_version='PP-OCRv4', enable_mkldnn=False)
+            self.ocr_engine = PaddleOCR(
+                lang="en",
+                ocr_version="PP-OCRv4",
+                enable_mkldnn=False,
+                use_doc_orientation_classify=False,
+                use_doc_unwarping=False,
+            )
             logger.info("Real PaddleOCR engine loaded successfully on %s", device)
         except Exception as e:
-            logger.warning("Could not load PaddleOCR: %s. Using heuristic detection.", e)
             self.ocr_engine = None
+            self.metadata.state = ServiceState.ERROR
+            logger.error("Could not load PaddleOCR: %s", e)
+            return False
 
         self.metadata.state = ServiceState.LOADED
         return True
@@ -91,59 +189,12 @@ class ArchitecturalOCRExtractionService(AbstractModelService):
         self.metadata.state = ServiceState.UNLOADED
         return True
 
+    def normalize_dimension_pair(self, text: str) -> Optional[Tuple[float, str, float, str]]:
+        return parse_dimension_pair(text)
+
     def normalize_dimension(self, text: str) -> Optional[Tuple[float, str]]:
         """Parses a dimension string and normalizes to metres."""
-        clean = text.strip().replace(",", ".")
-
-        # Dimension pair match (e.g. 5.8 x 3.0 m) -> return first dimension
-        m_pair = self.PAIR_PATTERN.match(clean)
-        if m_pair:
-            dim1 = float(m_pair.group(1))
-            unit = (m_pair.group(3) or "").lower()
-            if unit == "mm" or dim1 > 500:
-                return dim1 / 1000.0, "mm"
-            elif unit == "cm":
-                return dim1 / 100.0, "cm"
-            return dim1, "m"
-
-        # Metric match
-        m_metric = self.METRIC_PATTERN.match(clean)
-        if m_metric:
-            num_val = float(m_metric.group(1))
-            unit = (m_metric.group(2) or "").lower()
-
-            if unit == "mm":
-                return num_val / 1000.0, "mm"
-            elif unit == "cm":
-                return num_val / 100.0, "cm"
-            elif unit == "m":
-                return num_val, "m"
-            else:
-                # Unlabelled numbers in architectural plans:
-                # > 500 typically indicates mm (e.g. 3500 = 3.5m)
-                # 1.0 - 25.0 typically indicates metres (e.g. 4.2 = 4.2m)
-                # 50 - 500 typically indicates cm (e.g. 350 = 3.5m)
-                if num_val > 500:
-                    return num_val / 1000.0, "mm (inferred)"
-                elif 0.5 <= num_val <= 30.0:
-                    return num_val, "m (inferred)"
-                elif 30.0 < num_val <= 500.0:
-                    return num_val / 100.0, "cm (inferred)"
-
-        # Imperial match: feet and inches
-        m_imp = self.IMPERIAL_PATTERN.match(clean)
-        if m_imp:
-            ft = float(m_imp.group(1))
-            inches = float(m_imp.group(2))
-            total_m = (ft * 0.3048) + (inches * 0.0254)
-            return total_m, "ft_in"
-
-        m_ft = self.FRACTION_IMPERIAL.match(clean)
-        if m_ft:
-            ft = float(m_ft.group(1))
-            return ft * 0.3048, "ft"
-
-        return None
+        return parse_dimension(text)
 
     def execute(
         self,
@@ -159,13 +210,19 @@ class ArchitecturalOCRExtractionService(AbstractModelService):
         extracted_dimensions: List[ExtractedDimension] = []
 
         for item in raw_texts:
-            norm = self.normalize_dimension(item.text)
+            pair = self.normalize_dimension_pair(item.text)
+            norm = pair[:2] if pair else self.normalize_dimension(item.text)
             if norm is None:
                 continue
 
             val_m, unit = norm
+            secondary_m = pair[2] if pair else None
+            secondary_unit = pair[3] if pair else None
+            values = [val_m] + ([secondary_m] if secondary_m is not None else [])
             # Plausibility filter for architectural dimensions: 0.2m to 50m
-            if not (0.2 <= val_m <= 50.0):
+            if any(not (0.2 <= value <= 50.0) for value in values):
+                continue
+            if "inferred" in unit and re.fullmatch(r"\d+(?:[.,]\d+)?", item.text.strip()) and item.confidence < 0.80:
                 continue
 
             dim = ExtractedDimension(
@@ -181,6 +238,8 @@ class ArchitecturalOCRExtractionService(AbstractModelService):
                     confidence=item.confidence,
                     notes=f"Parsed '{item.text}' as {val_m:.3f}m ({unit})",
                 ),
+                secondary_value_metres=secondary_m,
+                secondary_unit_detected=secondary_unit,
             )
 
             # 2. Topological Spatial Association to Walls
@@ -276,55 +335,121 @@ class ArchitecturalOCRExtractionService(AbstractModelService):
                 best_score,
             )
 
+    @staticmethod
+    def _read_image(image_input: Any) -> np.ndarray:
+        if isinstance(image_input, (str, Path)):
+            image = cv2.imdecode(np.fromfile(str(image_input), dtype=np.uint8), cv2.IMREAD_COLOR)
+            if image is None:
+                raise ValueError(f"Could not read image: {image_input}")
+        elif isinstance(image_input, np.ndarray):
+            image = image_input.copy()
+        else:
+            raise TypeError("OCR input must be an image path or numpy array")
+
+        if image.ndim == 2:
+            image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+        elif image.shape[2] == 4:
+            image = cv2.cvtColor(image, cv2.COLOR_BGRA2BGR)
+        return image
+
+    @staticmethod
+    def _parse_ocr_results(results: Any) -> List[RawOCRText]:
+        detected: List[RawOCRText] = []
+        for page in results or []:
+            if isinstance(page, dict) and "rec_texts" in page:
+                entries = [
+                    (poly, (text, score))
+                    for text, score, poly in zip(
+                        page.get("rec_texts", []),
+                        page.get("rec_scores", []),
+                        page.get("dt_polys", []),
+                    )
+                ]
+            elif isinstance(page, list):
+                entries = page
+            else:
+                continue
+
+            for item in entries:
+                if not isinstance(item, (list, tuple)) or len(item) != 2:
+                    continue
+                poly, recognition = item
+                if not isinstance(recognition, (list, tuple)) or len(recognition) < 2:
+                    continue
+                text, score = recognition[0], recognition[1]
+                pts = [(float(point[0]), float(point[1])) for point in poly]
+                if len(pts) < 2:
+                    continue
+                dx = pts[1][0] - pts[0][0]
+                dy = pts[1][1] - pts[0][1]
+                angle = math.degrees(math.atan2(dy, dx)) % 180
+                detected.append(RawOCRText(text=str(text), confidence=float(score), bbox=pts, angle_degrees=angle))
+        return detected
+
     def _detect_text_boxes(self, image_input: Any) -> List[RawOCRText]:
-        """Detect text boxes from drawing using genuine PaddleOCR when available."""
-        if self.ocr_engine is not None:
-            try:
-                img_arg = image_input
-                if isinstance(image_input, (str, Path)):
-                    img_arg = str(image_input)
-                elif hasattr(image_input, "shape"):
-                    img_arg = image_input
+        """Runs full-image OCR plus upscaled edge passes for small dimension annotations."""
+        if self.ocr_engine is None:
+            raise RuntimeError("PaddleOCR is not loaded")
 
-                res_list = self.ocr_engine.ocr(img_arg)
-                detected: List[RawOCRText] = []
-                if res_list:
-                    for page in res_list:
-                        if isinstance(page, dict) and "rec_texts" in page:
-                            for text, score, poly in zip(page.get("rec_texts", []), page.get("rec_scores", []), page.get("dt_polys", [])):
-                                pts = [(float(pt[0]), float(pt[1])) for pt in poly]
-                                dx = pts[1][0] - pts[0][0]
-                                dy = pts[1][1] - pts[0][1]
-                                angle = math.degrees(math.atan2(dy, dx)) % 180
-                                detected.append(RawOCRText(text=text, confidence=float(score), bbox=pts, angle_degrees=angle))
-                        elif isinstance(page, list):
-                            for item in page:
-                                if isinstance(item, (list, tuple)) and len(item) == 2:
-                                    poly, (text, score) = item
-                                    pts = [(float(pt[0]), float(pt[1])) for pt in poly]
-                                    dx = pts[1][0] - pts[0][0]
-                                    dy = pts[1][1] - pts[0][1]
-                                    angle = math.degrees(math.atan2(dy, dx)) % 180
-                                    detected.append(RawOCRText(text=text, confidence=float(score), bbox=pts, angle_degrees=angle))
-                if detected:
-                    logger.info("PaddleOCR detected %d text regions on drawing", len(detected))
-                    return detected
-            except Exception as e:
-                logger.warning("PaddleOCR inference exception: %s. Using default pattern.", e)
-
-        # Fallback simulation for non-image dummy test fixtures
-        return [
-            RawOCRText(text="5.00m", confidence=0.96, bbox=[(100, 25), (160, 25), (160, 40), (100, 40)], angle_degrees=0.0),
-            RawOCRText(text="4000mm", confidence=0.93, bbox=[(600, 25), (670, 25), (670, 40), (600, 40)], angle_degrees=0.0),
-            RawOCRText(text="2.80", confidence=0.88, bbox=[(80, 500), (120, 500), (120, 515), (80, 515)], angle_degrees=90.0),
-            RawOCRText(text="Living Room", confidence=0.98, bbox=[(250, 250), (350, 250), (350, 270), (250, 270)], angle_degrees=0.0),
-            RawOCRText(text="Kitchen", confidence=0.95, bbox=[(700, 200), (760, 200), (760, 220), (700, 220)], angle_degrees=0.0),
+        image = self._read_image(image_input)
+        height, width = image.shape[:2]
+        passes = [(image, 0, 0, 1.0)]
+        edge_depth = 0.30
+        top_end = max(1, int(height * edge_depth))
+        bottom_start = min(height - 1, int(height * (1.0 - edge_depth)))
+        left_end = max(1, int(width * edge_depth))
+        right_start = min(width - 1, int(width * (1.0 - edge_depth)))
+        regions = [
+            (image[:top_end, :], 0, 0),
+            (image[bottom_start:, :], 0, bottom_start),
+            (image[:, :left_end], 0, 0),
+            (image[:, right_start:], right_start, 0),
         ]
+        for region, offset_x, offset_y in regions:
+            scale = 3.0
+            resized = cv2.resize(
+                region,
+                (max(1, round(region.shape[1] * scale)), max(1, round(region.shape[0] * scale))),
+                interpolation=cv2.INTER_CUBIC,
+            )
+            passes.append((resized, offset_x, offset_y, scale))
+
+        detected: List[RawOCRText] = []
+        for pass_image, offset_x, offset_y, scale in passes:
+            try:
+                results = self.ocr_engine.ocr(pass_image)
+            except Exception as e:
+                logger.warning("PaddleOCR inference failed for one image pass: %s", e)
+                continue
+
+            for item in self._parse_ocr_results(results):
+                item.bbox = [
+                    (round(x / scale + offset_x, 2), round(y / scale + offset_y, 2))
+                    for x, y in item.bbox
+                ]
+                normalized_text = re.sub(r"\s+", "", item.text).casefold()
+                center_x = sum(point[0] for point in item.bbox) / len(item.bbox)
+                center_y = sum(point[1] for point in item.bbox) / len(item.bbox)
+                duplicate_index = None
+                for index, existing in enumerate(detected):
+                    existing_text = re.sub(r"\s+", "", existing.text).casefold()
+                    existing_x = sum(point[0] for point in existing.bbox) / len(existing.bbox)
+                    existing_y = sum(point[1] for point in existing.bbox) / len(existing.bbox)
+                    if normalized_text == existing_text and math.hypot(center_x - existing_x, center_y - existing_y) <= 20.0:
+                        duplicate_index = index
+                        break
+                if duplicate_index is None:
+                    detected.append(item)
+                elif item.confidence > detected[duplicate_index].confidence:
+                    detected[duplicate_index] = item
+
+        logger.info("PaddleOCR detected %d unique text regions on drawing", len(detected))
+        return detected
 
     def health_check(self) -> Dict[str, Any]:
         return {
             "service": self.metadata.name,
-            "status": "healthy",
+            "status": "healthy" if self.ocr_engine is not None else "unhealthy",
             "state": self.metadata.state.value,
             "active_device": self.metadata.active_device,
         }

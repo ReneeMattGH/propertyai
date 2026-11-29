@@ -90,14 +90,15 @@ class ArchitecturalOpeningDetectionService(AbstractModelService):
             try:
                 from .drawing_segmentation import ArchitecturalUNet
                 self.unet_model = ArchitecturalUNet(in_channels=3, num_classes=4)
-                ckpt = Path(checkpoint_path) if checkpoint_path else (
-                    Path(r"d:\Mac\project\WorldSmith\propertyai\floor_plan_reconstruction\level_3_7\checkpoints\cubicasa_unet_l37_best.pt")
-                )
-                if not ckpt.exists():
-                    ckpt = Path(r"d:\Mac\project\WorldSmith\propertyai\floor_plan_reconstruction\level_3_6\checkpoints\cubicasa_unet_l36_best.pt")
+                reconstruction_root = Path(__file__).resolve().parents[2]
+                candidates = [
+                    reconstruction_root / "level_3_7" / "checkpoints" / "cubicasa_unet_l37_best.pt",
+                    reconstruction_root / "level_3_6" / "checkpoints" / "cubicasa_unet_l36_best.pt",
+                ]
+                ckpt = Path(checkpoint_path) if checkpoint_path else next((path for path in candidates if path.exists()), None)
 
-                if ckpt.exists():
-                    state = torch.load(str(ckpt), map_location=device)
+                if ckpt is not None and ckpt.exists():
+                    state = torch.load(str(ckpt), map_location=device, weights_only=True)
                     weights = state.get("model_state_dict", state)
                     self.unet_model.load_state_dict(weights)
                     self.unet_model.eval()

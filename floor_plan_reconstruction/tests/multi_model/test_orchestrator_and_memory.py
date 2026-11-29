@@ -17,6 +17,7 @@ class DummyService(AbstractModelService):
             )
         )
         self.executed = False
+        self.load_count = 0
 
     def initialize(self) -> bool:
         self.metadata.state = ServiceState.READY
@@ -25,6 +26,7 @@ class DummyService(AbstractModelService):
     def load(self, device: str = "cpu") -> bool:
         self.metadata.active_device = device
         self.metadata.state = ServiceState.LOADED
+        self.load_count += 1
         return True
 
     def unload(self) -> bool:
@@ -68,10 +70,15 @@ def test_model_orchestrator_lifecycle_and_telemetry():
     result = orchestrator.execute_service("test_worker", val=15)
     assert result == 30
     assert dummy.executed is True
+    assert dummy.metadata.state == ServiceState.LOADED
+    assert dummy.load_count == 1
+
+    assert orchestrator.execute_service("test_worker", val=5) == 10
+    assert dummy.load_count == 1
 
     # Check telemetry
     telemetry = orchestrator.get_telemetry()
-    assert len(telemetry) == 1
+    assert len(telemetry) == 2
     assert telemetry[0]["service_name"] == "test_worker"
     assert telemetry[0]["success"] is True
     assert telemetry[0]["duration_seconds"] >= 0.0

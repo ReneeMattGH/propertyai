@@ -20,7 +20,6 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from ..representation.models import Vector2D
 from ..representation.provenance import ExtractionMethod, ProvenanceRecord, VerificationStatus
 from .base import AbstractModelService, ModelMetadata, ServiceState
 
@@ -148,19 +147,9 @@ class ArchitecturalUnderstandingService(AbstractModelService):
                 vlm_raw_output = self.processor.batch_decode(gen_ids, skip_special_tokens=True)[0]
                 logger.info("VLM generated architectural analysis: %s", vlm_raw_output[:100])
             except Exception as e:
-                logger.warning("VLM generation failed: %s. Using structured proposal extraction.", e)
-
-        # Analyze image properties
-        h, w = 1000, 1000
-        if isinstance(image_input, np.ndarray):
-            h, w = image_input.shape[:2]
+                logger.warning("VLM generation failed: %s. No semantic proposals generated.", e)
 
         doc_type = context.get("doc_type_hint", "floor_plan")
-        confidence = 0.92
-
-        elements: List[ProposalElement] = []
-
-        # Parse semantic elements ONLY from genuine VLM output when available
         elements: List[ProposalElement] = []
         notes = []
 
@@ -190,41 +179,16 @@ class ArchitecturalUnderstandingService(AbstractModelService):
                             ),
                         )
                     )
-        elif doc_type == "floor_plan":
-            notes.append("Structured architectural floor plan proposal generated.")
-            standard_rooms = [
-                ("Living Room", "living_room"),
-                ("Kitchen", "kitchen"),
-                ("Bedroom", "bedroom"),
-                ("Bathroom", "bathroom"),
-            ]
-            for label, r_type in standard_rooms:
-                elements.append(
-                    ProposalElement(
-                        element_type="room",
-                        label=label,
-                        confidence=0.85,
-                        bbox_or_polygon=[],
-                        properties={"room_type": r_type},
-                        provenance=ProvenanceRecord(
-                            status=VerificationStatus.AI_INFERRED,
-                            method=ExtractionMethod.GEOMETRIC_INFERENCE,
-                            source_document=img_path,
-                            confidence=0.85,
-                            notes=f"Proposed standard architectural room {label}",
-                        ),
-                    )
-                )
         else:
-            notes.append("No hardcoded fallback elements injected. Geometry derived from verified CV & segmentation.")
+            notes.append("No VLM weights loaded; no semantic room proposals generated.")
 
         return ArchitecturalProposal(
             document_type=doc_type,
-            confidence=0.92 if vlm_raw_output else (0.85 if doc_type == "floor_plan" else 0.50),
+            confidence=0.92 if vlm_raw_output else 0.50,
             elements=elements,
-            detected_scale_hint=context.get("scale_hint", "1:100"),
-            storey_name_hint="Ground Floor",
-            ceiling_height_hint=2.80,
+            detected_scale_hint=context.get("scale_hint"),
+            storey_name_hint=context.get("storey_name_hint"),
+            ceiling_height_hint=context.get("ceiling_height_hint"),
             notes=notes,
         )
 
