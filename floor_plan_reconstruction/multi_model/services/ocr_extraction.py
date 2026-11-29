@@ -155,6 +155,7 @@ class ArchitecturalOCRExtractionService(AbstractModelService):
         )
         super().__init__(metadata)
         self.ocr_engine = None
+        self.last_raw_texts: List[RawOCRText] = []
 
     def initialize(self) -> bool:
         self.metadata.state = ServiceState.READY
@@ -206,6 +207,7 @@ class ArchitecturalOCRExtractionService(AbstractModelService):
         """Runs OCR extraction and performs topological spatial association against candidate walls."""
         # 1. Extract raw text elements (mock / real engine)
         raw_texts = self._detect_text_boxes(image_input)
+        self.last_raw_texts = list(raw_texts)
 
         extracted_dimensions: List[ExtractedDimension] = []
 

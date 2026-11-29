@@ -77,6 +77,132 @@ def extract_structural_wall_crop(
     return structural[y:y + height, x:x + width], (int(x), int(y), int(width), int(height))
 
 
+def extract_line_preserving_wall_crop(
+    image: np.ndarray,
+    required_boxes: Optional[List[Any]] = None,
+) -> Tuple[Optional[np.ndarray], Optional[Tuple[int, int, int, int]]]:
+    _, wall_offset = extract_structural_wall_crop(image)
+    if wall_offset is None:
+        return None, None
+
+    x, y, width, height = wall_offset
+    if required_boxes:
+        margin = max(12, round(0.15 * max(width, height)))
+        left, top = x, y
+        right, bottom = x + width, y + height
+        for bbox in required_boxes:
+            if isinstance(bbox[0], (tuple, list, np.ndarray)):
+                points = bbox
+            else:
+                box_x, box_y, box_right, box_bottom = bbox
+                points = [(box_x, box_y), (box_right, box_bottom)]
+            box_left = min(float(point[0]) for point in points)
+            box_top = min(float(point[1]) for point in points)
+            box_right = max(float(point[0]) for point in points)
+            box_bottom = max(float(point[1]) for point in points)
+            if x <= box_left and y <= box_top and box_right <= x + width and box_bottom <= y + height:
+                continue
+            left = min(left, box_left - margin)
+            top = min(top, box_top - margin)
+            right = max(right, box_right + margin)
+            bottom = max(bottom, box_bottom + margin)
+        x = max(0, round(left))
+        y = max(0, round(top))
+        right = min(image.shape[1], round(right))
+        bottom = min(image.shape[0], round(bottom))
+        width, height = right - x, bottom - y
+
+    crop = image[y:y + height, x:x + width]
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) if len(crop.shape) == 3 else crop.copy()
+    vals, counts = np.unique(gray, return_counts=True)
+    mode_val = vals[np.argmax(counts)]
+    if mode_val > 160:
+        raw_walls = (gray < min(150, mode_val - 35)).astype(np.uint8) * 255
+    else:
+        raw_walls = (gray > max(120, mode_val + 35)).astype(np.uint8) * 255
+
+    line_length = 9
+    horizontal = cv2.morphologyEx(
+        raw_walls,
+        cv2.MORPH_OPEN,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (line_length, 1)),
+    )
+    vertical = cv2.morphologyEx(
+        raw_walls,
+        cv2.MORPH_OPEN,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (1, line_length)),
+    )
+    walls = cv2.dilate(
+        horizontal | vertical,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3)),
+    )
+    return walls, (int(x), int(y), int(width), int(height))
+
+
+def extract_floor_plan_regions(
+    image: np.ndarray,
+) -> List[Tuple[np.ndarray, Tuple[int, int, int, int]]]:
+    """Separate large, disjoint floor-plan outlines without assuming a page layout."""
+    wall_mask, wall_offset = extract_line_preserving_wall_crop(image)
+    if wall_mask is None or wall_offset is None:
+        return [(image, (0, 0, image.shape[1], image.shape[0]))]
+
+    offset_x, offset_y, crop_width, crop_height = wall_offset
+    closed = cv2.morphologyEx(
+        wall_mask,
+        cv2.MORPH_CLOSE,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (9, 9)),
+    )
+    count, _, stats, _ = cv2.connectedComponentsWithStats(closed, connectivity=8)
+    crop_area = crop_width * crop_height
+    candidates = []
+    for label in range(1, count):
+        x, y, width, height, area = (int(value) for value in stats[label])
+        if (
+            area >= max(500, 0.02 * crop_area)
+            and width >= 0.25 * crop_width
+            and height >= 0.25 * crop_height
+        ):
+            candidates.append((x + offset_x, y + offset_y, width, height, area))
+
+    candidates.sort(key=lambda item: -item[4])
+    regions = []
+    for x, y, width, height, _ in candidates:
+        contained = any(
+            width < other_width and height < other_height
+            and x >= other_x and y >= other_y
+            and x + width <= other_x + other_width
+            and y + height <= other_y + other_height
+            for other_x, other_y, other_width, other_height, _ in candidates
+        )
+        if not contained:
+            regions.append((x, y, width, height))
+
+    if len(regions) < 2:
+        return [(image, (0, 0, image.shape[1], image.shape[0]))]
+
+    regions.sort(key=lambda item: (item[1], item[0]))
+    lefts = [max(0, x - 12) for x, _, _, _ in regions]
+    tops = [max(0, y - 12) for _, y, _, _ in regions]
+    rights = [min(image.shape[1], x + width + 12) for x, _, width, _ in regions]
+    bottoms = [min(image.shape[0], y + height + 60) for _, y, _, height in regions]
+    for index, (x, y, width, height) in enumerate(regions):
+        for other_index in range(index + 1, len(regions)):
+            other_x, other_y, other_width, _ = regions[other_index]
+            horizontal_overlap = (
+                x < other_x + other_width
+                and other_x < x + width
+            )
+            if horizontal_overlap and other_y >= y + height:
+                split = (y + height + other_y) // 2
+                bottoms[index] = min(bottoms[index], split)
+                tops[other_index] = max(tops[other_index], split)
+    crops = []
+    for left, top, right, bottom in zip(lefts, tops, rights, bottoms):
+        crops.append((image[top:bottom, left:right], (left, top, right - left, bottom - top)))
+    return crops
+
+
 def _dimension_center(dimension: Any) -> Optional[Tuple[float, float]]:
     bbox = getattr(dimension, "bbox", None)
     if not bbox or len(bbox) != 4:

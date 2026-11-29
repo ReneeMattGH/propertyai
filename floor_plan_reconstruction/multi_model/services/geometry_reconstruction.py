@@ -19,7 +19,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import trimesh
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import unary_union
 
 from ..representation.models import Door, Project, Room, Storey, Wall, Window
 from .base import AbstractModelService, ModelMetadata, ServiceState
@@ -73,12 +74,14 @@ class ArchitecturalGeometryEngine(AbstractModelService):
         for b_id, bldg in project.buildings.items():
             for s_id, storey in bldg.storeys.items():
                 elevation = storey.elevation
+                node_prefix = f"{b_id}__{s_id}__"
 
                 # 1. Build Walls with Openings
                 for w_id, wall in storey.walls.items():
                     wall_mesh, aabb = self._build_wall_mesh(wall, storey, elevation)
                     if wall_mesh is not None and not wall_mesh.is_empty:
-                        scene.add_geometry(wall_mesh, node_name=f"wall_{w_id}")
+                        scene.add_geometry(wall_mesh, node_name=f"{node_prefix}wall_{w_id}")
+                        aabb["id"] = f"{node_prefix}{aabb['id']}"
                         collision_boxes.append(aabb)
                         total_triangles += len(wall_mesh.faces)
                         total_vertices += len(wall_mesh.vertices)
@@ -87,14 +90,14 @@ class ArchitecturalGeometryEngine(AbstractModelService):
                 for r_id, room in storey.rooms.items():
                     floor_mesh = self._build_room_floor_slab(room, elevation)
                     if floor_mesh is not None and not floor_mesh.is_empty:
-                        scene.add_geometry(floor_mesh, node_name=f"floor_{r_id}")
+                        scene.add_geometry(floor_mesh, node_name=f"{node_prefix}floor_{r_id}")
                         total_triangles += len(floor_mesh.faces)
                         total_vertices += len(floor_mesh.vertices)
 
                     # Build Ceiling Slab
                     ceiling_mesh = self._build_room_ceiling(room, elevation + room.ceiling_height)
                     if ceiling_mesh is not None and not ceiling_mesh.is_empty:
-                        scene.add_geometry(ceiling_mesh, node_name=f"ceiling_{r_id}")
+                        scene.add_geometry(ceiling_mesh, node_name=f"{node_prefix}ceiling_{r_id}")
                         total_triangles += len(ceiling_mesh.faces)
                         total_vertices += len(ceiling_mesh.vertices)
 
@@ -102,7 +105,7 @@ class ArchitecturalGeometryEngine(AbstractModelService):
                 for col_id, col in storey.columns.items():
                     col_mesh = self._build_column(col, elevation)
                     if col_mesh is not None and not col_mesh.is_empty:
-                        scene.add_geometry(col_mesh, node_name=f"column_{col_id}")
+                        scene.add_geometry(col_mesh, node_name=f"{node_prefix}column_{col_id}")
                         total_triangles += len(col_mesh.faces)
                         total_vertices += len(col_mesh.vertices)
 
@@ -157,24 +160,75 @@ class ArchitecturalGeometryEngine(AbstractModelService):
 
         # Create basic wall box
         thickness = max(0.05, wall.thickness)
-        box = trimesh.creation.box(extents=[length, thickness, wall.height])
+        hosted_ids = set(wall.openings)
+        hosted_ids.update(
+            opening.id
+            for opening in [*storey.doors.values(), *storey.windows.values()]
+            if opening.wall_id == wall.id
+        )
+        openings_by_id = {
+            opening.id: opening
+            for opening in [*storey.doors.values(), *storey.windows.values()]
+        }
+        opening_profiles = []
+        direction = np.array([dx, dy], dtype=float) / length
+        for opening_id in hosted_ids:
+            opening = openings_by_id.get(opening_id)
+            if opening is None or opening.width <= 0 or opening.height <= 0:
+                continue
+            along = float(np.dot(
+                np.array([opening.position.x - x1, opening.position.y - y1]),
+                direction,
+            ))
+            opening_start = max(0.0, along - opening.width / 2.0)
+            opening_end = min(length, along + opening.width / 2.0)
+            bottom = getattr(opening, "sill_height", 0.0)
+            top = bottom + opening.height
+            bottom = max(0.0, bottom)
+            top = min(wall.height, top)
+            if opening_end > opening_start and top > bottom:
+                opening_profiles.append(box(opening_start, bottom, opening_end, top))
+
+        if opening_profiles:
+            profile = Polygon([
+                (0.0, 0.0),
+                (length, 0.0),
+                (length, wall.height),
+                (0.0, wall.height),
+            ]).difference(unary_union(opening_profiles))
+            profiles = list(profile.geoms) if profile.geom_type == "MultiPolygon" else [profile]
+            wall_meshes = []
+            for piece in profiles:
+                if piece.is_empty:
+                    continue
+                piece_mesh = trimesh.creation.extrude_polygon(piece, height=thickness)
+                piece_mesh.apply_transform(
+                    trimesh.transformations.rotation_matrix(np.pi / 2.0, [1, 0, 0])
+                )
+                piece_mesh.apply_translation([-length / 2.0, thickness / 2.0, -wall.height / 2.0])
+                wall_meshes.append(piece_mesh)
+            if not wall_meshes:
+                return trimesh.Trimesh(), {}
+            wall_mesh = trimesh.util.concatenate(wall_meshes)
+        else:
+            wall_mesh = trimesh.creation.box(extents=[length, thickness, wall.height])
 
         # Apply rotation around Z then translation
         rot = trimesh.transformations.rotation_matrix(angle, [0, 0, 1])
         trans = trimesh.transformations.translation_matrix([cx, cy, cz])
-        box.apply_transform(trans @ rot)
+        wall_mesh.apply_transform(trans @ rot)
 
         # Visual color (off-white architectural plaster)
-        box.visual.face_colors = [230, 230, 230, 255]
+        wall_mesh.visual.face_colors = [230, 230, 230, 255]
 
         # AABB bounds
         aabb = {
             "id": wall.id,
             "type": "wall",
-            "bounds": box.bounds.tolist(),
+            "bounds": wall_mesh.bounds.tolist(),
         }
 
-        return box, aabb
+        return wall_mesh, aabb
 
     def _build_room_floor_slab(self, room: Room, elevation: float, thickness: float = 0.05) -> trimesh.Trimesh:
         """Extrude 2D room boundary polygon into thin floor slab."""

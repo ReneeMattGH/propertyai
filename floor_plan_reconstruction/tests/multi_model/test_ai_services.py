@@ -295,5 +295,11 @@ def test_room_extraction_seals_detected_door_spans():
         detected_openings=[opening],
     )
 
-    assert len(unsealed) == 1
+    assert unsealed == []
     assert len(sealed) == 2
+    assert {room.name for room in sealed} == {"Room 1", "Room 2"}
+    assert all(
+        room.uncertainty["boundary_evidence"]["accepted_detected_door_span_count"] == 1
+        for room in sealed
+    )
+    assert all(len(room.polygon) >= 3 for room in sealed)

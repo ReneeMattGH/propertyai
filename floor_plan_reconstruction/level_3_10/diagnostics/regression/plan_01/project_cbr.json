@@ -1,0 +1,1417 @@
+{
+  "schema_version": "1.0.0",
+  "id": "proj_plan_01",
+  "name": "Level 3.10 plan_01",
+  "site": {
+    "id": "site_default",
+    "name": "Default Site",
+    "boundaries": [],
+    "orientation_degrees": 0.0,
+    "geographic_location": null,
+    "provenance": {
+      "status": "UNKNOWN",
+      "method": "DEFAULT_FALLBACK",
+      "source_document": null,
+      "confidence": 0.0,
+      "extracted_at": "2026-11-29T10:35:38.609734+00:00",
+      "notes": null,
+      "conflicting_values": []
+    }
+  },
+  "buildings": {
+    "bldg_01": {
+      "id": "bldg_01",
+      "name": "Main Building",
+      "building_type": "residential",
+      "storeys": {
+        "storey_01": {
+          "id": "storey_01",
+          "name": "Ground Floor",
+          "elevation": 0.0,
+          "height": 2.8,
+          "rooms": {
+            "room_01": {
+              "id": "room_01",
+              "name": "Living Room",
+              "room_type": "living_room",
+              "polygon": [
+                [
+                  1.3007,
+                  1.3007
+                ],
+                [
+                  1.3007,
+                  5.8903
+                ],
+                [
+                  7.5612,
+                  5.8903
+                ],
+                [
+                  7.5823,
+                  1.3007
+                ]
+              ],
+              "area_m2": 28.7816,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Living Room"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 6.2,
+                "length_m": 4.6,
+                "basis": "ocr_dimension",
+                "raw_text": "6.2 x 4.6 m",
+                "confidence": 0.9956
+              },
+              "uncertainty": {
+                "scale_source": "ocr_local_room_dimension",
+                "scale_confidence": 0.9974,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "ocr_dimension",
+                "limitations": [
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "Some boundaries depend on semantically accepted segmentation door polygons; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 1,
+                  "rejected_detected_door_span_count": 9,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "rejected_segmentation_door_polygon_count": 2
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1420,
+                    1120
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T10:35:56.289771+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Living Room; semantically accepted 1 detected door or cased-opening spans; opening locations remain unverified; semantically accepted 7 segmentation door polygons; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            },
+            "room_02": {
+              "id": "room_02",
+              "name": "Master Bedroom",
+              "room_type": "bedroom",
+              "polygon": [
+                [
+                  1.3007,
+                  6.1652
+                ],
+                [
+                  1.3007,
+                  10.5433
+                ],
+                [
+                  7.5823,
+                  10.5433
+                ],
+                [
+                  7.5823,
+                  6.1652
+                ]
+              ],
+              "area_m2": 27.5015,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Master Bedroom"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 6.2,
+                "length_m": 4.4,
+                "basis": "ocr_dimension",
+                "raw_text": "6.2 x 4.4 m",
+                "confidence": 0.9953
+              },
+              "uncertainty": {
+                "scale_source": "ocr_local_room_dimension",
+                "scale_confidence": 0.9974,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "ocr_dimension",
+                "limitations": [
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "Some boundaries depend on semantically accepted segmentation door polygons; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 1,
+                  "rejected_detected_door_span_count": 9,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "rejected_segmentation_door_polygon_count": 2
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1420,
+                    1120
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T10:35:56.290768+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Master Bedroom; semantically accepted 1 detected door or cased-opening spans; opening locations remain unverified; semantically accepted 7 segmentation door polygons; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            },
+            "room_03": {
+              "id": "room_03",
+              "name": "Dining",
+              "room_type": "dining_room",
+              "polygon": [
+                [
+                  13.7158,
+                  4.4732
+                ],
+                [
+                  7.8573,
+                  4.4732
+                ],
+                [
+                  7.8573,
+                  7.5823
+                ],
+                [
+                  13.7158,
+                  7.5823
+                ]
+              ],
+              "area_m2": 18.2147,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Dining"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 5.8,
+                "length_m": 3.2,
+                "basis": "ocr_dimension",
+                "raw_text": "5.8 x 3.2 m",
+                "confidence": 0.9996
+              },
+              "uncertainty": {
+                "scale_source": "ocr_local_room_dimension",
+                "scale_confidence": 0.9974,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "ocr_dimension",
+                "limitations": [
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "Some boundaries depend on semantically accepted segmentation door polygons; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 1,
+                  "rejected_detected_door_span_count": 9,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "rejected_segmentation_door_polygon_count": 2
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1420,
+                    1120
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T10:35:56.292770+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Dining; semantically accepted 1 detected door or cased-opening spans; opening locations remain unverified; semantically accepted 7 segmentation door polygons; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            },
+            "room_04": {
+              "id": "room_04",
+              "name": "Kitchen",
+              "room_type": "kitchen",
+              "polygon": [
+                [
+                  7.8573,
+                  1.3007
+                ],
+                [
+                  7.8573,
+                  4.1983
+                ],
+                [
+                  13.7158,
+                  4.1983
+                ],
+                [
+                  13.7158,
+                  1.3007
+                ]
+              ],
+              "area_m2": 16.9756,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Kitchen"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 5.8,
+                "length_m": 3.0,
+                "basis": "ocr_dimension",
+                "raw_text": "5.8 x 3.0 m",
+                "confidence": 0.9995
+              },
+              "uncertainty": {
+                "scale_source": "ocr_local_room_dimension",
+                "scale_confidence": 0.9974,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "ocr_dimension",
+                "limitations": [
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "Some boundaries depend on semantically accepted segmentation door polygons; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 1,
+                  "rejected_detected_door_span_count": 9,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "rejected_segmentation_door_polygon_count": 2
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1420,
+                    1120
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T10:35:56.293772+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Kitchen; semantically accepted 1 detected door or cased-opening spans; opening locations remain unverified; semantically accepted 7 segmentation door polygons; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            },
+            "room_05": {
+              "id": "room_05",
+              "name": "Bedroom 2",
+              "room_type": "bedroom",
+              "polygon": [
+                [
+                  7.8573,
+                  7.8573
+                ],
+                [
+                  7.8573,
+                  10.5433
+                ],
+                [
+                  11.0721,
+                  10.5433
+                ],
+                [
+                  11.0721,
+                  7.8573
+                ]
+              ],
+              "area_m2": 8.635,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Bedroom 2"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 3.3,
+                "length_m": 2.8,
+                "basis": "ocr_dimension",
+                "raw_text": "3.3 x 2.8 m",
+                "confidence": 0.9872
+              },
+              "uncertainty": {
+                "scale_source": "ocr_local_room_dimension",
+                "scale_confidence": 0.9974,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "ocr_dimension",
+                "limitations": [
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "Some boundaries depend on semantically accepted segmentation door polygons; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 1,
+                  "rejected_detected_door_span_count": 9,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "rejected_segmentation_door_polygon_count": 2
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1420,
+                    1120
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T10:35:56.294770+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Bedroom 2; semantically accepted 1 detected door or cased-opening spans; opening locations remain unverified; semantically accepted 7 segmentation door polygons; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            },
+            "room_06": {
+              "id": "room_06",
+              "name": "Bathroom",
+              "room_type": "bathroom",
+              "polygon": [
+                [
+                  11.347,
+                  7.8573
+                ],
+                [
+                  11.347,
+                  10.5433
+                ],
+                [
+                  13.7158,
+                  10.5433
+                ],
+                [
+                  13.7158,
+                  7.8573
+                ],
+                [
+                  12.891,
+                  7.6352
+                ]
+              ],
+              "area_m2": 6.6257,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Bathroom"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 2.5,
+                "length_m": 2.8,
+                "basis": "ocr_dimension",
+                "raw_text": "2.5 x 2.8 m",
+                "confidence": 0.9992
+              },
+              "uncertainty": {
+                "scale_source": "ocr_local_room_dimension",
+                "scale_confidence": 0.9974,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "ocr_dimension",
+                "limitations": [
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "Some boundaries depend on semantically accepted segmentation door polygons; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 1,
+                  "rejected_detected_door_span_count": 9,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "rejected_segmentation_door_polygon_count": 2
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1420,
+                    1120
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 7,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T10:35:56.294770+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Bathroom; semantically accepted 1 detected door or cased-opening spans; opening locations remain unverified; semantically accepted 7 segmentation door polygons; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            }
+          },
+          "walls": {
+            "wall_001": {
+              "id": "wall_001",
+              "start": {
+                "x": 1.2257,
+                "y": 1.3007
+              },
+              "end": {
+                "x": 1.2257,
+                "y": 5.8903
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_01"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.296772+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_002": {
+              "id": "wall_002",
+              "start": {
+                "x": 1.2257,
+                "y": 6.1652
+              },
+              "end": {
+                "x": 1.2257,
+                "y": 10.5433
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.296772+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_003": {
+              "id": "wall_003",
+              "start": {
+                "x": 1.3007,
+                "y": 5.9653
+              },
+              "end": {
+                "x": 7.5612,
+                "y": 5.9653
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.296772+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_004": {
+              "id": "wall_004",
+              "start": {
+                "x": 7.6362,
+                "y": 5.8906
+              },
+              "end": {
+                "x": 7.6573,
+                "y": 1.301
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.296772+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_005": {
+              "id": "wall_005",
+              "start": {
+                "x": 1.3007,
+                "y": 1.2257
+              },
+              "end": {
+                "x": 7.5823,
+                "y": 1.2257
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "door_01",
+                "window_03"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.296772+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_006": {
+              "id": "wall_006",
+              "start": {
+                "x": 7.8573,
+                "y": 1.2257
+              },
+              "end": {
+                "x": 13.7158,
+                "y": 1.2257
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.296772+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_007": {
+              "id": "wall_007",
+              "start": {
+                "x": 1.3007,
+                "y": 10.6183
+              },
+              "end": {
+                "x": 7.5823,
+                "y": 10.6183
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_04",
+                "window_08"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.296772+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_008": {
+              "id": "wall_008",
+              "start": {
+                "x": 7.8573,
+                "y": 10.6183
+              },
+              "end": {
+                "x": 11.0721,
+                "y": 10.6183
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.296772+00:00",
+                "notes": "Merged drawing boundary from room_05; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_009": {
+              "id": "wall_009",
+              "start": {
+                "x": 11.347,
+                "y": 10.6183
+              },
+              "end": {
+                "x": 13.7158,
+                "y": 10.6183
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_02"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.296772+00:00",
+                "notes": "Merged drawing boundary from room_06; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_010": {
+              "id": "wall_010",
+              "start": {
+                "x": 7.6573,
+                "y": 6.1652
+              },
+              "end": {
+                "x": 7.6573,
+                "y": 10.5433
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_011": {
+              "id": "wall_011",
+              "start": {
+                "x": 1.3007,
+                "y": 6.0902
+              },
+              "end": {
+                "x": 7.5823,
+                "y": 6.0902
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_012": {
+              "id": "wall_012",
+              "start": {
+                "x": 7.8573,
+                "y": 4.3982
+              },
+              "end": {
+                "x": 13.7158,
+                "y": 4.3982
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_013": {
+              "id": "wall_013",
+              "start": {
+                "x": 7.7823,
+                "y": 1.3007
+              },
+              "end": {
+                "x": 7.7823,
+                "y": 4.1983
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_014": {
+              "id": "wall_014",
+              "start": {
+                "x": 7.7823,
+                "y": 4.4732
+              },
+              "end": {
+                "x": 7.7823,
+                "y": 7.5823
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_015": {
+              "id": "wall_015",
+              "start": {
+                "x": 7.7823,
+                "y": 7.8573
+              },
+              "end": {
+                "x": 7.7823,
+                "y": 10.5433
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_05; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_016": {
+              "id": "wall_016",
+              "start": {
+                "x": 7.8573,
+                "y": 7.6573
+              },
+              "end": {
+                "x": 13.7158,
+                "y": 7.6573
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_017": {
+              "id": "wall_017",
+              "start": {
+                "x": 13.7908,
+                "y": 1.3007
+              },
+              "end": {
+                "x": 13.7908,
+                "y": 4.1983
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_05"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_018": {
+              "id": "wall_018",
+              "start": {
+                "x": 13.7908,
+                "y": 4.4732
+              },
+              "end": {
+                "x": 13.7908,
+                "y": 7.5823
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_06"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_019": {
+              "id": "wall_019",
+              "start": {
+                "x": 13.7908,
+                "y": 7.8573
+              },
+              "end": {
+                "x": 13.7908,
+                "y": 10.5433
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_07"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_06; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_020": {
+              "id": "wall_020",
+              "start": {
+                "x": 7.8573,
+                "y": 4.2733
+              },
+              "end": {
+                "x": 13.7158,
+                "y": 4.2733
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_021": {
+              "id": "wall_021",
+              "start": {
+                "x": 11.1471,
+                "y": 7.8573
+              },
+              "end": {
+                "x": 11.1471,
+                "y": 10.5433
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_05; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_022": {
+              "id": "wall_022",
+              "start": {
+                "x": 7.8573,
+                "y": 7.7823
+              },
+              "end": {
+                "x": 11.0721,
+                "y": 7.7823
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_05; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_023": {
+              "id": "wall_023",
+              "start": {
+                "x": 11.272,
+                "y": 7.8573
+              },
+              "end": {
+                "x": 11.272,
+                "y": 10.5433
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_06; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_024": {
+              "id": "wall_024",
+              "start": {
+                "x": 12.9105,
+                "y": 7.5628
+              },
+              "end": {
+                "x": 13.7353,
+                "y": 7.7849
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_06; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_025": {
+              "id": "wall_025",
+              "start": {
+                "x": 11.3363,
+                "y": 7.7831
+              },
+              "end": {
+                "x": 12.8803,
+                "y": 7.561
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T10:35:56.297771+00:00",
+                "notes": "Merged drawing boundary from room_06; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            }
+          },
+          "doors": {
+            "door_01": {
+              "id": "door_01",
+              "position": {
+                "x": 3.8017,
+                "y": 1.1844
+              },
+              "width": 0.835,
+              "height": 2.1,
+              "wall_id": "wall_005",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.6073,
+                "extracted_at": "2026-11-29T10:35:38.248396+00:00",
+                "notes": "Detected door via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            }
+          },
+          "windows": {
+            "window_01": {
+              "id": "window_01",
+              "position": {
+                "x": 1.1738,
+                "y": 3.0245
+              },
+              "width": 1.586,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_001",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.6353,
+                "extracted_at": "2026-11-29T10:35:38.253543+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "window_02": {
+              "id": "window_02",
+              "position": {
+                "x": 12.3834,
+                "y": 10.6808
+              },
+              "width": 1.142,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_009",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.4584,
+                "extracted_at": "2026-11-29T10:35:38.253543+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "window_03": {
+              "id": "window_03",
+              "position": {
+                "x": 6.419,
+                "y": 1.1791
+              },
+              "width": 1.248,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_005",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.4422,
+                "extracted_at": "2026-11-29T10:35:38.253543+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "window_04": {
+              "id": "window_04",
+              "position": {
+                "x": 3.6907,
+                "y": 10.6385
+              },
+              "width": 2.052,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_007",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.3919,
+                "extracted_at": "2026-11-29T10:35:38.253543+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "window_05": {
+              "id": "window_05",
+              "position": {
+                "x": 13.8639,
+                "y": 2.7971
+              },
+              "width": 1.47,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_017",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.3063,
+                "extracted_at": "2026-11-29T10:35:38.253543+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "window_06": {
+              "id": "window_06",
+              "position": {
+                "x": 13.8639,
+                "y": 6.1864
+              },
+              "width": 1.459,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_018",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.3017,
+                "extracted_at": "2026-11-29T10:35:38.253543+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "window_07": {
+              "id": "window_07",
+              "position": {
+                "x": 13.8639,
+                "y": 9.2373
+              },
+              "width": 1.491,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_019",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.2944,
+                "extracted_at": "2026-11-29T10:35:38.253543+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "window_08": {
+              "id": "window_08",
+              "position": {
+                "x": 4.4309,
+                "y": 10.7971
+              },
+              "width": 0.45,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_007",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+                "confidence": 0.2528,
+                "extracted_at": "2026-11-29T10:35:38.253543+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            }
+          },
+          "columns": {},
+          "beams": {},
+          "stairs": {},
+          "floor_slabs": {},
+          "ceilings": {},
+          "furniture": {},
+          "fixtures": {},
+          "provenance": {
+            "status": "AI_INFERRED",
+            "method": "GEOMETRIC_INFERENCE",
+            "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+            "confidence": 0.75,
+            "extracted_at": "2026-11-29T10:35:56.298770+00:00",
+            "notes": "Floor region crop [0, 0, 1420, 1120]; floor label from ocr_floor_label; storey elevation is inferred from ordered floor heights",
+            "conflicting_values": []
+          }
+        }
+      },
+      "roofs": {},
+      "footprint_polygon": [],
+      "total_area_m2": 0.0,
+      "provenance": {
+        "status": "UNKNOWN",
+        "method": "DEFAULT_FALLBACK",
+        "source_document": null,
+        "confidence": 0.0,
+        "extracted_at": "2026-11-29T10:35:38.609734+00:00",
+        "notes": null,
+        "conflicting_values": []
+      }
+    }
+  },
+  "materials": {},
+  "metadata": {},
+  "created_at": "2026-11-29T10:35:38.609734+00:00",
+  "updated_at": "2026-11-29T10:35:38.609734+00:00"
+}

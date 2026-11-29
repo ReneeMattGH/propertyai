@@ -1,0 +1,1727 @@
+{
+  "schema_version": "1.0.0",
+  "id": "proj_plan_04_phase4",
+  "name": "plan_04 Multi Floor Verification",
+  "site": {
+    "id": "site_default",
+    "name": "Default Site",
+    "boundaries": [],
+    "orientation_degrees": 0.0,
+    "geographic_location": null,
+    "provenance": {
+      "status": "UNKNOWN",
+      "method": "DEFAULT_FALLBACK",
+      "source_document": null,
+      "confidence": 0.0,
+      "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+      "notes": null,
+      "conflicting_values": []
+    }
+  },
+  "buildings": {
+    "bldg_01": {
+      "id": "bldg_01",
+      "name": "Main Building",
+      "building_type": "residential",
+      "storeys": {
+        "storey_01": {
+          "id": "storey_01",
+          "name": "Floor 1",
+          "elevation": 0.0,
+          "height": 2.8,
+          "rooms": {
+            "room_01": {
+              "id": "room_01",
+              "name": "LOUNGE",
+              "room_type": "living_room",
+              "polygon": [
+                [
+                  1.6824,
+                  5.3176
+                ],
+                [
+                  1.6824,
+                  6.7647
+                ],
+                [
+                  4.5882,
+                  6.4471
+                ],
+                [
+                  0.7294,
+                  6.9882
+                ],
+                [
+                  0.7294,
+                  11.8824
+                ],
+                [
+                  6.8588,
+                  12.1294
+                ],
+                [
+                  7.0471,
+                  9.5882
+                ],
+                [
+                  5.5882,
+                  10.3176
+                ],
+                [
+                  5.6824,
+                  5.5529
+                ]
+              ],
+              "area_m2": 33.3932,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "LOUNGE",
+                "WC"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 6.4173,
+                "length_m": 6.5978,
+                "basis": "minimum_rotated_rectangle",
+                "confidence": 0.301
+              },
+              "uncertainty": {
+                "scale_source": "provided_scale_prior",
+                "scale_confidence": 0.35,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "minimum_rotated_rectangle",
+                "limitations": [
+                  "Physical scale is uncalibrated or low confidence; metric geometry is uncertain.",
+                  "Minimum-rectangle dimensions do not fully describe this irregular boundary.",
+                  "Multiple OCR labels share one open-plan polygon; no partition was fabricated."
+                ]
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T04:58:28.626540+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for LOUNGE",
+                "conflicting_values": []
+              }
+            },
+            "room_02": {
+              "id": "room_02",
+              "name": "KITCHEN",
+              "room_type": "kitchen",
+              "polygon": [
+                [
+                  0.7294,
+                  0.7412
+                ],
+                [
+                  0.7294,
+                  6.4118
+                ],
+                [
+                  1.4706,
+                  6.6118
+                ],
+                [
+                  1.4235,
+                  4.8824
+                ],
+                [
+                  7.0353,
+                  5.2
+                ],
+                [
+                  6.2235,
+                  4.3412
+                ],
+                [
+                  6.2235,
+                  1.6353
+                ]
+              ],
+              "area_m2": 22.4449,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "KITCHEN",
+                "DINING"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 5.8706,
+                "length_m": 6.3059,
+                "basis": "minimum_rotated_rectangle",
+                "confidence": 0.301
+              },
+              "uncertainty": {
+                "scale_source": "provided_scale_prior",
+                "scale_confidence": 0.35,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "minimum_rotated_rectangle",
+                "limitations": [
+                  "Physical scale is uncalibrated or low confidence; metric geometry is uncertain.",
+                  "Minimum-rectangle dimensions do not fully describe this irregular boundary.",
+                  "Multiple OCR labels share one open-plan polygon; no partition was fabricated."
+                ]
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T04:58:28.627543+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for KITCHEN",
+                "conflicting_values": []
+              }
+            },
+            "room_03": {
+              "id": "room_03",
+              "name": "Room 3",
+              "room_type": "general",
+              "polygon": [
+                [
+                  5.7765,
+                  5.4588
+                ],
+                [
+                  5.7294,
+                  5.9176
+                ],
+                [
+                  6.8,
+                  6.0
+                ],
+                [
+                  5.7294,
+                  6.1176
+                ],
+                [
+                  5.7765,
+                  6.6235
+                ],
+                [
+                  6.1412,
+                  6.6941
+                ],
+                [
+                  5.9294,
+                  7.3176
+                ],
+                [
+                  6.7765,
+                  7.3412
+                ],
+                [
+                  5.9294,
+                  7.6235
+                ],
+                [
+                  7.0353,
+                  7.6118
+                ],
+                [
+                  7.0353,
+                  6.7412
+                ],
+                [
+                  6.7529,
+                  6.7176
+                ],
+                [
+                  7.0353,
+                  6.6824
+                ],
+                [
+                  7.0353,
+                  5.4588
+                ]
+              ],
+              "area_m2": 2.2847,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Room 3"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 1.3059,
+                "length_m": 2.1647,
+                "basis": "minimum_rotated_rectangle",
+                "confidence": 0.301
+              },
+              "uncertainty": {
+                "scale_source": "provided_scale_prior",
+                "scale_confidence": 0.35,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "minimum_rotated_rectangle",
+                "limitations": [
+                  "Physical scale is uncalibrated or low confidence; metric geometry is uncertain.",
+                  "Minimum-rectangle dimensions do not fully describe this irregular boundary.",
+                  "Room function is unverified."
+                ]
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T04:58:28.629566+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Room 3",
+                "conflicting_values": []
+              }
+            },
+            "room_04": {
+              "id": "room_04",
+              "name": "Room 4",
+              "room_type": "general",
+              "polygon": [
+                [
+                  5.6471,
+                  0.7765
+                ],
+                [
+                  5.6471,
+                  1.5647
+                ],
+                [
+                  6.2824,
+                  1.5765
+                ],
+                [
+                  6.2824,
+                  2.4588
+                ],
+                [
+                  7.0353,
+                  2.4588
+                ],
+                [
+                  7.0353,
+                  0.7412
+                ]
+              ],
+              "area_m2": 1.7956,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Room 4"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 1.3882,
+                "length_m": 1.7176,
+                "basis": "minimum_rotated_rectangle",
+                "confidence": 0.301
+              },
+              "uncertainty": {
+                "scale_source": "provided_scale_prior",
+                "scale_confidence": 0.35,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "minimum_rotated_rectangle",
+                "limitations": [
+                  "Physical scale is uncalibrated or low confidence; metric geometry is uncertain.",
+                  "Minimum-rectangle dimensions do not fully describe this irregular boundary.",
+                  "Room function is unverified."
+                ]
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T04:58:28.630894+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Room 4",
+                "conflicting_values": []
+              }
+            }
+          },
+          "walls": {
+            "wall_001": {
+              "id": "wall_001",
+              "start": {
+                "x": 1.6074,
+                "y": 5.3176
+              },
+              "end": {
+                "x": 1.6074,
+                "y": 6.7647
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_002": {
+              "id": "wall_002",
+              "start": {
+                "x": 1.6743,
+                "y": 6.6901
+              },
+              "end": {
+                "x": 4.5801,
+                "y": 6.3725
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_003": {
+              "id": "wall_003",
+              "start": {
+                "x": 0.719,
+                "y": 6.9139
+              },
+              "end": {
+                "x": 4.5778,
+                "y": 6.3728
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_004": {
+              "id": "wall_004",
+              "start": {
+                "x": 0.6544,
+                "y": 0.7412
+              },
+              "end": {
+                "x": 0.6544,
+                "y": 6.4118
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_005": {
+              "id": "wall_005",
+              "start": {
+                "x": 0.6544,
+                "y": 6.9882
+              },
+              "end": {
+                "x": 0.6544,
+                "y": 11.8824
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_006": {
+              "id": "wall_006",
+              "start": {
+                "x": 0.7264,
+                "y": 11.9573
+              },
+              "end": {
+                "x": 6.8558,
+                "y": 12.2043
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_01"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_007": {
+              "id": "wall_007",
+              "start": {
+                "x": 6.9336,
+                "y": 12.1349
+              },
+              "end": {
+                "x": 7.1219,
+                "y": 9.5937
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_008": {
+              "id": "wall_008",
+              "start": {
+                "x": 5.6217,
+                "y": 10.3847
+              },
+              "end": {
+                "x": 7.0806,
+                "y": 9.6553
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_009": {
+              "id": "wall_009",
+              "start": {
+                "x": 5.6632,
+                "y": 10.3191
+              },
+              "end": {
+                "x": 5.7574,
+                "y": 5.5544
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_010": {
+              "id": "wall_010",
+              "start": {
+                "x": 1.6868,
+                "y": 5.2427
+              },
+              "end": {
+                "x": 5.6868,
+                "y": 5.478
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_011": {
+              "id": "wall_011",
+              "start": {
+                "x": 0.7099,
+                "y": 6.4842
+              },
+              "end": {
+                "x": 1.4511,
+                "y": 6.6842
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_012": {
+              "id": "wall_012",
+              "start": {
+                "x": 1.3485,
+                "y": 4.8844
+              },
+              "end": {
+                "x": 1.3956,
+                "y": 6.6138
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_013": {
+              "id": "wall_013",
+              "start": {
+                "x": 1.4193,
+                "y": 4.9573
+              },
+              "end": {
+                "x": 7.0311,
+                "y": 5.2749
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_014": {
+              "id": "wall_014",
+              "start": {
+                "x": 6.278,
+                "y": 4.2897
+              },
+              "end": {
+                "x": 7.0898,
+                "y": 5.1485
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_015": {
+              "id": "wall_015",
+              "start": {
+                "x": 6.2761,
+                "y": 1.5765
+              },
+              "end": {
+                "x": 6.2761,
+                "y": 4.3412
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_02, room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_016": {
+              "id": "wall_016",
+              "start": {
+                "x": 0.7414,
+                "y": 0.6672
+              },
+              "end": {
+                "x": 6.2355,
+                "y": 1.5613
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_017": {
+              "id": "wall_017",
+              "start": {
+                "x": 5.6548,
+                "y": 5.9099
+              },
+              "end": {
+                "x": 5.7019,
+                "y": 5.4511
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_018": {
+              "id": "wall_018",
+              "start": {
+                "x": 5.7352,
+                "y": 5.8428
+              },
+              "end": {
+                "x": 6.8058,
+                "y": 5.9252
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_019": {
+              "id": "wall_019",
+              "start": {
+                "x": 5.7212,
+                "y": 6.043
+              },
+              "end": {
+                "x": 6.7918,
+                "y": 5.9254
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_020": {
+              "id": "wall_020",
+              "start": {
+                "x": 5.6547,
+                "y": 6.1246
+              },
+              "end": {
+                "x": 5.7018,
+                "y": 6.6305
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_021": {
+              "id": "wall_021",
+              "start": {
+                "x": 5.7622,
+                "y": 6.6971
+              },
+              "end": {
+                "x": 6.1269,
+                "y": 6.7677
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_022": {
+              "id": "wall_022",
+              "start": {
+                "x": 5.8584,
+                "y": 7.2935
+              },
+              "end": {
+                "x": 6.0702,
+                "y": 6.67
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_023": {
+              "id": "wall_023",
+              "start": {
+                "x": 5.9273,
+                "y": 7.3926
+              },
+              "end": {
+                "x": 6.7744,
+                "y": 7.4162
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_024": {
+              "id": "wall_024",
+              "start": {
+                "x": 5.9531,
+                "y": 7.6947
+              },
+              "end": {
+                "x": 6.8002,
+                "y": 7.4124
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_025": {
+              "id": "wall_025",
+              "start": {
+                "x": 5.9302,
+                "y": 7.6985
+              },
+              "end": {
+                "x": 7.0361,
+                "y": 7.6868
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_026": {
+              "id": "wall_026",
+              "start": {
+                "x": 7.1103,
+                "y": 0.7412
+              },
+              "end": {
+                "x": 7.1103,
+                "y": 2.4588
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_027": {
+              "id": "wall_027",
+              "start": {
+                "x": 7.1103,
+                "y": 5.4588
+              },
+              "end": {
+                "x": 7.1103,
+                "y": 6.6824
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_028": {
+              "id": "wall_028",
+              "start": {
+                "x": 7.1103,
+                "y": 6.7412
+              },
+              "end": {
+                "x": 7.1103,
+                "y": 7.6118
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_029": {
+              "id": "wall_029",
+              "start": {
+                "x": 6.7467,
+                "y": 6.7923
+              },
+              "end": {
+                "x": 7.0291,
+                "y": 6.8159
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_030": {
+              "id": "wall_030",
+              "start": {
+                "x": 6.7622,
+                "y": 6.792
+              },
+              "end": {
+                "x": 7.0446,
+                "y": 6.7568
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_031": {
+              "id": "wall_031",
+              "start": {
+                "x": 5.7765,
+                "y": 5.3838
+              },
+              "end": {
+                "x": 7.0353,
+                "y": 5.3838
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_032": {
+              "id": "wall_032",
+              "start": {
+                "x": 5.5721,
+                "y": 0.7765
+              },
+              "end": {
+                "x": 5.5721,
+                "y": 1.5647
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_033": {
+              "id": "wall_033",
+              "start": {
+                "x": 5.6485,
+                "y": 1.4897
+              },
+              "end": {
+                "x": 6.2838,
+                "y": 1.5015
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_034": {
+              "id": "wall_034",
+              "start": {
+                "x": 6.2824,
+                "y": 2.5338
+              },
+              "end": {
+                "x": 7.0353,
+                "y": 2.5338
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_035": {
+              "id": "wall_035",
+              "start": {
+                "x": 5.6452,
+                "y": 0.7015
+              },
+              "end": {
+                "x": 7.0334,
+                "y": 0.6662
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:28.631893+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            }
+          },
+          "doors": {},
+          "windows": {
+            "window_01": {
+              "id": "window_01",
+              "position": {
+                "x": 6.2,
+                "y": 12.2588
+              },
+              "width": 1.176,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_006",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.3087,
+                "extracted_at": "2026-11-29T04:58:28.299460+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            }
+          },
+          "columns": {},
+          "beams": {},
+          "stairs": {},
+          "floor_slabs": {},
+          "ceilings": {},
+          "furniture": {},
+          "fixtures": {},
+          "provenance": {
+            "status": "AI_INFERRED",
+            "method": "GEOMETRIC_INFERENCE",
+            "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+            "confidence": 0.4,
+            "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+            "notes": "Floor region crop [154, 116, 642, 1123]; floor label from inferred_input_order; storey elevation is inferred from ordered floor heights",
+            "conflicting_values": []
+          }
+        },
+        "storey_02": {
+          "id": "storey_02",
+          "name": "Floor 2",
+          "elevation": 2.8,
+          "height": 2.8,
+          "rooms": {
+            "room_01": {
+              "id": "room_01",
+              "name": "Bedroom 1",
+              "room_type": "bedroom",
+              "polygon": [
+                [
+                  0.7647,
+                  0.7765
+                ],
+                [
+                  4.1765,
+                  8.1882
+                ],
+                [
+                  0.7647,
+                  8.3765
+                ],
+                [
+                  0.8471,
+                  11.8706
+                ],
+                [
+                  7.1647,
+                  11.8706
+                ],
+                [
+                  7.1647,
+                  8.2118
+                ],
+                [
+                  4.6824,
+                  8.4
+                ],
+                [
+                  7.1647,
+                  0.7765
+                ],
+                [
+                  3.0,
+                  4.0118
+                ],
+                [
+                  4.2,
+                  0.7765
+                ]
+              ],
+              "area_m2": 43.8693,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Bedroom 1",
+                "STORE",
+                "ROOM3",
+                "HALL"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 6.4,
+                "length_m": 11.0941,
+                "basis": "minimum_rotated_rectangle",
+                "confidence": 0.301
+              },
+              "uncertainty": {
+                "scale_source": "provided_scale_prior",
+                "scale_confidence": 0.35,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "minimum_rotated_rectangle",
+                "limitations": [
+                  "Physical scale is uncalibrated or low confidence; metric geometry is uncertain.",
+                  "Minimum-rectangle dimensions do not fully describe this irregular boundary.",
+                  "Multiple OCR labels share one open-plan polygon; no partition was fabricated."
+                ]
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T04:58:43.943732+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Bedroom 1",
+                "conflicting_values": []
+              }
+            }
+          },
+          "walls": {
+            "wall_001": {
+              "id": "wall_001",
+              "start": {
+                "x": 0.6966,
+                "y": 0.8079
+              },
+              "end": {
+                "x": 4.1084,
+                "y": 8.2196
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_002": {
+              "id": "wall_002",
+              "start": {
+                "x": 0.7688,
+                "y": 8.4514
+              },
+              "end": {
+                "x": 4.1806,
+                "y": 8.2631
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_003": {
+              "id": "wall_003",
+              "start": {
+                "x": 0.6897,
+                "y": 8.3783
+              },
+              "end": {
+                "x": 0.7721,
+                "y": 11.8724
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_004": {
+              "id": "wall_004",
+              "start": {
+                "x": 0.8471,
+                "y": 11.9456
+              },
+              "end": {
+                "x": 7.1647,
+                "y": 11.9456
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_02"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_005": {
+              "id": "wall_005",
+              "start": {
+                "x": 7.2397,
+                "y": 8.2118
+              },
+              "end": {
+                "x": 7.2397,
+                "y": 11.8706
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_006": {
+              "id": "wall_006",
+              "start": {
+                "x": 4.6881,
+                "y": 8.4748
+              },
+              "end": {
+                "x": 7.1704,
+                "y": 8.2866
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_007": {
+              "id": "wall_007",
+              "start": {
+                "x": 4.7537,
+                "y": 8.4232
+              },
+              "end": {
+                "x": 7.236,
+                "y": 0.7997
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_008": {
+              "id": "wall_008",
+              "start": {
+                "x": 2.954,
+                "y": 3.9526
+              },
+              "end": {
+                "x": 7.1187,
+                "y": 0.7173
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_009": {
+              "id": "wall_009",
+              "start": {
+                "x": 2.9297,
+                "y": 3.9857
+              },
+              "end": {
+                "x": 4.1297,
+                "y": 0.7504
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_010": {
+              "id": "wall_010",
+              "start": {
+                "x": 0.7647,
+                "y": 0.7015
+              },
+              "end": {
+                "x": 4.2,
+                "y": 0.7015
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "window_03"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            }
+          },
+          "doors": {},
+          "windows": {
+            "window_01": {
+              "id": "window_01",
+              "position": {
+                "x": 5.5647,
+                "y": 0.5
+              },
+              "width": 0.659,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": null,
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.4236,
+                "extracted_at": "2026-11-29T04:58:43.647820+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "window_02": {
+              "id": "window_02",
+              "position": {
+                "x": 1.9118,
+                "y": 12.2235
+              },
+              "width": 0.45,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_004",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.2816,
+                "extracted_at": "2026-11-29T04:58:43.647820+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "window_03": {
+              "id": "window_03",
+              "position": {
+                "x": 2.2882,
+                "y": 0.5118
+              },
+              "width": 1.682,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": "wall_010",
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+                "confidence": 0.2804,
+                "extracted_at": "2026-11-29T04:58:43.647820+00:00",
+                "notes": "Detected window via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            }
+          },
+          "columns": {},
+          "beams": {},
+          "stairs": {},
+          "floor_slabs": {},
+          "ceilings": {},
+          "furniture": {},
+          "fixtures": {},
+          "provenance": {
+            "status": "AI_INFERRED",
+            "method": "GEOMETRIC_INFERENCE",
+            "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+            "confidence": 0.4,
+            "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+            "notes": "Floor region crop [855, 116, 646, 1123]; floor label from inferred_input_order; storey elevation is inferred from ordered floor heights",
+            "conflicting_values": []
+          }
+        }
+      },
+      "roofs": {},
+      "footprint_polygon": [],
+      "total_area_m2": 103.7877,
+      "provenance": {
+        "status": "UNKNOWN",
+        "method": "DEFAULT_FALLBACK",
+        "source_document": null,
+        "confidence": 0.0,
+        "extracted_at": "2026-11-29T04:58:43.944731+00:00",
+        "notes": null,
+        "conflicting_values": []
+      }
+    }
+  },
+  "materials": {},
+  "metadata": {},
+  "created_at": "2026-11-29T04:58:43.944731+00:00",
+  "updated_at": "2026-11-29T04:58:43.944731+00:00"
+}

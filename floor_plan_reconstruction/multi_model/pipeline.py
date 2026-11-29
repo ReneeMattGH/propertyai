@@ -16,14 +16,22 @@
 from __future__ import annotations
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .fusion import DocumentClassifier, InformationFusionEngine, UncertaintyDetector, UncertaintyReport
 from .memory_manager import GPUMemoryManager
 from .orchestrator import ModelOrchestrator
-from .representation import CBRSerializer, Project
+from .representation import (
+    Building,
+    CBRSerializer,
+    ExtractionMethod,
+    Project,
+    ProvenanceRecord,
+    VerificationStatus,
+)
 from .services import (
     ArchitecturalGeometryEngine,
     ArchitecturalOCRExtractionService,
@@ -35,6 +43,7 @@ from .services import (
     ValidationReport,
     VisualIntelligenceService,
 )
+from .services.scale_calibration import extract_floor_plan_regions
 
 logger = logging.getLogger("multi_model.pipeline")
 
@@ -82,6 +91,24 @@ class CrestonReconstructionPipeline:
             svc.initialize()
             self.orchestrator.register_service(svc)
 
+    @staticmethod
+    def _floor_identity(raw_texts: List[Any], index: int) -> Tuple[str, int, str]:
+        compact_texts = [re.sub(r"\s+", "", str(item.text)).casefold() for item in raw_texts]
+        labels = (
+            (0, "Ground Floor", r"(?:groundfloor|floor00|floor0)(?!\d)"),
+            (1, "First Floor", r"(?:firstfloor|floor01|floor1)(?!\d)"),
+            (2, "Second Floor", r"(?:secondfloor|floor02|floor2)(?!\d)"),
+            (3, "Third Floor", r"(?:thirdfloor|floor03|floor3)(?!\d)"),
+        )
+        for rank, name, pattern in labels:
+            if any(re.search(pattern, text) for text in compact_texts):
+                return name, rank, "ocr_floor_label"
+        normalized_texts = [text.replace("eloor", "floor") for text in compact_texts]
+        for rank, name, pattern in labels:
+            if any(re.search(pattern, text) for text in normalized_texts):
+                return name, rank, "ocr_floor_label_normalized"
+        return f"Floor {index + 1}", index, "inferred_input_order"
+
     def run(
         self,
         input_files: List[str | Path],
@@ -92,93 +119,159 @@ class CrestonReconstructionPipeline:
         client_confirmed_dimensions: Optional[Dict[str, float]] = None,
     ) -> PipelineResult:
         """Execute the 10-step multi-model pipeline."""
+        import cv2
+
         out_path = Path(output_dir)
         out_path.mkdir(parents=True, exist_ok=True)
 
         logger.info("Starting Creston Reconstruction Pipeline for %s", project_name)
-
-        # Step 1: Ingestion
         if not input_files:
             raise ValueError("At least one input document is required")
         logger.info("[Step 1/10] Ingesting %d documents", len(input_files))
 
-        # Step 2: Classification
-        logger.info("[Step 2/10] Classifying input documents")
         classified_docs = DocumentClassifier.classify_bundle(input_files)
+        floor_docs = [document for document in classified_docs if document.category.value == "FLOOR_PLAN"]
+        if not floor_docs:
+            floor_docs = classified_docs[:1]
 
-        primary_floor_plan = next(
-            (d for d in classified_docs if d.category.value == "FLOOR_PLAN"),
-            classified_docs[0] if classified_docs else None,
-        )
+        region_specs = []
+        for document in floor_docs:
+            image_path = Path(document.file_path)
+            image = cv2.imread(str(image_path)) if image_path.exists() else None
+            if image is None:
+                raise ValueError(f"The floor plan is missing or unreadable: {image_path}")
+            for region_image, crop_px in extract_floor_plan_regions(image):
+                region_specs.append((image_path, region_image, crop_px))
 
-        import cv2
+        if len(region_specs) > 1 and client_confirmed_dimensions:
+            raise ValueError("Client-confirmed dimensions must be scoped to one floor; multi-floor input is ambiguous")
 
-        real_img = None
-        if primary_floor_plan and Path(primary_floor_plan.file_path).exists():
-            real_img = cv2.imread(str(primary_floor_plan.file_path))
-        if real_img is None:
-            raise ValueError("The primary floor plan is missing or unreadable")
+        reconstructed = []
+        for index, (image_path, region_image, crop_px) in enumerate(region_specs):
+            logger.info("[Step 2/10] Classifying floor region %d/%d", index + 1, len(region_specs))
+            floor_out = out_path if len(region_specs) == 1 else out_path / f"floor_{index + 1:02d}"
+            floor_out.mkdir(parents=True, exist_ok=True)
+            source_doc = str(image_path)
 
-        # Step 3: Model Inference (Sequential & Safe)
-        logger.info("[Step 3/10] Executing AI model inference")
-        vlm_proposal = self.orchestrator.execute_service(
-            "architectural_understanding",
-            real_img,
-            {"doc_type_hint": "floor_plan"},
-        )
+            logger.info("[Step 3/10] Executing AI model inference for %s", image_path.name)
+            vlm_proposal = self.orchestrator.execute_service(
+                "architectural_understanding",
+                region_image,
+                {"doc_type_hint": "floor_plan"},
+            )
+            segmentation_res = self.orchestrator.execute_service(
+                "drawing_segmentation",
+                region_image,
+                source_doc=source_doc,
+            )
+            ocr_dimensions = self.orchestrator.execute_service(
+                "ocr_extraction",
+                region_image,
+                scale_pixels_per_metre=scale_pixels_per_metre,
+                source_doc=source_doc,
+            )
+            raw_texts = list(self.ocr_service.last_raw_texts)
 
-        segmentation_res = self.orchestrator.execute_service(
-            "drawing_segmentation",
-            real_img,
-            source_doc=primary_floor_plan.file_path if primary_floor_plan else "default_plan",
-        )
+            calibrated_footprint = self.orchestrator.execute_service(
+                "scale_calibration",
+                region_image,
+                client_confirmed_dimensions=client_confirmed_dimensions if len(region_specs) == 1 else None,
+                ocr_dimensions=ocr_dimensions,
+                provided_scale_ppm=scale_pixels_per_metre,
+                segmentation_polygons=segmentation_res.polygons,
+                source_doc=source_doc,
+                visualization_path=floor_out / "calibrated_footprint.png",
+            )
+            effective_scale = (
+                calibrated_footprint.calibrated_ppm
+                if calibrated_footprint and getattr(calibrated_footprint, "calibrated_ppm", 0) > 0
+                else scale_pixels_per_metre
+            )
+            detected_openings = self.orchestrator.execute_service(
+                "opening_detection",
+                region_image,
+                scale_pixels_per_metre=effective_scale,
+                source_doc=source_doc,
+                visualization_path=floor_out / "detected_openings.png",
+            )
 
-        ocr_dimensions = self.orchestrator.execute_service(
-            "ocr_extraction",
-            real_img if primary_floor_plan is None else primary_floor_plan.file_path,
-            scale_pixels_per_metre=scale_pixels_per_metre,
-            source_doc=primary_floor_plan.file_path if primary_floor_plan else "default_plan",
-        )
+            logger.info("[Step 4/10] Fusing multi-source observations into CBR")
+            fusion_engine = InformationFusionEngine(project_id=project_id, project_name=project_name)
+            floor_project = fusion_engine.fuse(
+                proposal=vlm_proposal,
+                dimensions=ocr_dimensions,
+                polygons=segmentation_res.polygons,
+                scale_pixels_per_metre=effective_scale,
+                source_doc=source_doc,
+                client_confirmed_dimensions=client_confirmed_dimensions if len(region_specs) == 1 else None,
+                detected_openings=detected_openings,
+                image_input=region_image,
+                calibrated_footprint=calibrated_footprint,
+                ocr_annotations=raw_texts,
+                source_crop_px=crop_px,
+            )
+            storey = next(iter(next(iter(floor_project.buildings.values())).storeys.values()))
+            floor_name, floor_rank, label_source = self._floor_identity(raw_texts, index)
+            reconstructed.append({
+                "project": floor_project,
+                "storey": storey,
+                "floor_name": floor_name,
+                "floor_rank": floor_rank,
+                "input_index": index,
+                "label_source": label_source,
+                "source_document": source_doc,
+                "crop_px": crop_px,
+                "calibration": calibrated_footprint,
+            })
 
-        # Gate 4: External Wall Perimeter & Footprint Scale Calibration
-        calibrated_footprint = self.orchestrator.execute_service(
-            "scale_calibration",
-            real_img,
-            client_confirmed_dimensions=client_confirmed_dimensions,
-            ocr_dimensions=ocr_dimensions,
-            provided_scale_ppm=scale_pixels_per_metre,
-            segmentation_polygons=segmentation_res.polygons,
-            source_doc=primary_floor_plan.file_path if primary_floor_plan else "default_plan",
-            visualization_path=out_path / "calibrated_footprint.png",
-        )
-        effective_scale = (
-            calibrated_footprint.calibrated_ppm
-            if (calibrated_footprint and getattr(calibrated_footprint, "calibrated_ppm", 0) > 0)
-            else scale_pixels_per_metre
-        )
+        reconstructed.sort(key=lambda item: (item["floor_rank"], item["input_index"]))
+        if len(reconstructed) == 1:
+            project = reconstructed[0]["project"]
+            storey = reconstructed[0]["storey"]
+            storey.id = "storey_01"
+            storey.name = reconstructed[0]["floor_name"]
+        else:
+            project = Project(id=project_id, name=project_name)
+            building = Building(id="bldg_01", name="Main Building")
+            elevation = 0.0
+            for index, item in enumerate(reconstructed, start=1):
+                storey = item["storey"]
+                storey.id = f"storey_{index:02d}"
+                storey.name = item["floor_name"]
+                storey.elevation = elevation
+                storey.height = max(
+                    (room.ceiling_height for room in storey.rooms.values()),
+                    default=2.80,
+                )
+                elevation += storey.height
+                building.storeys[storey.id] = storey
+            building.calculate_total_area()
+            project.buildings[building.id] = building
 
-        detected_openings = self.orchestrator.execute_service(
-            "opening_detection",
-            real_img,
-            scale_pixels_per_metre=effective_scale,
-            source_doc=primary_floor_plan.file_path if primary_floor_plan else "default_plan",
-            visualization_path=out_path / "detected_openings.png",
-        )
-
-        # Step 4: Information Fusion
-        logger.info("[Step 4/10] Fusing multi-source observations into CBR")
-        fusion_engine = InformationFusionEngine(project_id=project_id, project_name=project_name)
-        project = fusion_engine.fuse(
-            proposal=vlm_proposal,
-            dimensions=ocr_dimensions,
-            polygons=segmentation_res.polygons,
-            scale_pixels_per_metre=effective_scale,
-            source_doc=primary_floor_plan.file_path if primary_floor_plan else "default_plan",
-            client_confirmed_dimensions=client_confirmed_dimensions,
-            detected_openings=detected_openings,
-            image_input=real_img,
-            calibrated_footprint=calibrated_footprint,
-        )
+        calibration_records = []
+        for item in reconstructed:
+            storey = item["storey"]
+            label_confidence = {
+                "ocr_floor_label": 0.75,
+                "ocr_floor_label_normalized": 0.65,
+            }.get(item["label_source"], 0.40)
+            storey.provenance = ProvenanceRecord(
+                status=VerificationStatus.AI_INFERRED,
+                method=ExtractionMethod.GEOMETRIC_INFERENCE,
+                source_document=item["source_document"],
+                confidence=label_confidence,
+                notes=(
+                    f"Floor region crop {list(item['crop_px'])}; floor label from {item['label_source']}; "
+                    "storey elevation is inferred from ordered floor heights"
+                ),
+            )
+            calibration_records.append({
+                "storey_id": storey.id,
+                "storey_name": storey.name,
+                "source_document": item["source_document"],
+                "crop_px": list(item["crop_px"]),
+                **item["calibration"].to_dict(),
+            })
 
         # Step 5: Uncertainty Detection
         logger.info("[Step 5/10] Scanning project for uncertainties and conflicts")
@@ -232,7 +325,9 @@ class CrestonReconstructionPipeline:
             "is_valid": validation_report.is_valid,
             "uncertainties": uncertainty_report.total_uncertainties,
             "glb_exported": glb_file.exists(),
-            "calibrated_footprint": calibrated_footprint.to_dict() if calibrated_footprint else None,
+            "floor_region_count": len(reconstructed),
+            "calibrated_footprint": calibration_records[0] if len(calibration_records) == 1 else None,
+            "calibrated_footprints": calibration_records,
         }
 
         logger.info("Reconstruction pipeline complete. Valid: %s", validation_report.is_valid)

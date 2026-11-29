@@ -1,0 +1,2123 @@
+{
+  "case_id": "plan_01",
+  "source": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+  "crop_px": [
+    0,
+    0,
+    1420,
+    1120
+  ],
+  "ppm": 94.56232040229885,
+  "raw_texts": [
+    {
+      "text": "Ground floor - 12.0 MAl.NTRAMCE scale 1:100",
+      "confidence": 0.9245151281356812,
+      "bbox": [
+        [
+          111.0,
+          53.0
+        ],
+        [
+          617.0,
+          53.0
+        ],
+        [
+          617.0,
+          73.0
+        ],
+        [
+          111.0,
+          73.0
+        ]
+      ]
+    },
+    {
+      "text": "Kitchen",
+      "confidence": 0.9998528361320496,
+      "bbox": [
+        [
+          968.0,
+          236.0
+        ],
+        [
+          1073.0,
+          239.0
+        ],
+        [
+          1072.0,
+          267.0
+        ],
+        [
+          967.0,
+          264.0
+        ]
+      ]
+    },
+    {
+      "text": "5.8 x 3.0 m",
+      "confidence": 0.9994955658912659,
+      "bbox": [
+        [
+          967.0,
+          271.0
+        ],
+        [
+          1074.0,
+          271.67
+        ],
+        [
+          1073.67,
+          290.0
+        ],
+        [
+          967.0,
+          289.0
+        ]
+      ]
+    },
+    {
+      "text": "Living Room",
+      "confidence": 0.9996530413627625,
+      "bbox": [
+        [
+          333.0,
+          317.0
+        ],
+        [
+          507.0,
+          319.0
+        ],
+        [
+          507.0,
+          347.0
+        ],
+        [
+          333.0,
+          345.0
+        ]
+      ]
+    },
+    {
+      "text": "6.2 x 4.6 m",
+      "confidence": 0.9955770373344421,
+      "bbox": [
+        [
+          364.0,
+          348.0
+        ],
+        [
+          477.0,
+          350.0
+        ],
+        [
+          477.0,
+          374.0
+        ],
+        [
+          364.0,
+          372.0
+        ]
+      ]
+    },
+    {
+      "text": "Dining",
+      "confidence": 0.9649713039398193,
+      "bbox": [
+        [
+          975.0,
+          544.0
+        ],
+        [
+          1067.0,
+          551.0
+        ],
+        [
+          1065.0,
+          580.0
+        ],
+        [
+          973.0,
+          573.0
+        ]
+      ]
+    },
+    {
+      "text": "5.8 x 3.2 m",
+      "confidence": 0.9996383786201477,
+      "bbox": [
+        [
+          964.0,
+          577.0
+        ],
+        [
+          1077.0,
+          580.0
+        ],
+        [
+          1077.0,
+          604.0
+        ],
+        [
+          963.0,
+          601.0
+        ]
+      ]
+    },
+    {
+      "text": "Master Bedroom",
+      "confidence": 0.9759417772293091,
+      "bbox": [
+        [
+          308.0,
+          766.0
+        ],
+        [
+          533.0,
+          768.0
+        ],
+        [
+          532.0,
+          796.0
+        ],
+        [
+          308.0,
+          794.0
+        ]
+      ]
+    },
+    {
+      "text": "6.2 x 4.4 m",
+      "confidence": 0.9952865839004517,
+      "bbox": [
+        [
+          364.0,
+          798.0
+        ],
+        [
+          477.0,
+          800.0
+        ],
+        [
+          477.0,
+          824.0
+        ],
+        [
+          364.0,
+          822.0
+        ]
+      ]
+    },
+    {
+      "text": "Bedroom 2",
+      "confidence": 0.9993448257446289,
+      "bbox": [
+        [
+          820.0,
+          848.0
+        ],
+        [
+          971.0,
+          848.0
+        ],
+        [
+          971.0,
+          876.0
+        ],
+        [
+          820.0,
+          876.0
+        ]
+      ]
+    },
+    {
+      "text": "Bathroom",
+      "confidence": 0.9997846484184265,
+      "bbox": [
+        [
+          1122.33,
+          850.33
+        ],
+        [
+          1249.0,
+          851.67
+        ],
+        [
+          1248.67,
+          873.33
+        ],
+        [
+          1122.0,
+          872.0
+        ]
+      ]
+    },
+    {
+      "text": "3.3 x 2.8 m",
+      "confidence": 0.9871681332588196,
+      "bbox": [
+        [
+          842.67,
+          881.33
+        ],
+        [
+          948.0,
+          881.33
+        ],
+        [
+          948.0,
+          899.33
+        ],
+        [
+          842.67,
+          899.33
+        ]
+      ]
+    },
+    {
+      "text": "2.5 x 2.8 m",
+      "confidence": 0.9992102980613708,
+      "bbox": [
+        [
+          1129.0,
+          877.0
+        ],
+        [
+          1243.0,
+          879.0
+        ],
+        [
+          1242.0,
+          903.0
+        ],
+        [
+          1128.0,
+          901.0
+        ]
+      ]
+    },
+    {
+      "text": "Ground floor - 12.0 MXI.ENTRANCE s",
+      "confidence": 0.889839231967926,
+      "bbox": [
+        [
+          112.0,
+          53.0
+        ],
+        [
+          510.67,
+          54.0
+        ],
+        [
+          510.33,
+          71.67
+        ],
+        [
+          111.67,
+          70.67
+        ]
+      ]
+    },
+    {
+      "text": " scale 1:100",
+      "confidence": 0.9630208611488342,
+      "bbox": [
+        [
+          500.0,
+          53.0
+        ],
+        [
+          615.0,
+          52.0
+        ],
+        [
+          615.33,
+          70.33
+        ],
+        [
+          500.33,
+          71.0
+        ]
+      ]
+    },
+    {
+      "text": "iind.",
+      "confidence": 0.7603670954704285,
+      "bbox": [
+        [
+          338.0,
+          320.33
+        ],
+        [
+          425.33,
+          321.0
+        ],
+        [
+          425.33,
+          334.0
+        ],
+        [
+          338.0,
+          333.0
+        ]
+      ]
+    },
+    {
+      "text": "D00",
+      "confidence": 0.6725152134895325,
+      "bbox": [
+        [
+          426.67,
+          320.33
+        ],
+        [
+          479.67,
+          323.33
+        ],
+        [
+          479.33,
+          334.0
+        ],
+        [
+          426.33,
+          331.33
+        ]
+      ]
+    },
+    {
+      "text": "Mdstel Deuroon",
+      "confidence": 0.7108861207962036,
+      "bbox": [
+        [
+          308.0,
+          784.0
+        ],
+        [
+          534.67,
+          784.0
+        ],
+        [
+          534.67,
+          796.0
+        ],
+        [
+          308.33,
+          796.67
+        ]
+      ]
+    },
+    {
+      "text": "Ground floor - 12.0 MAll.nTd",
+      "confidence": 0.9142619371414185,
+      "bbox": [
+        [
+          111.33,
+          53.67
+        ],
+        [
+          424.33,
+          53.67
+        ],
+        [
+          424.33,
+          71.67
+        ],
+        [
+          111.33,
+          71.67
+        ]
+      ]
+    },
+    {
+      "text": "Living",
+      "confidence": 0.9989533424377441,
+      "bbox": [
+        [
+          337.67,
+          317.0
+        ],
+        [
+          416.0,
+          323.0
+        ],
+        [
+          414.0,
+          349.33
+        ],
+        [
+          335.67,
+          343.33
+        ]
+      ]
+    },
+    {
+      "text": "6.2 x",
+      "confidence": 0.9719023704528809,
+      "bbox": [
+        [
+          366.33,
+          348.67
+        ],
+        [
+          419.67,
+          351.67
+        ],
+        [
+          418.33,
+          373.33
+        ],
+        [
+          365.33,
+          370.33
+        ]
+      ]
+    },
+    {
+      "text": "Master ",
+      "confidence": 0.9749927520751953,
+      "bbox": [
+        [
+          311.0,
+          769.33
+        ],
+        [
+          423.33,
+          770.0
+        ],
+        [
+          423.33,
+          794.0
+        ],
+        [
+          310.67,
+          793.33
+        ]
+      ]
+    },
+    {
+      "text": "6.2 x ",
+      "confidence": 0.9716330170631409,
+      "bbox": [
+        [
+          366.0,
+          799.67
+        ],
+        [
+          423.33,
+          800.67
+        ],
+        [
+          423.0,
+          821.0
+        ],
+        [
+          365.67,
+          820.0
+        ]
+      ]
+    },
+    {
+      "text": "itchen",
+      "confidence": 0.903430163860321,
+      "bbox": [
+        [
+          994.67,
+          239.33
+        ],
+        [
+          1069.67,
+          241.67
+        ],
+        [
+          1069.0,
+          265.67
+        ],
+        [
+          993.67,
+          263.33
+        ]
+      ]
+    },
+    {
+      "text": "x 3.0 m",
+      "confidence": 0.9468545913696289,
+      "bbox": [
+        [
+          1000.33,
+          270.33
+        ],
+        [
+          1073.0,
+          271.33
+        ],
+        [
+          1073.0,
+          290.33
+        ],
+        [
+          1000.0,
+          289.33
+        ]
+      ]
+    },
+    {
+      "text": "ining",
+      "confidence": 0.9993129968643188,
+      "bbox": [
+        [
+          995.33,
+          546.67
+        ],
+        [
+          1063.67,
+          553.0
+        ],
+        [
+          1061.33,
+          579.33
+        ],
+        [
+          993.0,
+          573.0
+        ]
+      ]
+    },
+    {
+      "text": "x 3.2 m",
+      "confidence": 0.9985332489013672,
+      "bbox": [
+        [
+          1000.33,
+          580.67
+        ],
+        [
+          1073.33,
+          581.67
+        ],
+        [
+          1073.33,
+          600.33
+        ],
+        [
+          1000.0,
+          599.33
+        ]
+      ]
+    }
+  ],
+  "semantic_labels": [
+    {
+      "text": "Master Bedroom",
+      "confidence": 0.9759417772293091,
+      "center": [
+        420.25,
+        781.0
+      ]
+    },
+    {
+      "text": "Living Room",
+      "confidence": 0.9996530413627625,
+      "center": [
+        420.0,
+        332.0
+      ]
+    },
+    {
+      "text": "Bathroom",
+      "confidence": 0.9997846484184265,
+      "center": [
+        1185.5,
+        861.8325
+      ]
+    },
+    {
+      "text": "Bedroom 2",
+      "confidence": 0.9993448257446289,
+      "center": [
+        895.5,
+        862.0
+      ]
+    },
+    {
+      "text": "Kitchen",
+      "confidence": 0.9998528361320496,
+      "center": [
+        1020.0,
+        251.5
+      ]
+    },
+    {
+      "text": "Living",
+      "confidence": 0.9989533424377441,
+      "center": [
+        375.83500000000004,
+        333.16499999999996
+      ]
+    },
+    {
+      "text": "Dining",
+      "confidence": 0.9649713039398193,
+      "center": [
+        1020.0,
+        562.0
+      ]
+    }
+  ],
+  "segmentation_counts": {
+    "door": 9,
+    "exterior_wall": 11,
+    "window": 8
+  },
+  "door_polygons": [
+    {
+      "index": 1,
+      "polygon": [
+        [
+          1295.0,
+          816.0
+        ],
+        [
+          1294.0,
+          818.0
+        ],
+        [
+          1295.0,
+          838.0
+        ],
+        [
+          1297.0,
+          837.0
+        ],
+        [
+          1297.0,
+          833.0
+        ],
+        [
+          1300.0,
+          830.0
+        ],
+        [
+          1304.0,
+          833.0
+        ],
+        [
+          1303.0,
+          837.0
+        ],
+        [
+          1306.0,
+          839.0
+        ],
+        [
+          1306.0,
+          833.0
+        ],
+        [
+          1308.0,
+          825.0
+        ],
+        [
+          1307.0,
+          819.0
+        ],
+        [
+          1305.0,
+          817.0
+        ],
+        [
+          1300.0,
+          818.0
+        ]
+      ],
+      "confidence": 0.7648488283157349,
+      "area_pixels": 215.0,
+      "score": [
+        0,
+        0,
+        0
+      ],
+      "components": []
+    },
+    {
+      "index": 2,
+      "polygon": [
+        [
+          746.0,
+          798.0
+        ],
+        [
+          718.0,
+          802.0
+        ],
+        [
+          716.0,
+          811.0
+        ],
+        [
+          702.0,
+          821.0
+        ],
+        [
+          696.0,
+          841.0
+        ],
+        [
+          695.0,
+          872.0
+        ],
+        [
+          702.0,
+          890.0
+        ],
+        [
+          718.0,
+          909.0
+        ],
+        [
+          729.0,
+          904.0
+        ],
+        [
+          745.0,
+          911.0
+        ],
+        [
+          762.0,
+          896.0
+        ],
+        [
+          773.0,
+          872.0
+        ],
+        [
+          773.0,
+          829.0
+        ],
+        [
+          763.0,
+          810.0
+        ]
+      ],
+      "confidence": 0.7648488283157349,
+      "area_pixels": 6931.5,
+      "score": [
+        0,
+        0,
+        0
+      ],
+      "components": []
+    },
+    {
+      "index": 3,
+      "polygon": [
+        [
+          825.0,
+          745.0
+        ],
+        [
+          860.0,
+          759.0
+        ],
+        [
+          900.0,
+          759.0
+        ],
+        [
+          925.0,
+          741.0
+        ],
+        [
+          921.0,
+          733.0
+        ],
+        [
+          923.0,
+          719.0
+        ],
+        [
+          896.0,
+          705.0
+        ],
+        [
+          861.0,
+          706.0
+        ],
+        [
+          830.0,
+          719.0
+        ],
+        [
+          831.0,
+          734.0
+        ]
+      ],
+      "confidence": 0.7648488283157349,
+      "area_pixels": 4309.0,
+      "score": [
+        0,
+        0,
+        0
+      ],
+      "components": []
+    },
+    {
+      "index": 4,
+      "polygon": [
+        [
+          1125.0,
+          742.0
+        ],
+        [
+          1166.0,
+          758.0
+        ],
+        [
+          1200.0,
+          759.0
+        ],
+        [
+          1209.0,
+          756.0
+        ],
+        [
+          1225.0,
+          741.0
+        ],
+        [
+          1221.0,
+          733.0
+        ],
+        [
+          1224.0,
+          719.0
+        ],
+        [
+          1195.0,
+          704.0
+        ],
+        [
+          1150.0,
+          705.0
+        ],
+        [
+          1129.0,
+          715.0
+        ],
+        [
+          1131.0,
+          733.0
+        ]
+      ],
+      "confidence": 0.7648488283157349,
+      "area_pixels": 4438.5,
+      "score": [
+        1,
+        1,
+        0
+      ],
+      "components": [
+        {
+          "bbox_px": [
+            975,
+            645,
+            228,
+            258
+          ],
+          "area_px": 56482,
+          "area_m2": 6.3165,
+          "labels": [
+            "Bathroom"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "polygon": [
+        [
+          302.0,
+          562.0
+        ],
+        [
+          285.0,
+          545.0
+        ],
+        [
+          249.0,
+          543.0
+        ],
+        [
+          212.0,
+          557.0
+        ],
+        [
+          209.0,
+          579.0
+        ],
+        [
+          218.0,
+          579.0
+        ],
+        [
+          246.0,
+          594.0
+        ],
+        [
+          279.0,
+          595.0
+        ],
+        [
+          299.0,
+          578.0
+        ]
+      ],
+      "confidence": 0.7648488283157349,
+      "area_pixels": 3770.0,
+      "score": [
+        0,
+        0,
+        0
+      ],
+      "components": []
+    },
+    {
+      "index": 6,
+      "polygon": [
+        [
+          734.0,
+          443.0
+        ],
+        [
+          721.0,
+          446.0
+        ],
+        [
+          717.0,
+          453.0
+        ],
+        [
+          703.0,
+          460.0
+        ],
+        [
+          700.0,
+          515.0
+        ],
+        [
+          707.0,
+          533.0
+        ],
+        [
+          729.0,
+          537.0
+        ],
+        [
+          735.0,
+          547.0
+        ],
+        [
+          746.0,
+          547.0
+        ],
+        [
+          764.0,
+          539.0
+        ],
+        [
+          764.0,
+          494.0
+        ],
+        [
+          747.0,
+          448.0
+        ]
+      ],
+      "confidence": 0.7648488283157349,
+      "area_pixels": 5429.5,
+      "score": [
+        0,
+        0,
+        0
+      ],
+      "components": []
+    },
+    {
+      "index": 7,
+      "polygon": [
+        [
+          1223.0,
+          400.0
+        ],
+        [
+          1195.0,
+          385.0
+        ],
+        [
+          1162.0,
+          384.0
+        ],
+        [
+          1134.0,
+          396.0
+        ],
+        [
+          1130.0,
+          414.0
+        ],
+        [
+          1123.0,
+          422.0
+        ],
+        [
+          1156.0,
+          437.0
+        ],
+        [
+          1198.0,
+          436.0
+        ],
+        [
+          1223.0,
+          419.0
+        ]
+      ],
+      "confidence": 0.7648488283157349,
+      "area_pixels": 4177.5,
+      "score": [
+        0,
+        0,
+        0
+      ],
+      "components": []
+    },
+    {
+      "index": 8,
+      "polygon": [
+        [
+          718.0,
+          220.0
+        ],
+        [
+          697.0,
+          245.0
+        ],
+        [
+          694.0,
+          297.0
+        ],
+        [
+          701.0,
+          313.0
+        ],
+        [
+          718.0,
+          327.0
+        ],
+        [
+          728.0,
+          322.0
+        ],
+        [
+          746.0,
+          327.0
+        ],
+        [
+          763.0,
+          308.0
+        ],
+        [
+          770.0,
+          264.0
+        ],
+        [
+          762.0,
+          240.0
+        ],
+        [
+          745.0,
+          223.0
+        ],
+        [
+          728.0,
+          225.0
+        ]
+      ],
+      "confidence": 0.7648488283157349,
+      "area_pixels": 6454.0,
+      "score": [
+        0,
+        0,
+        0
+      ],
+      "components": []
+    },
+    {
+      "index": 9,
+      "polygon": [
+        [
+          328.0,
+          103.0
+        ],
+        [
+          328.0,
+          119.0
+        ],
+        [
+          335.0,
+          126.0
+        ],
+        [
+          361.0,
+          133.0
+        ],
+        [
+          385.0,
+          130.0
+        ],
+        [
+          394.0,
+          121.0
+        ],
+        [
+          397.0,
+          110.0
+        ],
+        [
+          396.0,
+          103.0
+        ],
+        [
+          391.0,
+          100.0
+        ],
+        [
+          337.0,
+          99.0
+        ],
+        [
+          330.0,
+          100.0
+        ]
+      ],
+      "confidence": 0.7648488283157349,
+      "area_pixels": 1989.5,
+      "score": [
+        0,
+        0,
+        0
+      ],
+      "components": []
+    }
+  ],
+  "openings": [
+    {
+      "id": "window_01",
+      "kind": "window",
+      "position_m": {
+        "x": 1.1738,
+        "y": 3.0245
+      },
+      "span_m": [
+        {
+          "x": 1.1738,
+          "y": 2.2315
+        },
+        {
+          "x": 1.1738,
+          "y": 3.8175
+        }
+      ],
+      "width_m": 1.586,
+      "orientation": "vertical",
+      "confidence": 0.98,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": true,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "door_02",
+      "kind": "door",
+      "position_m": {
+        "x": 7.7304,
+        "y": 9.0522
+      },
+      "span_m": [
+        {
+          "x": 7.7304,
+          "y": 8.6292
+        },
+        {
+          "x": 7.7304,
+          "y": 9.4752
+        }
+      ],
+      "width_m": 0.846,
+      "orientation": "vertical",
+      "confidence": 0.936,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": false,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "door_03",
+      "kind": "door",
+      "position_m": {
+        "x": 7.7304,
+        "y": 2.9504
+      },
+      "span_m": [
+        {
+          "x": 7.7304,
+          "y": 2.4959
+        },
+        {
+          "x": 7.7304,
+          "y": 3.4049
+        }
+      ],
+      "width_m": 0.909,
+      "orientation": "vertical",
+      "confidence": 0.913,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": false,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "door_04",
+      "kind": "door",
+      "position_m": {
+        "x": 12.431,
+        "y": 4.3622
+      },
+      "span_m": [
+        {
+          "x": 11.95,
+          "y": 4.3622
+        },
+        {
+          "x": 12.912,
+          "y": 4.3622
+        }
+      ],
+      "width_m": 0.962,
+      "orientation": "horizontal",
+      "confidence": 0.911,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": false,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "door_05",
+      "kind": "door",
+      "position_m": {
+        "x": 3.8017,
+        "y": 1.1844
+      },
+      "span_m": [
+        {
+          "x": 3.3842,
+          "y": 1.1844
+        },
+        {
+          "x": 4.2192,
+          "y": 1.1844
+        }
+      ],
+      "width_m": 0.835,
+      "orientation": "horizontal",
+      "confidence": 0.907,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": false,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "door_06",
+      "kind": "door",
+      "position_m": {
+        "x": 2.6649,
+        "y": 6.0436
+      },
+      "span_m": [
+        {
+          "x": 2.1679,
+          "y": 6.0436
+        },
+        {
+          "x": 3.1619,
+          "y": 6.0436
+        }
+      ],
+      "width_m": 0.994,
+      "orientation": "horizontal",
+      "confidence": 0.904,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": false,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "door_07",
+      "kind": "door",
+      "position_m": {
+        "x": 12.4098,
+        "y": 7.7198
+      },
+      "span_m": [
+        {
+          "x": 11.8968,
+          "y": 7.7198
+        },
+        {
+          "x": 12.9228,
+          "y": 7.7198
+        }
+      ],
+      "width_m": 1.026,
+      "orientation": "horizontal",
+      "confidence": 0.903,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": false,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "door_08",
+      "kind": "door",
+      "position_m": {
+        "x": 9.2056,
+        "y": 7.7198
+      },
+      "span_m": [
+        {
+          "x": 8.6926,
+          "y": 7.7198
+        },
+        {
+          "x": 9.7186,
+          "y": 7.7198
+        }
+      ],
+      "width_m": 1.026,
+      "orientation": "horizontal",
+      "confidence": 0.899,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": false,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "door_09",
+      "kind": "door",
+      "position_m": {
+        "x": 7.7304,
+        "y": 5.2346
+      },
+      "span_m": [
+        {
+          "x": 7.7304,
+          "y": 4.8221
+        },
+        {
+          "x": 7.7304,
+          "y": 5.6471
+        }
+      ],
+      "width_m": 0.825,
+      "orientation": "vertical",
+      "confidence": 0.885,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": false,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "window_10",
+      "kind": "window",
+      "position_m": {
+        "x": 12.3834,
+        "y": 10.6808
+      },
+      "span_m": [
+        {
+          "x": 11.8124,
+          "y": 10.6808
+        },
+        {
+          "x": 12.9544,
+          "y": 10.6808
+        }
+      ],
+      "width_m": 1.142,
+      "orientation": "horizontal",
+      "confidence": 0.808,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": true,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "window_11",
+      "kind": "window",
+      "position_m": {
+        "x": 6.419,
+        "y": 1.1791
+      },
+      "span_m": [
+        {
+          "x": 5.795,
+          "y": 1.1791
+        },
+        {
+          "x": 7.043,
+          "y": 1.1791
+        }
+      ],
+      "width_m": 1.248,
+      "orientation": "horizontal",
+      "confidence": 0.792,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": true,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "window_12",
+      "kind": "window",
+      "position_m": {
+        "x": 3.6907,
+        "y": 10.6385
+      },
+      "span_m": [
+        {
+          "x": 2.6647,
+          "y": 10.6385
+        },
+        {
+          "x": 4.7167,
+          "y": 10.6385
+        }
+      ],
+      "width_m": 2.052,
+      "orientation": "horizontal",
+      "confidence": 0.742,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": true,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "door_13",
+      "kind": "door",
+      "position_m": {
+        "x": 6.768,
+        "y": 1.1844
+      },
+      "span_m": [
+        {
+          "x": 6.4085,
+          "y": 1.1844
+        },
+        {
+          "x": 7.1275,
+          "y": 1.1844
+        }
+      ],
+      "width_m": 0.719,
+      "orientation": "horizontal",
+      "confidence": 0.701,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": false,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "door_14",
+      "kind": "door",
+      "position_m": {
+        "x": 13.9432,
+        "y": 0.9729
+      },
+      "span_m": [
+        {
+          "x": 13.6432,
+          "y": 0.9729
+        },
+        {
+          "x": 14.2432,
+          "y": 0.9729
+        }
+      ],
+      "width_m": 0.6,
+      "orientation": "horizontal",
+      "confidence": 0.66,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": false,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "window_15",
+      "kind": "window",
+      "position_m": {
+        "x": 13.8639,
+        "y": 2.7971
+      },
+      "span_m": [
+        {
+          "x": 13.8639,
+          "y": 2.0621
+        },
+        {
+          "x": 13.8639,
+          "y": 3.5321
+        }
+      ],
+      "width_m": 1.47,
+      "orientation": "vertical",
+      "confidence": 0.656,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": true,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "window_16",
+      "kind": "window",
+      "position_m": {
+        "x": 13.8639,
+        "y": 6.1864
+      },
+      "span_m": [
+        {
+          "x": 13.8639,
+          "y": 5.4569
+        },
+        {
+          "x": 13.8639,
+          "y": 6.9159
+        }
+      ],
+      "width_m": 1.459,
+      "orientation": "vertical",
+      "confidence": 0.652,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": true,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "window_17",
+      "kind": "window",
+      "position_m": {
+        "x": 13.8639,
+        "y": 9.2373
+      },
+      "span_m": [
+        {
+          "x": 13.8639,
+          "y": 8.4918
+        },
+        {
+          "x": 13.8639,
+          "y": 9.9828
+        }
+      ],
+      "width_m": 1.491,
+      "orientation": "vertical",
+      "confidence": 0.644,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": true,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "window_18",
+      "kind": "window",
+      "position_m": {
+        "x": 4.4309,
+        "y": 10.7971
+      },
+      "span_m": [
+        {
+          "x": 4.2059,
+          "y": 10.7971
+        },
+        {
+          "x": 4.6559,
+          "y": 10.7971
+        }
+      ],
+      "width_m": 0.45,
+      "orientation": "horizontal",
+      "confidence": 0.603,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": true,
+      "is_uncertain": false,
+      "notes": ""
+    }
+  ],
+  "variants": {
+    "base": {
+      "score": [
+        0,
+        0,
+        0
+      ],
+      "components": []
+    },
+    "segmented_doors": {
+      "score": [
+        5,
+        5,
+        0
+      ],
+      "components": [
+        {
+          "bbox_px": [
+            25,
+            483,
+            595,
+            420
+          ],
+          "area_px": 244512,
+          "area_m2": 27.3441,
+          "labels": [
+            "Master Bedroom"
+          ]
+        },
+        {
+          "bbox_px": [
+            645,
+            325,
+            558,
+            295
+          ],
+          "area_px": 159160,
+          "area_m2": 17.7991,
+          "labels": [
+            "Dining"
+          ]
+        },
+        {
+          "bbox_px": [
+            645,
+            25,
+            558,
+            275
+          ],
+          "area_px": 149358,
+          "area_m2": 16.7029,
+          "labels": [
+            "Kitchen"
+          ]
+        },
+        {
+          "bbox_px": [
+            645,
+            645,
+            305,
+            255
+          ],
+          "area_px": 73384,
+          "area_m2": 8.2066,
+          "labels": [
+            "Bedroom 2"
+          ]
+        },
+        {
+          "bbox_px": [
+            975,
+            645,
+            228,
+            258
+          ],
+          "area_px": 56332,
+          "area_m2": 6.2997,
+          "labels": [
+            "Bathroom"
+          ]
+        }
+      ]
+    },
+    "semantic_only": {
+      "score": [
+        2,
+        7,
+        0
+      ],
+      "components": [
+        {
+          "bbox_px": [
+            23,
+            5,
+            1180,
+            898
+          ],
+          "area_px": 914003,
+          "area_m2": 102.2142,
+          "labels": [
+            "Master Bedroom",
+            "Living Room",
+            "Bedroom 2",
+            "Kitchen",
+            "Living",
+            "Dining"
+          ]
+        },
+        {
+          "bbox_px": [
+            975,
+            625,
+            228,
+            278
+          ],
+          "area_px": 59395,
+          "area_m2": 6.6422,
+          "labels": [
+            "Bathroom"
+          ]
+        }
+      ]
+    },
+    "semantic_after_segmented": {
+      "score": [
+        6,
+        7,
+        0
+      ],
+      "components": [
+        {
+          "bbox_px": [
+            23,
+            5,
+            597,
+            455
+          ],
+          "area_px": 254889,
+          "area_m2": 28.5046,
+          "labels": [
+            "Living Room",
+            "Living"
+          ]
+        },
+        {
+          "bbox_px": [
+            25,
+            483,
+            595,
+            420
+          ],
+          "area_px": 244512,
+          "area_m2": 27.3441,
+          "labels": [
+            "Master Bedroom"
+          ]
+        },
+        {
+          "bbox_px": [
+            645,
+            325,
+            558,
+            295
+          ],
+          "area_px": 159160,
+          "area_m2": 17.7991,
+          "labels": [
+            "Dining"
+          ]
+        },
+        {
+          "bbox_px": [
+            645,
+            25,
+            558,
+            275
+          ],
+          "area_px": 149358,
+          "area_m2": 16.7029,
+          "labels": [
+            "Kitchen"
+          ]
+        },
+        {
+          "bbox_px": [
+            645,
+            645,
+            305,
+            255
+          ],
+          "area_px": 73384,
+          "area_m2": 8.2066,
+          "labels": [
+            "Bedroom 2"
+          ]
+        },
+        {
+          "bbox_px": [
+            975,
+            645,
+            228,
+            258
+          ],
+          "area_px": 56332,
+          "area_m2": 6.2997,
+          "labels": [
+            "Bathroom"
+          ]
+        }
+      ]
+    }
+  },
+  "accepted_semantic_gaps": [
+    {
+      "orientation": "horizontal",
+      "start": [
+        212,
+        1
+      ],
+      "end": [
+        313,
+        1
+      ],
+      "leaf_evidence": 0.0
+    },
+    {
+      "orientation": "horizontal",
+      "start": [
+        1032,
+        621
+      ],
+      "end": [
+        1123,
+        621
+      ],
+      "leaf_evidence": 0.0
+    }
+  ],
+  "accepted_after_segmented_gaps": [
+    {
+      "orientation": "horizontal",
+      "start": [
+        212,
+        1
+      ],
+      "end": [
+        313,
+        1
+      ],
+      "leaf_evidence": 0.0
+    }
+  ],
+  "room_variants": {
+    "production": [
+      {
+        "name": "Master Bedroom",
+        "labels": [
+          "Master Bedroom",
+          "Living Room",
+          "Bedroom 2",
+          "Kitchen",
+          "Dining"
+        ],
+        "polygon_px": [
+          [
+            220.99721,
+            220.99721
+          ],
+          [
+            220.99721,
+            1094.998913
+          ],
+          [
+            1145.003468,
+            1094.998913
+          ],
+          [
+            1145.003468,
+            841.00452
+          ],
+          [
+            1017.003911,
+            816.002243
+          ],
+          [
+            1394.997874,
+            814.999882
+          ],
+          [
+            1394.997874,
+            220.99721
+          ],
+          [
+            841.00452,
+            220.99721
+          ],
+          [
+            840.00216,
+            328.996836
+          ]
+        ],
+        "area_m2": 103.00355273999999,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 0,
+          "accepted_detected_door_span_count": 2,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "Bathroom",
+        "labels": [
+          "Bathroom"
+        ],
+        "polygon_px": [
+          [
+            1170.99865,
+            841.00452
+          ],
+          [
+            1170.99865,
+            1094.998913
+          ],
+          [
+            1394.997874,
+            1094.998913
+          ],
+          [
+            1394.997874,
+            841.00452
+          ]
+        ],
+        "area_m2": 6.362596799999984,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 0,
+          "accepted_detected_door_span_count": 2,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      }
+    ],
+    "without_segmentation": [
+      {
+        "name": "Master Bedroom",
+        "labels": [
+          "Master Bedroom",
+          "Living Room",
+          "Bedroom 2",
+          "Kitchen",
+          "Dining"
+        ],
+        "polygon_px": [
+          [
+            220.99721,
+            220.99721
+          ],
+          [
+            220.99721,
+            1094.998913
+          ],
+          [
+            1145.003468,
+            1094.998913
+          ],
+          [
+            1145.003468,
+            841.00452
+          ],
+          [
+            1017.003911,
+            816.002243
+          ],
+          [
+            1394.997874,
+            814.999882
+          ],
+          [
+            1394.997874,
+            220.99721
+          ],
+          [
+            841.00452,
+            220.99721
+          ],
+          [
+            840.00216,
+            328.996836
+          ]
+        ],
+        "area_m2": 103.00355273999999,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 0,
+          "accepted_detected_door_span_count": 2,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "Bathroom",
+        "labels": [
+          "Bathroom"
+        ],
+        "polygon_px": [
+          [
+            1170.99865,
+            841.00452
+          ],
+          [
+            1170.99865,
+            1094.998913
+          ],
+          [
+            1394.997874,
+            1094.998913
+          ],
+          [
+            1394.997874,
+            841.00452
+          ]
+        ],
+        "area_m2": 6.362596799999984,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 0,
+          "accepted_detected_door_span_count": 2,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      }
+    ]
+  }
+}

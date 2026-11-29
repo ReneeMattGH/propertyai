@@ -1,0 +1,2053 @@
+{
+  "schema_version": "1.0.0",
+  "audit_name": "Creston Labs Level 3.10 Phase 1 Benchmark Provenance Audit",
+  "audit_date": "2026-11-29",
+  "status": "completed",
+  "purpose": "Preserve legacy claims while recording independently observed evidence and contradictions.",
+  "legacy_manifest": {
+    "path": "propertyai\\floor_plan_reconstruction\\benchmark\\ground_truth.json",
+    "sha256": "aa391b50756f3e12708e9439d5906b3d7df72c1fb95146aa8f04a0d2be3bb5f7",
+    "benchmark_name": "Creston Labs Level 3.5 Independent Validation Benchmark",
+    "created_at": "2026-11-27T11:42:00Z",
+    "modified_by_audit": false
+  },
+  "method": {
+    "visual_review": "All ten original drawings were inspected for floor count, labels, dimensions, and visible symbols.",
+    "file_checks": "Resolution, SHA-256, PNG/EXIF/XMP metadata, structural bounding boxes, synthetic identity, and SIFT/homography duplicate checks.",
+    "structural_bbox_note": "Algorithmic structural-wall bounds are measurements, not independently annotated architectural ground truth.",
+    "opening_note": "Door and window ground truth was not independently counted in Phase 1; legacy counts remain unverified.",
+    "external_source_note": "No external source URL, property record, or original upload was available for verification."
+  },
+  "summary": {
+    "file_count": 10,
+    "distinct_source_layouts": 8,
+    "synthetic_fixtures": [
+      "plan_01",
+      "plan_06"
+    ],
+    "duplicate_source_pairs": [
+      [
+        "plan_02",
+        "plan_03"
+      ],
+      [
+        "plan_04",
+        "plan_05"
+      ]
+    ],
+    "two_floor_composites": [
+      "plan_04",
+      "plan_05"
+    ],
+    "imperial_drawings": [
+      "plan_08"
+    ],
+    "physical_dimensions_supported": [
+      "plan_01",
+      "plan_06",
+      "plan_07",
+      "plan_08",
+      "plan_09",
+      "plan_10"
+    ],
+    "physical_dimensions_unsupported": [
+      "plan_02",
+      "plan_03",
+      "plan_04",
+      "plan_05"
+    ],
+    "external_origins_verified": [],
+    "legacy_resolution_claims_confirmed": 10,
+    "verdict": "The legacy set is not ten independent real drawings. It contains two synthetic fixtures, two duplicate-source pairs, two two-floor composites, unsupported dimensions, and unverifiable external provenance."
+  },
+  "duplicate_source_evidence": {
+    "plan_02_plan_03": {
+      "method": "SIFT ratio test at 0.75 followed by RANSAC homography at 5 px",
+      "keypoints_first": 509,
+      "keypoints_second": 714,
+      "ratio_matches": 296,
+      "homography_inliers": 259,
+      "homography_valid": true
+    },
+    "plan_04_plan_05": {
+      "method": "SIFT ratio test at 0.75 followed by RANSAC homography at 5 px",
+      "keypoints_first": 3828,
+      "keypoints_second": 1867,
+      "ratio_matches": 1430,
+      "homography_inliers": 913,
+      "homography_valid": true
+    }
+  },
+  "plans": {
+    "plan_01": {
+      "legacy_claims": {
+        "filename": "plan_01_creston_villa_12x9.png",
+        "provenance": "real_drafted_plan",
+        "resolution": [
+          1420,
+          1120
+        ],
+        "dimensions_m": {
+          "width": 12.0,
+          "length": 9.0
+        },
+        "room_count": 6,
+        "rooms": [
+          "Living Room",
+          "Kitchen",
+          "Dining",
+          "Master Bedroom",
+          "Bedroom 2",
+          "Bathroom"
+        ],
+        "wall_count": 22,
+        "door_count": 7,
+        "window_count": 8,
+        "text_annotations": [
+          "Living Room",
+          "Kitchen",
+          "Dining",
+          "Master Bedroom",
+          "Bedroom 2",
+          "Bathroom",
+          "12.0 x 9.0 m"
+        ]
+      },
+      "file_evidence": {
+        "path": "propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_01_creston_villa_12x9.png",
+        "sha256": "841e7db648e7f0acf5cbc1c885990dbe3ba83d99ea220ca3eaa6bc6adf206c53",
+        "resolution_px": [
+          1420,
+          1120
+        ],
+        "embedded_metadata": {
+          "format": "PNG",
+          "dpi": [],
+          "exif_user_comment": null,
+          "xmp_present": false,
+          "xmp_sha256": null,
+          "png_text_keys": []
+        },
+        "whole_image_structural_bbox_px": [
+          98,
+          98,
+          1225,
+          925
+        ]
+      },
+      "observed_evidence": {
+        "classification": "synthetic_metric_single_floor",
+        "original_source": {
+          "status": "verified_local_synthetic",
+          "creator_or_uploader": "Creston Labs local development",
+          "evidence": [
+            "Byte-for-byte identical to .audit/crestion-test-plan-12x9.png.",
+            ".audit/make_plan.py defines this exact 12 m x 9 m six-room drawing."
+          ]
+        },
+        "units": "metric",
+        "floor_count": 1,
+        "footprint_geometry": "rectangular",
+        "floors": [
+          {
+            "id": "ground",
+            "spaces": [
+              "Living Room",
+              "Kitchen",
+              "Dining",
+              "Master Bedroom",
+              "Bedroom 2",
+              "Bathroom"
+            ],
+            "space_count": 6,
+            "manual_crop_px": [
+              98,
+              98,
+              1225,
+              925
+            ],
+            "dimensions": [
+              {
+                "raw": "6.2 x 4.6 m",
+                "scope": "Living Room",
+                "normalized": {
+                  "width_m": 6.2,
+                  "length_m": 4.6,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "5.8 x 3.0 m",
+                "scope": "Kitchen",
+                "normalized": {
+                  "width_m": 5.8,
+                  "length_m": 3.0,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "5.8 x 3.2 m",
+                "scope": "Dining",
+                "normalized": {
+                  "width_m": 5.8,
+                  "length_m": 3.2,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "6.2 x 4.4 m",
+                "scope": "Master Bedroom",
+                "normalized": {
+                  "width_m": 6.2,
+                  "length_m": 4.4,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "3.3 x 2.8 m",
+                "scope": "Bedroom 2",
+                "normalized": {
+                  "width_m": 3.3,
+                  "length_m": 2.8,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "2.5 x 2.8 m",
+                "scope": "Bathroom",
+                "normalized": {
+                  "width_m": 2.5,
+                  "length_m": 2.8,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "Ground floor - 12.0 m x 9.0 m overall - scale 1:100",
+                "scope": "overall",
+                "normalized": {
+                  "width_m": 12.0,
+                  "length_m": 9.0,
+                  "area_m2": null
+                },
+                "basis": "drawing header; nominal values independently confirmed by generator source"
+              }
+            ],
+            "ambiguities": [
+              "The MAIN ENTRANCE caption overlaps part of the overall-dimension header."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              1225,
+              925
+            ]
+          }
+        ],
+        "physical_footprint": {
+          "width_m": 12.0,
+          "length_m": 9.0,
+          "bounding_area_m2": 108.0,
+          "basis": "generator geometry and nominal overall annotation"
+        },
+        "room_count_convention": "Six named enclosed rooms.",
+        "discrepancies": [
+          {
+            "field": "provenance",
+            "legacy_value": "real_drafted_plan",
+            "observed_value": "synthetic local fixture",
+            "status": "contradicted",
+            "explanation": "Exact pixel identity with the locally generated fixture disproves the real-plan claim."
+          },
+          {
+            "field": "text_annotations",
+            "legacy_value": "12.0 x 9.0 m",
+            "observed_value": "Header partly overlapped; generator confirms the nominal value",
+            "status": "qualified",
+            "explanation": "The numeric claim is supported, but the annotation is not cleanly visible as a standalone string."
+          }
+        ],
+        "confidence": {
+          "geometry": {
+            "level": "high",
+            "rationale": "Clean synthetic geometry and generator source are available."
+          },
+          "dimensions": {
+            "level": "high",
+            "rationale": "Overall and room dimensions are printed and generator-confirmed."
+          },
+          "rooms": {
+            "level": "high",
+            "rationale": "Six generator-defined rooms have clear labels."
+          },
+          "openings": {
+            "level": "low",
+            "rationale": "Legacy wall, door, and window counts have not been independently annotated."
+          },
+          "provenance": {
+            "level": "high",
+            "rationale": "Synthetic origin is proven by exact identity and generator source."
+          }
+        }
+      },
+      "synthetic_identity_check": {
+        "reference_path": ".audit\\crestion-test-plan-12x9.png",
+        "reference_sha256": "841e7db648e7f0acf5cbc1c885990dbe3ba83d99ea220ca3eaa6bc6adf206c53",
+        "same_shape": true,
+        "max_absolute_channel_difference": 0,
+        "identical_pixels": true
+      }
+    },
+    "plan_02": {
+      "legacy_claims": {
+        "filename": "plan_02_real_user_door_gaps.png",
+        "provenance": "real_user_upload_production",
+        "resolution": [
+          390,
+          796
+        ],
+        "dimensions_m": {
+          "width": 6.5,
+          "length": 13.3
+        },
+        "room_count": 4,
+        "rooms": [
+          "Living Room",
+          "Bedroom",
+          "Kitchen",
+          "Bathroom"
+        ],
+        "wall_count": 16,
+        "door_count": 4,
+        "window_count": 5,
+        "text_annotations": [
+          "Living",
+          "Bedroom",
+          "Kitchen",
+          "Bath"
+        ]
+      },
+      "file_evidence": {
+        "path": "propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_02_real_user_door_gaps.png",
+        "sha256": "61702e1ef3f056fa7f5f6536e32bf269ef259fc68cf67ade02194b2f8327e18e",
+        "resolution_px": [
+          390,
+          796
+        ],
+        "embedded_metadata": {
+          "format": "PNG",
+          "dpi": [
+            143.99259999999998,
+            143.99259999999998
+          ],
+          "exif_user_comment": null,
+          "xmp_present": true,
+          "xmp_sha256": "b8321ac07e7e3e52ae00b6580321e2ba14822b7d3c38f052ff7afa9c2454f4c7",
+          "png_text_keys": [
+            "XML:com.adobe.xmp",
+            "dpi",
+            "exif",
+            "icc_profile",
+            "xmp"
+          ]
+        },
+        "whole_image_structural_bbox_px": [
+          7,
+          62,
+          368,
+          650
+        ]
+      },
+      "observed_evidence": {
+        "classification": "single_floor_units_missing_duplicate_source",
+        "original_source": {
+          "status": "unknown_external_source",
+          "creator_or_uploader": null,
+          "evidence": [
+            "PNG EXIF/XMP UserComment is Screenshot.",
+            "SIFT/homography matches plan_03 as the same source layout at a different crop and resolution.",
+            "No source URL, property record, or original upload is recorded."
+          ]
+        },
+        "units": "not stated",
+        "floor_count": 1,
+        "footprint_geometry": "single-floor layout; independent boundary annotation pending",
+        "floors": [
+          {
+            "id": "ground",
+            "spaces": [
+              "Bedroom 2",
+              "Bathroom",
+              "Kitchen",
+              "Living Room",
+              "Bedroom 1",
+              "Entrance"
+            ],
+            "space_count": 6,
+            "manual_crop_px": [
+              7,
+              62,
+              368,
+              650
+            ],
+            "dimensions": [],
+            "ambiguities": [
+              "No physical dimensions or scale statement are visible.",
+              "Entrance is a labelled space but is not a habitable room."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              368,
+              650
+            ]
+          }
+        ],
+        "physical_footprint": null,
+        "room_count_convention": "Five habitable rooms plus one labelled Entrance space.",
+        "discrepancies": [
+          {
+            "field": "dimensions_m",
+            "legacy_value": {
+              "width": 6.5,
+              "length": 13.3
+            },
+            "observed_value": null,
+            "status": "unsupported",
+            "explanation": "No visible annotation or source record supports these physical dimensions."
+          },
+          {
+            "field": "room_count",
+            "legacy_value": 4,
+            "observed_value": 6,
+            "status": "contradicted",
+            "explanation": "The drawing contains five habitable rooms plus Entrance; the legacy four-room convention is undocumented."
+          },
+          {
+            "field": "rooms",
+            "legacy_value": [
+              "Living Room",
+              "Bedroom",
+              "Kitchen",
+              "Bathroom"
+            ],
+            "observed_value": [
+              "Bedroom 2",
+              "Bathroom",
+              "Kitchen",
+              "Living Room",
+              "Bedroom 1",
+              "Entrance"
+            ],
+            "status": "incomplete",
+            "explanation": "Legacy names omit Bedroom 1 and Entrance and merge the two bedrooms."
+          },
+          {
+            "field": "independence",
+            "legacy_value": "real_user_upload_production",
+            "observed_value": "same source layout as plan_03",
+            "status": "contradicted",
+            "explanation": "The files are not independent drawings despite different resolutions and crops."
+          }
+        ],
+        "confidence": {
+          "geometry": {
+            "level": "medium",
+            "rationale": "One layout is visible, but pixel boundaries have not been independently annotated."
+          },
+          "dimensions": {
+            "level": "none",
+            "rationale": "No physical scale evidence is visible."
+          },
+          "rooms": {
+            "level": "medium",
+            "rationale": "Six labels are legible; the Entrance counting convention is explicit here."
+          },
+          "openings": {
+            "level": "low",
+            "rationale": "Legacy opening counts are unverified."
+          },
+          "provenance": {
+            "level": "low",
+            "rationale": "Screenshot metadata exists, but the original production upload cannot be verified."
+          }
+        }
+      }
+    },
+    "plan_03": {
+      "legacy_claims": {
+        "filename": "plan_03_residential_suite.png",
+        "provenance": "real_production_suite",
+        "resolution": [
+          422,
+          745
+        ],
+        "dimensions_m": {
+          "width": 7.11,
+          "length": 11.53
+        },
+        "room_count": 6,
+        "rooms": [
+          "Living Area",
+          "Kitchen",
+          "Master Bedroom",
+          "Bedroom 2",
+          "Ensuite",
+          "Main Bathroom"
+        ],
+        "wall_count": 20,
+        "door_count": 6,
+        "window_count": 6,
+        "text_annotations": [
+          "Living",
+          "Kitchen",
+          "Bed 1",
+          "Bed 2",
+          "Bath"
+        ]
+      },
+      "file_evidence": {
+        "path": "propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_03_residential_suite.png",
+        "sha256": "2743dc6cebfebce5080e2b4cbc4d666cc83ec6ccac105d3952593a09e203dcae",
+        "resolution_px": [
+          422,
+          745
+        ],
+        "embedded_metadata": {
+          "format": "PNG",
+          "dpi": [
+            119.9896,
+            119.9896
+          ],
+          "exif_user_comment": null,
+          "xmp_present": false,
+          "xmp_sha256": null,
+          "png_text_keys": [
+            "dpi",
+            "gamma",
+            "srgb"
+          ]
+        },
+        "whole_image_structural_bbox_px": [
+          4,
+          7,
+          414,
+          732
+        ]
+      },
+      "observed_evidence": {
+        "classification": "single_floor_units_missing_duplicate_source",
+        "original_source": {
+          "status": "unknown_external_source",
+          "creator_or_uploader": null,
+          "evidence": [
+            "SIFT/homography matches plan_02 as the same source layout at a different crop and resolution.",
+            "No source URL, property record, or original upload is recorded."
+          ]
+        },
+        "units": "not stated",
+        "floor_count": 1,
+        "footprint_geometry": "single-floor layout; independent boundary annotation pending",
+        "floors": [
+          {
+            "id": "ground",
+            "spaces": [
+              "Bedroom 2",
+              "Bathroom",
+              "Kitchen",
+              "Living Room",
+              "Bedroom 1",
+              "Entrance"
+            ],
+            "space_count": 6,
+            "manual_crop_px": [
+              4,
+              7,
+              414,
+              732
+            ],
+            "dimensions": [],
+            "ambiguities": [
+              "No physical dimensions or scale statement are visible.",
+              "Entrance is a labelled space but is not a habitable room."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              414,
+              732
+            ]
+          }
+        ],
+        "physical_footprint": null,
+        "room_count_convention": "Five habitable rooms plus one labelled Entrance space.",
+        "discrepancies": [
+          {
+            "field": "dimensions_m",
+            "legacy_value": {
+              "width": 7.11,
+              "length": 11.53
+            },
+            "observed_value": null,
+            "status": "unsupported",
+            "explanation": "No visible annotation or source record supports these physical dimensions."
+          },
+          {
+            "field": "room_count",
+            "legacy_value": 6,
+            "observed_value": 6,
+            "status": "coincidental_match_with_wrong_convention",
+            "explanation": "Six is reached only by including Entrance; the legacy room list describes different spaces."
+          },
+          {
+            "field": "rooms",
+            "legacy_value": [
+              "Living Area",
+              "Kitchen",
+              "Master Bedroom",
+              "Bedroom 2",
+              "Ensuite",
+              "Main Bathroom"
+            ],
+            "observed_value": [
+              "Bedroom 2",
+              "Bathroom",
+              "Kitchen",
+              "Living Room",
+              "Bedroom 1",
+              "Entrance"
+            ],
+            "status": "contradicted",
+            "explanation": "The visible labels do not match the legacy names."
+          },
+          {
+            "field": "independence",
+            "legacy_value": "real_production_suite",
+            "observed_value": "same source layout as plan_02",
+            "status": "contradicted",
+            "explanation": "The files are not independent drawings despite different resolutions and crops."
+          }
+        ],
+        "confidence": {
+          "geometry": {
+            "level": "medium",
+            "rationale": "One layout is visible, but pixel boundaries have not been independently annotated."
+          },
+          "dimensions": {
+            "level": "none",
+            "rationale": "No physical scale evidence is visible."
+          },
+          "rooms": {
+            "level": "medium",
+            "rationale": "Six labels are legible; the Entrance counting convention is explicit here."
+          },
+          "openings": {
+            "level": "low",
+            "rationale": "Legacy opening counts are unverified."
+          },
+          "provenance": {
+            "level": "low",
+            "rationale": "The production-suite claim has no source record and the layout duplicates plan_02."
+          }
+        }
+      }
+    },
+    "plan_04": {
+      "legacy_claims": {
+        "filename": "plan_04_real_estate_screen.png",
+        "provenance": "real_estate_listing_capture",
+        "resolution": [
+          1650,
+          1278
+        ],
+        "dimensions_m": {
+          "width": 14.5,
+          "length": 11.2
+        },
+        "room_count": 5,
+        "rooms": [
+          "Open Living",
+          "Kitchen/Dining",
+          "Master Bedroom",
+          "Guest Bedroom",
+          "Bathroom"
+        ],
+        "wall_count": 18,
+        "door_count": 5,
+        "window_count": 7,
+        "text_annotations": [
+          "Living",
+          "Dining",
+          "Kitchen",
+          "Bedroom",
+          "Bath"
+        ]
+      },
+      "file_evidence": {
+        "path": "propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_04_real_estate_screen.png",
+        "sha256": "d1e1382e48da1ae94eec2ae847dd84bedceb6b0e15b87dc7867d5d346398c634",
+        "resolution_px": [
+          1650,
+          1278
+        ],
+        "embedded_metadata": {
+          "format": "PNG",
+          "dpi": [
+            143.99259999999998,
+            143.99259999999998
+          ],
+          "exif_user_comment": null,
+          "xmp_present": true,
+          "xmp_sha256": "624e8e7099ac3abc01cdd58cc4c6ebe96b5c14b809d1f95cf7bc8875795de096",
+          "png_text_keys": [
+            "XML:com.adobe.xmp",
+            "dpi",
+            "exif",
+            "icc_profile",
+            "xmp"
+          ]
+        },
+        "whole_image_structural_bbox_px": [
+          166,
+          128,
+          1323,
+          1051
+        ]
+      },
+      "observed_evidence": {
+        "classification": "two_floor_composite_units_missing_duplicate_source",
+        "original_source": {
+          "status": "unknown_external_source",
+          "creator_or_uploader": null,
+          "evidence": [
+            "PNG EXIF/XMP UserComment is Screenshot.",
+            "SIFT/homography matches plan_05 as the same two-floor source layout.",
+            "No listing URL or source document is recorded."
+          ]
+        },
+        "units": "not stated",
+        "floor_count": 2,
+        "footprint_geometry": "two floor plans side by side; each floor requires separate evaluation",
+        "floors": [
+          {
+            "id": "ground_left",
+            "spaces": [
+              "Kitchen/Dining",
+              "Store",
+              "WC",
+              "Store",
+              "Lounge"
+            ],
+            "space_count": 5,
+            "manual_crop_px": [
+              166,
+              128,
+              618,
+              1047
+            ],
+            "dimensions": [],
+            "ambiguities": [
+              "Store appears twice and must remain two distinct spaces.",
+              "No physical dimensions are visible."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              618,
+              1047
+            ]
+          },
+          {
+            "id": "first_right",
+            "spaces": [
+              "Bedroom 2",
+              "Bedroom 3",
+              "Bathroom",
+              "Hall",
+              "Store",
+              "Bedroom 1",
+              "W"
+            ],
+            "space_count": 7,
+            "manual_crop_px": [
+              869,
+              128,
+              620,
+              1051
+            ],
+            "dimensions": [],
+            "ambiguities": [
+              "W is an unexplained abbreviation or partial label.",
+              "No physical dimensions are visible."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              620,
+              1051
+            ]
+          }
+        ],
+        "physical_footprint": null,
+        "room_count_convention": "Twelve labelled spaces across two floors; five on the left and seven on the right.",
+        "discrepancies": [
+          {
+            "field": "floor_count",
+            "legacy_value": 1,
+            "observed_value": 2,
+            "status": "contradicted",
+            "explanation": "The image contains ground-floor and first-floor plans, not one building footprint."
+          },
+          {
+            "field": "dimensions_m",
+            "legacy_value": {
+              "width": 14.5,
+              "length": 11.2
+            },
+            "observed_value": null,
+            "status": "unsupported",
+            "explanation": "No dimensions are visible and the two floor widths must not be combined."
+          },
+          {
+            "field": "room_count",
+            "legacy_value": 5,
+            "observed_value": 12,
+            "status": "contradicted",
+            "explanation": "The legacy count covers only the left floor and omits its separate stores."
+          },
+          {
+            "field": "rooms",
+            "legacy_value": [
+              "Open Living",
+              "Kitchen/Dining",
+              "Master Bedroom",
+              "Guest Bedroom",
+              "Bathroom"
+            ],
+            "observed_value": "Five left-floor spaces and seven right-floor spaces",
+            "status": "contradicted",
+            "explanation": "Legacy names collapse two floors and do not match the visible labels."
+          },
+          {
+            "field": "independence",
+            "legacy_value": "real_estate_listing_capture",
+            "observed_value": "same source layout as plan_05",
+            "status": "contradicted",
+            "explanation": "No listing source is recorded and the image duplicates another benchmark layout."
+          }
+        ],
+        "confidence": {
+          "geometry": {
+            "level": "medium",
+            "rationale": "Two layouts are visible; per-floor polygons require independent annotation."
+          },
+          "dimensions": {
+            "level": "none",
+            "rationale": "No physical scale evidence is visible."
+          },
+          "rooms": {
+            "level": "medium",
+            "rationale": "Twelve labels are visible, but W is ambiguous and store labels repeat."
+          },
+          "openings": {
+            "level": "low",
+            "rationale": "Legacy opening counts are unverified."
+          },
+          "provenance": {
+            "level": "low",
+            "rationale": "The listing-capture claim lacks a source record and the layout duplicates plan_05."
+          }
+        }
+      }
+    },
+    "plan_05": {
+      "legacy_claims": {
+        "filename": "plan_05_house_layout.png",
+        "provenance": "real_architectural_house_capture",
+        "resolution": [
+          1200,
+          934
+        ],
+        "dimensions_m": {
+          "width": 13.8,
+          "length": 10.7
+        },
+        "room_count": 5,
+        "rooms": [
+          "Living Room",
+          "Kitchen/Meals",
+          "Master Bed",
+          "Bed 2",
+          "Bath"
+        ],
+        "wall_count": 19,
+        "door_count": 5,
+        "window_count": 6,
+        "text_annotations": [
+          "Living Room",
+          "Kitchen",
+          "Master Bed",
+          "Bed 2",
+          "Bath"
+        ]
+      },
+      "file_evidence": {
+        "path": "propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_05_house_layout.png",
+        "sha256": "af7df1a5c1060675e245a700d6bb337d95ec0effc9305daa5a115f62e053d190",
+        "resolution_px": [
+          1200,
+          934
+        ],
+        "embedded_metadata": {
+          "format": "PNG",
+          "dpi": [
+            143.99259999999998,
+            143.99259999999998
+          ],
+          "exif_user_comment": null,
+          "xmp_present": true,
+          "xmp_sha256": "6a7dd85819ebfc905708c0299c8b6efcd326b014bcaf15ca0027c455ba263d77",
+          "png_text_keys": [
+            "XML:com.adobe.xmp",
+            "dpi",
+            "exif",
+            "icc_profile",
+            "xmp"
+          ]
+        },
+        "whole_image_structural_bbox_px": [
+          109,
+          91,
+          980,
+          780
+        ]
+      },
+      "observed_evidence": {
+        "classification": "two_floor_composite_units_missing_duplicate_source",
+        "original_source": {
+          "status": "unknown_external_source",
+          "creator_or_uploader": null,
+          "evidence": [
+            "PNG EXIF/XMP UserComment is Screenshot.",
+            "SIFT/homography matches plan_04 as the same two-floor source layout.",
+            "No source document or property record is recorded."
+          ]
+        },
+        "units": "not stated",
+        "floor_count": 2,
+        "footprint_geometry": "two floor plans side by side; each floor requires separate evaluation",
+        "floors": [
+          {
+            "id": "ground_left",
+            "spaces": [
+              "Kitchen/Dining",
+              "Store",
+              "WC",
+              "Store",
+              "Lounge"
+            ],
+            "space_count": 5,
+            "manual_crop_px": [
+              109,
+              92,
+              458,
+              776
+            ],
+            "dimensions": [],
+            "ambiguities": [
+              "Store appears twice and must remain two distinct spaces.",
+              "No physical dimensions are visible."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              458,
+              776
+            ]
+          },
+          {
+            "id": "first_right",
+            "spaces": [
+              "Bedroom 2",
+              "Bedroom 3",
+              "Bathroom",
+              "Hall",
+              "Store",
+              "Bedroom 1",
+              "W"
+            ],
+            "space_count": 7,
+            "manual_crop_px": [
+              629,
+              91,
+              460,
+              780
+            ],
+            "dimensions": [],
+            "ambiguities": [
+              "W is an unexplained abbreviation or partial label.",
+              "No physical dimensions are visible."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              460,
+              780
+            ]
+          }
+        ],
+        "physical_footprint": null,
+        "room_count_convention": "Twelve labelled spaces across two floors; five on the left and seven on the right.",
+        "discrepancies": [
+          {
+            "field": "floor_count",
+            "legacy_value": 1,
+            "observed_value": 2,
+            "status": "contradicted",
+            "explanation": "The image contains ground-floor and first-floor plans, not one building footprint."
+          },
+          {
+            "field": "dimensions_m",
+            "legacy_value": {
+              "width": 13.8,
+              "length": 10.7
+            },
+            "observed_value": null,
+            "status": "unsupported",
+            "explanation": "No dimensions are visible and the two floor widths must not be combined."
+          },
+          {
+            "field": "room_count",
+            "legacy_value": 5,
+            "observed_value": 12,
+            "status": "contradicted",
+            "explanation": "The legacy count covers only part of one floor."
+          },
+          {
+            "field": "rooms",
+            "legacy_value": [
+              "Living Room",
+              "Kitchen/Meals",
+              "Master Bed",
+              "Bed 2",
+              "Bath"
+            ],
+            "observed_value": "Five left-floor spaces and seven right-floor spaces",
+            "status": "contradicted",
+            "explanation": "Legacy names collapse two floors and do not match the visible labels."
+          },
+          {
+            "field": "independence",
+            "legacy_value": "real_architectural_house_capture",
+            "observed_value": "same source layout as plan_04",
+            "status": "contradicted",
+            "explanation": "No source record exists and the image duplicates another benchmark layout."
+          }
+        ],
+        "confidence": {
+          "geometry": {
+            "level": "medium",
+            "rationale": "Two layouts are visible; per-floor polygons require independent annotation."
+          },
+          "dimensions": {
+            "level": "none",
+            "rationale": "No physical scale evidence is visible."
+          },
+          "rooms": {
+            "level": "medium",
+            "rationale": "Twelve labels are visible, but W is ambiguous and store labels repeat."
+          },
+          "openings": {
+            "level": "low",
+            "rationale": "Legacy opening counts are unverified."
+          },
+          "provenance": {
+            "level": "low",
+            "rationale": "The capture claim lacks a source record and the layout duplicates plan_04."
+          }
+        }
+      }
+    },
+    "plan_06": {
+      "legacy_claims": {
+        "filename": "plan_06_four_room_standard.png",
+        "provenance": "standard_architectural_loop",
+        "resolution": [
+          1000,
+          800
+        ],
+        "dimensions_m": {
+          "width": 10.0,
+          "length": 8.0
+        },
+        "room_count": 4,
+        "rooms": [
+          "Kitchen",
+          "Bedroom",
+          "Living Room",
+          "Bath"
+        ],
+        "wall_count": 8,
+        "door_count": 4,
+        "window_count": 0,
+        "text_annotations": [
+          "Kitchen",
+          "Bedroom",
+          "Living Room",
+          "Bath",
+          "12 m",
+          "9 m"
+        ]
+      },
+      "file_evidence": {
+        "path": "propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_06_four_room_standard.png",
+        "sha256": "0d2d93cf945660ace7a63ecda0d2afb2debbce349bb89b86bdb767a8ca7ac518",
+        "resolution_px": [
+          1000,
+          800
+        ],
+        "embedded_metadata": {
+          "format": "PNG",
+          "dpi": [],
+          "exif_user_comment": null,
+          "xmp_present": false,
+          "xmp_sha256": null,
+          "png_text_keys": []
+        },
+        "whole_image_structural_bbox_px": [
+          59,
+          59,
+          883,
+          663
+        ]
+      },
+      "observed_evidence": {
+        "classification": "synthetic_metric_single_floor",
+        "original_source": {
+          "status": "verified_local_synthetic",
+          "creator_or_uploader": "Creston Labs local development",
+          "evidence": [
+            "Dark-wall-mask IoU is 1.0 against create_test_floor_plan.py output.",
+            "The generator explicitly identifies this as a synthetic development fixture."
+          ]
+        },
+        "units": "metric",
+        "floor_count": 1,
+        "footprint_geometry": "rectangular",
+        "floors": [
+          {
+            "id": "ground",
+            "spaces": [
+              "Kitchen",
+              "Bedroom",
+              "Living Room",
+              "Bath"
+            ],
+            "space_count": 4,
+            "manual_crop_px": [
+              59,
+              59,
+              883,
+              663
+            ],
+            "dimensions": [
+              {
+                "raw": "12 m",
+                "scope": "overall width",
+                "normalized": {
+                  "width_m": 12.0,
+                  "length_m": null,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "9 m",
+                "scope": "overall length",
+                "normalized": {
+                  "width_m": null,
+                  "length_m": 9.0,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              }
+            ],
+            "ambiguities": [
+              "Minor raster changes distinguish this file from the current generator output, but the structural mask is identical."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              883,
+              663
+            ]
+          }
+        ],
+        "physical_footprint": {
+          "width_m": 12.0,
+          "length_m": 9.0,
+          "bounding_area_m2": 108.0,
+          "basis": "visible overall dimensions and generator geometry"
+        },
+        "room_count_convention": "Four named rooms.",
+        "discrepancies": [
+          {
+            "field": "dimensions_m",
+            "legacy_value": {
+              "width": 10.0,
+              "length": 8.0
+            },
+            "observed_value": {
+              "width": 12.0,
+              "length": 9.0
+            },
+            "status": "contradicted",
+            "explanation": "The drawing visibly states 12 m and 9 m; the generator uses the same nominal footprint."
+          },
+          {
+            "field": "provenance",
+            "legacy_value": "standard_architectural_loop",
+            "observed_value": "synthetic local fixture",
+            "status": "contradicted",
+            "explanation": "The matching local generator proves synthetic origin; no external source is recorded."
+          }
+        ],
+        "confidence": {
+          "geometry": {
+            "level": "high",
+            "rationale": "Clean synthetic geometry and a matching generator are available."
+          },
+          "dimensions": {
+            "level": "high",
+            "rationale": "Visible overall dimensions agree with generator geometry."
+          },
+          "rooms": {
+            "level": "high",
+            "rationale": "Four rooms are clearly labelled and generator-defined."
+          },
+          "openings": {
+            "level": "low",
+            "rationale": "Legacy opening counts have not been independently annotated."
+          },
+          "provenance": {
+            "level": "high",
+            "rationale": "Synthetic origin is proven by matching generator structure."
+          }
+        }
+      },
+      "synthetic_identity_check": {
+        "generator_path": "propertyai/floor_plan_reconstruction/create_test_floor_plan.py",
+        "same_shape": true,
+        "mean_absolute_channel_difference": 0.12879875,
+        "changed_pixel_percent": 0.5305,
+        "actual_dark_pixels": 38781,
+        "generated_dark_pixels": 38781,
+        "dark_wall_mask_iou": 1.0
+      }
+    },
+    "plan_07": {
+      "legacy_claims": {
+        "filename": "plan_07_compact_suite.png",
+        "provenance": "compact_urban_apartment",
+        "resolution": [
+          800,
+          600
+        ],
+        "dimensions_m": {
+          "width": 8.0,
+          "length": 6.0
+        },
+        "room_count": 3,
+        "rooms": [
+          "Studio Living",
+          "Bedroom",
+          "Bathroom"
+        ],
+        "wall_count": 8,
+        "door_count": 3,
+        "window_count": 3,
+        "text_annotations": [
+          "Living",
+          "Bedroom",
+          "Bath"
+        ]
+      },
+      "file_evidence": {
+        "path": "propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_07_compact_suite.png",
+        "sha256": "c7e2c13b1ab1e2d24696bc9d20c81c3ebc51b16ed99e25c98c6867fdfff41258",
+        "resolution_px": [
+          800,
+          600
+        ],
+        "embedded_metadata": {
+          "format": "PNG",
+          "dpi": [],
+          "exif_user_comment": null,
+          "xmp_present": false,
+          "xmp_sha256": null,
+          "png_text_keys": []
+        },
+        "whole_image_structural_bbox_px": [
+          47,
+          47,
+          707,
+          507
+        ]
+      },
+      "observed_evidence": {
+        "classification": "single_floor_metric_ambiguous_space",
+        "original_source": {
+          "status": "unknown_external_source",
+          "creator_or_uploader": null,
+          "evidence": [
+            "No useful embedded provenance metadata or source record is present."
+          ]
+        },
+        "units": "metric",
+        "floor_count": 1,
+        "footprint_geometry": "rectangular with an unlabeled lower-left space",
+        "floors": [
+          {
+            "id": "ground",
+            "spaces": [
+              "Living Room",
+              "Kitchen",
+              "Bedroom",
+              "Bath",
+              "Unlabeled lower-left space"
+            ],
+            "space_count": 5,
+            "manual_crop_px": [
+              47,
+              47,
+              707,
+              507
+            ],
+            "dimensions": [
+              {
+                "raw": "10 m",
+                "scope": "overall width",
+                "normalized": {
+                  "width_m": 10.0,
+                  "length_m": null,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "8 m",
+                "scope": "overall length",
+                "normalized": {
+                  "width_m": null,
+                  "length_m": 8.0,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              }
+            ],
+            "ambiguities": [
+              "The lower-left enclosed area has no visible label or confirmed room function."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              707,
+              507
+            ]
+          }
+        ],
+        "physical_footprint": {
+          "width_m": 10.0,
+          "length_m": 8.0,
+          "bounding_area_m2": 80.0,
+          "basis": "visible overall dimensions"
+        },
+        "room_count_convention": "Four named rooms plus one plausible unlabeled enclosed space.",
+        "discrepancies": [
+          {
+            "field": "dimensions_m",
+            "legacy_value": {
+              "width": 8.0,
+              "length": 6.0
+            },
+            "observed_value": {
+              "width": 10.0,
+              "length": 8.0
+            },
+            "status": "contradicted",
+            "explanation": "Visible overall annotations contradict the legacy dimensions."
+          },
+          {
+            "field": "room_count",
+            "legacy_value": 3,
+            "observed_value": 5,
+            "status": "contradicted",
+            "explanation": "Four named spaces and an additional enclosed lower-left space are visible."
+          },
+          {
+            "field": "rooms",
+            "legacy_value": [
+              "Studio Living",
+              "Bedroom",
+              "Bathroom"
+            ],
+            "observed_value": [
+              "Living Room",
+              "Kitchen",
+              "Bedroom",
+              "Bath",
+              "Unlabeled lower-left space"
+            ],
+            "status": "incomplete",
+            "explanation": "Legacy metadata omits Kitchen and the unlabeled space and renames Living Room."
+          },
+          {
+            "field": "window_count",
+            "legacy_value": 3,
+            "observed_value": "not independently visible",
+            "status": "unsupported",
+            "explanation": "No unambiguous window symbols were identified during visual review."
+          }
+        ],
+        "confidence": {
+          "geometry": {
+            "level": "medium",
+            "rationale": "The overall boundary is clear; the lower-left space needs independent annotation."
+          },
+          "dimensions": {
+            "level": "high",
+            "rationale": "Overall dimensions are visible and consistent with the drawing."
+          },
+          "rooms": {
+            "level": "medium",
+            "rationale": "Four labels are clear; the fifth space has no label."
+          },
+          "openings": {
+            "level": "low",
+            "rationale": "Legacy door and window counts are unverified."
+          },
+          "provenance": {
+            "level": "low",
+            "rationale": "No external origin is recorded."
+          }
+        }
+      }
+    },
+    "plan_08": {
+      "legacy_claims": {
+        "filename": "plan_08_modern_villa_luxury.png",
+        "provenance": "modern_luxury_architectural_plan",
+        "resolution": [
+          1536,
+          1024
+        ],
+        "dimensions_m": {
+          "width": 18.0,
+          "length": 12.0
+        },
+        "room_count": 6,
+        "rooms": [
+          "Great Room",
+          "Gourmet Kitchen",
+          "Master Suite",
+          "Guest Suite",
+          "Spa Bath",
+          "Terrace"
+        ],
+        "wall_count": 24,
+        "door_count": 8,
+        "window_count": 12,
+        "text_annotations": [
+          "Great Room",
+          "Kitchen",
+          "Master Suite",
+          "Bath"
+        ]
+      },
+      "file_evidence": {
+        "path": "propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_08_modern_villa_luxury.png",
+        "sha256": "c05fd94910e1beae94d111c979c5f7bf91b1f3154d9fdddffbe5b1f0473ffedf",
+        "resolution_px": [
+          1536,
+          1024
+        ],
+        "embedded_metadata": {
+          "format": "PNG",
+          "dpi": [],
+          "exif_user_comment": null,
+          "xmp_present": false,
+          "xmp_sha256": null,
+          "png_text_keys": []
+        },
+        "whole_image_structural_bbox_px": [
+          268,
+          68,
+          1007,
+          723
+        ]
+      },
+      "observed_evidence": {
+        "classification": "single_floor_imperial_documented",
+        "original_source": {
+          "status": "unknown_external_source",
+          "creator_or_uploader": null,
+          "evidence": [
+            "No useful embedded provenance metadata or source record is present."
+          ]
+        },
+        "units": "imperial",
+        "floor_count": 1,
+        "footprint_geometry": "rectangular",
+        "floors": [
+          {
+            "id": "ground",
+            "spaces": [
+              "Utility",
+              "Kitchen",
+              "Bedroom 3",
+              "Bedroom 2",
+              "Toilet 2",
+              "Toilet 1",
+              "Dining",
+              "Living Room",
+              "Foyer",
+              "Porch",
+              "Bedroom 1"
+            ],
+            "space_count": 11,
+            "manual_crop_px": [
+              268,
+              68,
+              1007,
+              723
+            ],
+            "dimensions": [
+              {
+                "raw": "50'-0\" x 40'-0\"",
+                "scope": "overall",
+                "normalized": {
+                  "width_m": 15.24,
+                  "length_m": 12.192,
+                  "area_m2": null
+                },
+                "basis": "exact imperial conversion: 1 ft = 0.3048 m"
+              },
+              {
+                "raw": "1420 SQ.FT.",
+                "scope": "printed built-up area",
+                "normalized": {
+                  "width_m": null,
+                  "length_m": null,
+                  "area_m2": 131.9223168
+                },
+                "basis": "exact imperial conversion: 1 ft² = 0.09290304 m²"
+              },
+              {
+                "raw": "6'-0\" x 8'-0\"",
+                "scope": "Utility",
+                "normalized": {
+                  "width_m": 1.8288,
+                  "length_m": 2.4384,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "12'-0\" x 8'-0\"",
+                "scope": "Kitchen",
+                "normalized": {
+                  "width_m": 3.6576,
+                  "length_m": 2.4384,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "10'-0\" x 11'-0\"",
+                "scope": "Bedroom 3",
+                "normalized": {
+                  "width_m": 3.048,
+                  "length_m": 3.3528,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "12'-0\" x 11'-0\"",
+                "scope": "Bedroom 2",
+                "normalized": {
+                  "width_m": 3.6576,
+                  "length_m": 3.3528,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "8'-0\" x 5'-0\"",
+                "scope": "Toilet 2",
+                "normalized": {
+                  "width_m": 2.4384,
+                  "length_m": 1.524,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "8'-0\" x 5'-0\"",
+                "scope": "Toilet 1",
+                "normalized": {
+                  "width_m": 2.4384,
+                  "length_m": 1.524,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "14'-0\" x 10'-0\"",
+                "scope": "Dining",
+                "normalized": {
+                  "width_m": 4.2672,
+                  "length_m": 3.048,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "14'-0\" x 12'-0\"",
+                "scope": "Living Room",
+                "normalized": {
+                  "width_m": 4.2672,
+                  "length_m": 3.6576,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "6'-0\" x 10'-0\"",
+                "scope": "Foyer",
+                "normalized": {
+                  "width_m": 1.8288,
+                  "length_m": 3.048,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "10'-0\" x 6'-0\"",
+                "scope": "Porch",
+                "normalized": {
+                  "width_m": 3.048,
+                  "length_m": 1.8288,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              },
+              {
+                "raw": "14'-0\" x 11'-0\"",
+                "scope": "Bedroom 1",
+                "normalized": {
+                  "width_m": 4.2672,
+                  "length_m": 3.3528,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              }
+            ],
+            "ambiguities": [
+              "Bedroom 1 is printed as 14'-0\" x 11'-0\"; preserve this value rather than silently correcting it.",
+              "The 50 ft x 40 ft outer rectangle is 2000 sq ft, while the printed built-up area is 1420 sq ft; these are different scopes.",
+              "Porch is a labelled semi-outdoor space and must not be silently counted as an enclosed room."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              1007,
+              723
+            ]
+          }
+        ],
+        "physical_footprint": {
+          "width_m": 15.24,
+          "length_m": 12.192,
+          "bounding_area_m2": 185.80608,
+          "printed_built_up_area_m2": 131.9223168,
+          "basis": "exact conversion of visible 50'-0\" x 40'-0\" and 1420 SQ.FT. annotations"
+        },
+        "room_count_convention": "Eleven labelled spaces, including Porch; enclosed-room count depends on an explicit Porch policy.",
+        "discrepancies": [
+          {
+            "field": "units",
+            "legacy_value": "metric dimensions_m",
+            "observed_value": "imperial drawing annotations",
+            "status": "omitted",
+            "explanation": "The original feet/inches and square-foot values must be preserved alongside metre conversions."
+          },
+          {
+            "field": "dimensions_m",
+            "legacy_value": {
+              "width": 18.0,
+              "length": 12.0
+            },
+            "observed_value": {
+              "width": 15.24,
+              "length": 12.192
+            },
+            "status": "contradicted",
+            "explanation": "The visible overall annotation converts to 15.24 m x 12.192 m, not the legacy values."
+          },
+          {
+            "field": "room_count",
+            "legacy_value": 6,
+            "observed_value": 11,
+            "status": "contradicted",
+            "explanation": "Eleven labelled spaces are visible, including two toilets, foyer, and porch."
+          },
+          {
+            "field": "rooms",
+            "legacy_value": [
+              "Great Room",
+              "Gourmet Kitchen",
+              "Master Suite",
+              "Guest Suite",
+              "Spa Bath",
+              "Terrace"
+            ],
+            "observed_value": "Eleven differently named labelled spaces",
+            "status": "contradicted",
+            "explanation": "Legacy names do not correspond to the visible drawing."
+          }
+        ],
+        "confidence": {
+          "geometry": {
+            "level": "medium",
+            "rationale": "A clear single-floor layout is visible; independent polygon annotation is pending."
+          },
+          "dimensions": {
+            "level": "medium",
+            "rationale": "Overall and room dimensions are explicit, but Bedroom 1's printed value is unusual and area scope differs."
+          },
+          "rooms": {
+            "level": "medium",
+            "rationale": "Eleven labels are legible; Porch requires a counting policy."
+          },
+          "openings": {
+            "level": "low",
+            "rationale": "Legacy opening counts are unverified."
+          },
+          "provenance": {
+            "level": "low",
+            "rationale": "No external origin is recorded."
+          }
+        }
+      }
+    },
+    "plan_09": {
+      "legacy_claims": {
+        "filename": "plan_09_l_shaped_duplex.png",
+        "provenance": "reentrant_l_shaped_duplex",
+        "resolution": [
+          1100,
+          900
+        ],
+        "dimensions_m": {
+          "width": 11.0,
+          "length": 9.0
+        },
+        "room_count": 5,
+        "rooms": [
+          "Living Room",
+          "Kitchen",
+          "Master Bedroom",
+          "Bedroom 2",
+          "Bathroom"
+        ],
+        "wall_count": 12,
+        "door_count": 4,
+        "window_count": 4,
+        "text_annotations": [
+          "Living Room",
+          "Kitchen",
+          "Master Bedroom",
+          "Bedroom 2",
+          "Bathroom",
+          "11.0 m x 9.0 m"
+        ]
+      },
+      "file_evidence": {
+        "path": "propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+        "sha256": "f6dbcd2af7c9872a5cb01cb08793d4dbf86ab0eba84dffd6b73f4c329c7a80f9",
+        "resolution_px": [
+          1100,
+          900
+        ],
+        "embedded_metadata": {
+          "format": "PNG",
+          "dpi": [],
+          "exif_user_comment": null,
+          "xmp_present": false,
+          "xmp_sha256": null,
+          "png_text_keys": []
+        },
+        "whole_image_structural_bbox_px": [
+          74,
+          74,
+          953,
+          753
+        ]
+      },
+      "observed_evidence": {
+        "classification": "single_floor_metric_l_shaped",
+        "original_source": {
+          "status": "unknown_external_source",
+          "creator_or_uploader": null,
+          "evidence": [
+            "No useful embedded provenance metadata or source record is present."
+          ]
+        },
+        "units": "metric",
+        "floor_count": 1,
+        "footprint_geometry": "L-shaped",
+        "floors": [
+          {
+            "id": "ground",
+            "spaces": [
+              "Living Room",
+              "Kitchen",
+              "Master Bedroom",
+              "Bedroom 2",
+              "Bathroom"
+            ],
+            "space_count": 5,
+            "manual_crop_px": [
+              74,
+              74,
+              953,
+              753
+            ],
+            "dimensions": [
+              {
+                "raw": "11.0 m x 9.0 m",
+                "scope": "overall bounding extents",
+                "normalized": {
+                  "width_m": 11.0,
+                  "length_m": 9.0,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              }
+            ],
+            "ambiguities": [
+              "The 11 m x 9 m values describe bounding extents, not rectangular floor area."
+            ],
+            "structural_bbox_px": [
+              0,
+              0,
+              953,
+              753
+            ]
+          }
+        ],
+        "physical_footprint": {
+          "width_m": 11.0,
+          "length_m": 9.0,
+          "bounding_area_m2": null,
+          "basis": "visible overall bounding extents; L-shaped area requires polygon annotation"
+        },
+        "room_count_convention": "Five named rooms.",
+        "discrepancies": [
+          {
+            "field": "provenance",
+            "legacy_value": "reentrant_l_shaped_duplex",
+            "observed_value": "one-floor L-shaped plan",
+            "status": "contradicted",
+            "explanation": "Only one floor is represented; the duplex label is unsupported."
+          },
+          {
+            "field": "window_count",
+            "legacy_value": 4,
+            "observed_value": "not independently visible",
+            "status": "unsupported",
+            "explanation": "No unambiguous window symbols were identified during visual review."
+          }
+        ],
+        "confidence": {
+          "geometry": {
+            "level": "high",
+            "rationale": "The L-shaped boundary and five rooms are clearly drawn."
+          },
+          "dimensions": {
+            "level": "high",
+            "rationale": "Overall extents are visible; area is deliberately not inferred from the bounding rectangle."
+          },
+          "rooms": {
+            "level": "high",
+            "rationale": "Five room labels are clear."
+          },
+          "openings": {
+            "level": "low",
+            "rationale": "Legacy opening counts are unverified."
+          },
+          "provenance": {
+            "level": "low",
+            "rationale": "No external origin is recorded and the duplex claim is false."
+          }
+        }
+      }
+    },
+    "plan_10": {
+      "legacy_claims": {
+        "filename": "plan_10_commercial_office.png",
+        "provenance": "commercial_office_suite",
+        "resolution": [
+          1250,
+          850
+        ],
+        "dimensions_m": {
+          "width": 15.0,
+          "length": 10.2
+        },
+        "room_count": 7,
+        "rooms": [
+          "Executive Office",
+          "Conference Room",
+          "Office A",
+          "Corridor",
+          "Office B",
+          "Office C",
+          "Breakroom"
+        ],
+        "wall_count": 18,
+        "door_count": 6,
+        "window_count": 6,
+        "text_annotations": [
+          "Executive Office",
+          "Conference Room",
+          "Office A",
+          "Corridor",
+          "Office B",
+          "Office C",
+          "Breakroom",
+          "15.0 m x 10.2 m"
+        ]
+      },
+      "file_evidence": {
+        "path": "propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_10_commercial_office.png",
+        "sha256": "f87c15f42318c385d8517b9a948cc6b2e77ddebfd77fdbba36242434598eecf6",
+        "resolution_px": [
+          1250,
+          850
+        ],
+        "embedded_metadata": {
+          "format": "PNG",
+          "dpi": [],
+          "exif_user_comment": null,
+          "xmp_present": false,
+          "xmp_sha256": null,
+          "png_text_keys": []
+        },
+        "whole_image_structural_bbox_px": [
+          74,
+          74,
+          1103,
+          703
+        ]
+      },
+      "observed_evidence": {
+        "classification": "single_floor_metric_commercial",
+        "original_source": {
+          "status": "unknown_external_source",
+          "creator_or_uploader": null,
+          "evidence": [
+            "No useful embedded provenance metadata or source record is present."
+          ]
+        },
+        "units": "metric",
+        "floor_count": 1,
+        "footprint_geometry": "rectangular",
+        "floors": [
+          {
+            "id": "ground",
+            "spaces": [
+              "Executive Office",
+              "Conference Room",
+              "Office A",
+              "Corridor",
+              "Office B",
+              "Office C",
+              "Breakroom"
+            ],
+            "space_count": 7,
+            "manual_crop_px": [
+              74,
+              74,
+              1103,
+              703
+            ],
+            "dimensions": [
+              {
+                "raw": "15.0 m x 10.2 m",
+                "scope": "overall",
+                "normalized": {
+                  "width_m": 15.0,
+                  "length_m": 10.2,
+                  "area_m2": null
+                },
+                "basis": "visible drawing annotation"
+              }
+            ],
+            "ambiguities": [],
+            "structural_bbox_px": [
+              0,
+              0,
+              1103,
+              703
+            ]
+          }
+        ],
+        "physical_footprint": {
+          "width_m": 15.0,
+          "length_m": 10.2,
+          "bounding_area_m2": 153.0,
+          "basis": "visible overall dimensions"
+        },
+        "room_count_convention": "Seven named spaces, including Corridor.",
+        "discrepancies": [
+          {
+            "field": "window_count",
+            "legacy_value": 6,
+            "observed_value": "not independently visible",
+            "status": "unsupported",
+            "explanation": "No unambiguous window symbols were identified during visual review."
+          }
+        ],
+        "confidence": {
+          "geometry": {
+            "level": "high",
+            "rationale": "The rectangular boundary and seven spaces are clearly drawn."
+          },
+          "dimensions": {
+            "level": "high",
+            "rationale": "Overall dimensions are visible."
+          },
+          "rooms": {
+            "level": "high",
+            "rationale": "Seven labels are clear, including Corridor."
+          },
+          "openings": {
+            "level": "low",
+            "rationale": "Legacy opening counts are unverified."
+          },
+          "provenance": {
+            "level": "low",
+            "rationale": "No external origin is recorded."
+          }
+        }
+      }
+    }
+  }
+}

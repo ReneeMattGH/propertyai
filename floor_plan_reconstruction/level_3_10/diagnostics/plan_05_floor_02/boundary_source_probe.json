@@ -1,0 +1,2987 @@
+{
+  "case_id": "plan_05_floor_02",
+  "source": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_05_house_layout.png",
+  "crop_px": [
+    590,
+    79,
+    511,
+    852
+  ],
+  "ppm": 85.0,
+  "raw_texts": [
+    {
+      "text": "BEDROOM2",
+      "confidence": 0.9953004121780396,
+      "bbox": [
+        [
+          132.33,
+          175.33
+        ],
+        [
+          249.0,
+          175.33
+        ],
+        [
+          249.0,
+          190.0
+        ],
+        [
+          132.33,
+          190.0
+        ]
+      ]
+    },
+    {
+      "text": "BEDROOM 3",
+      "confidence": 0.9428780674934387,
+      "bbox": [
+        [
+          337.0,
+          175.33
+        ],
+        [
+          454.0,
+          175.33
+        ],
+        [
+          454.0,
+          190.0
+        ],
+        [
+          337.0,
+          190.0
+        ]
+      ]
+    },
+    {
+      "text": "D",
+      "confidence": 0.7724732756614685,
+      "bbox": [
+        [
+          111.0,
+          366.0
+        ],
+        [
+          133.0,
+          371.0
+        ],
+        [
+          130.0,
+          386.0
+        ],
+        [
+          107.0,
+          382.0
+        ]
+      ]
+    },
+    {
+      "text": "HALL",
+      "confidence": 0.99825119972229,
+      "bbox": [
+        [
+          280.0,
+          374.0
+        ],
+        [
+          328.0,
+          374.0
+        ],
+        [
+          328.0,
+          392.0
+        ],
+        [
+          280.0,
+          392.0
+        ]
+      ]
+    },
+    {
+      "text": "*",
+      "confidence": 0.9645565152168274,
+      "bbox": [
+        [
+          12.0,
+          395.0
+        ],
+        [
+          31.0,
+          395.0
+        ],
+        [
+          31.0,
+          416.0
+        ],
+        [
+          12.0,
+          416.0
+        ]
+      ]
+    },
+    {
+      "text": "ATHROOM",
+      "confidence": 0.9914457201957703,
+      "bbox": [
+        [
+          134.0,
+          392.0
+        ],
+        [
+          241.0,
+          392.0
+        ],
+        [
+          241.0,
+          412.0
+        ],
+        [
+          134.0,
+          412.0
+        ]
+      ]
+    },
+    {
+      "text": "STORE",
+      "confidence": 0.9988357424736023,
+      "bbox": [
+        [
+          397.67,
+          544.67
+        ],
+        [
+          460.0,
+          544.67
+        ],
+        [
+          460.0,
+          561.33
+        ],
+        [
+          397.67,
+          561.33
+        ]
+      ]
+    },
+    {
+      "text": "BEDROOM1",
+      "confidence": 0.991256594657898,
+      "bbox": [
+        [
+          200.0,
+          642.0
+        ],
+        [
+          319.0,
+          642.0
+        ],
+        [
+          319.0,
+          659.0
+        ],
+        [
+          200.0,
+          659.0
+        ]
+      ]
+    },
+    {
+      "text": "FIRSTELOOR",
+      "confidence": 0.9553900957107544,
+      "bbox": [
+        [
+          42.33,
+          839.67
+        ],
+        [
+          162.67,
+          839.67
+        ],
+        [
+          162.67,
+          851.0
+        ],
+        [
+          42.33,
+          851.0
+        ]
+      ]
+    },
+    {
+      "text": "W",
+      "confidence": 0.8719425797462463,
+      "bbox": [
+        [
+          443.0,
+          665.0
+        ],
+        [
+          468.33,
+          665.0
+        ],
+        [
+          468.33,
+          683.0
+        ],
+        [
+          443.0,
+          683.0
+        ]
+      ]
+    },
+    {
+      "text": "BE",
+      "confidence": 0.9973641633987427,
+      "bbox": [
+        [
+          129.33,
+          173.0
+        ],
+        [
+          153.0,
+          174.0
+        ],
+        [
+          153.0,
+          193.0
+        ],
+        [
+          128.67,
+          192.0
+        ]
+      ]
+    },
+    {
+      "text": "BA",
+      "confidence": 0.9873843789100647,
+      "bbox": [
+        [
+          124.67,
+          392.67
+        ],
+        [
+          151.0,
+          391.67
+        ],
+        [
+          151.67,
+          409.0
+        ],
+        [
+          125.67,
+          410.0
+        ]
+      ]
+    },
+    {
+      "text": "FIRSTEI",
+      "confidence": 0.8585041165351868,
+      "bbox": [
+        [
+          42.67,
+          840.33
+        ],
+        [
+          116.0,
+          839.67
+        ],
+        [
+          116.0,
+          850.0
+        ],
+        [
+          42.67,
+          850.67
+        ]
+      ]
+    },
+    {
+      "text": "DROOM3",
+      "confidence": 0.9946385025978088,
+      "bbox": [
+        [
+          360.0,
+          175.67
+        ],
+        [
+          454.0,
+          175.67
+        ],
+        [
+          454.0,
+          190.33
+        ],
+        [
+          360.0,
+          190.33
+        ]
+      ]
+    }
+  ],
+  "semantic_labels": [
+    {
+      "text": "Bedroom 2",
+      "confidence": 0.9953004121780396,
+      "center": [
+        190.66500000000002,
+        182.66500000000002
+      ]
+    },
+    {
+      "text": "Bedroom 1",
+      "confidence": 0.991256594657898,
+      "center": [
+        259.5,
+        650.5
+      ]
+    },
+    {
+      "text": "Bedroom 3",
+      "confidence": 0.9428780674934387,
+      "center": [
+        395.5,
+        182.66500000000002
+      ]
+    },
+    {
+      "text": "Bathroom",
+      "confidence": 0.9914457201957703,
+      "center": [
+        187.5,
+        402.0
+      ]
+    },
+    {
+      "text": "DROOM3",
+      "confidence": 0.9946385025978088,
+      "center": [
+        407.0,
+        183.0
+      ]
+    },
+    {
+      "text": "STORE",
+      "confidence": 0.9988357424736023,
+      "center": [
+        428.83500000000004,
+        553.0
+      ]
+    },
+    {
+      "text": "HALL",
+      "confidence": 0.99825119972229,
+      "center": [
+        304.0,
+        383.0
+      ]
+    },
+    {
+      "text": "W",
+      "confidence": 0.8719425797462463,
+      "center": [
+        455.66499999999996,
+        674.0
+      ]
+    }
+  ],
+  "segmentation_counts": {
+    "door": 1,
+    "exterior_wall": 10
+  },
+  "door_polygons": [
+    {
+      "index": 1,
+      "polygon": [
+        [
+          94.0,
+          492.0
+        ],
+        [
+          94.0,
+          499.0
+        ],
+        [
+          93.0,
+          500.0
+        ],
+        [
+          92.0,
+          510.0
+        ],
+        [
+          93.0,
+          511.0
+        ],
+        [
+          93.0,
+          515.0
+        ],
+        [
+          94.0,
+          517.0
+        ],
+        [
+          96.0,
+          517.0
+        ],
+        [
+          96.0,
+          513.0
+        ],
+        [
+          95.0,
+          512.0
+        ],
+        [
+          96.0,
+          494.0
+        ],
+        [
+          95.0,
+          492.0
+        ]
+      ],
+      "confidence": 0.5475509762763977,
+      "area_pixels": 58.5,
+      "score": [
+        1,
+        8,
+        0
+      ],
+      "components": [
+        {
+          "bbox_px": [
+            38,
+            40,
+            403,
+            700
+          ],
+          "area_px": 230638,
+          "area_m2": 31.9222,
+          "labels": [
+            "Bedroom 2",
+            "Bedroom 1",
+            "Bedroom 3",
+            "Bathroom",
+            "DROOM3",
+            "STORE",
+            "HALL",
+            "W"
+          ]
+        },
+        {
+          "bbox_px": [
+            58,
+            451,
+            140,
+            55
+          ],
+          "area_px": 5863,
+          "area_m2": 0.8115,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            355,
+            342,
+            75,
+            71
+          ],
+          "area_px": 5274,
+          "area_m2": 0.73,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            356,
+            437,
+            74,
+            60
+          ],
+          "area_px": 3622,
+          "area_m2": 0.5013,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            38,
+            332,
+            16,
+            115
+          ],
+          "area_px": 1561,
+          "area_m2": 0.2161,
+          "labels": []
+        }
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "id": "window_01",
+      "kind": "window",
+      "position_m": {
+        "x": 1.9824,
+        "y": 9.0824
+      },
+      "span_m": [
+        {
+          "x": 1.6469,
+          "y": 9.0824
+        },
+        {
+          "x": 2.3179,
+          "y": 9.0824
+        }
+      ],
+      "width_m": 0.671,
+      "orientation": "horizontal",
+      "confidence": 0.652,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": true,
+      "is_uncertain": false,
+      "notes": ""
+    },
+    {
+      "id": "window_02",
+      "kind": "window",
+      "position_m": {
+        "x": 4.2294,
+        "y": 9.0882
+      },
+      "span_m": [
+        {
+          "x": 3.9059,
+          "y": 9.0882
+        },
+        {
+          "x": 4.5529,
+          "y": 9.0882
+        }
+      ],
+      "width_m": 0.647,
+      "orientation": "horizontal",
+      "confidence": 0.639,
+      "evidence_source": "cubicasa_unet_l37",
+      "hosting_wall_id": null,
+      "is_exterior": true,
+      "is_uncertain": false,
+      "notes": ""
+    }
+  ],
+  "variants": {
+    "base": {
+      "score": [
+        1,
+        8,
+        0
+      ],
+      "components": [
+        {
+          "bbox_px": [
+            38,
+            40,
+            403,
+            700
+          ],
+          "area_px": 230638,
+          "area_m2": 31.9222,
+          "labels": [
+            "Bedroom 2",
+            "Bedroom 1",
+            "Bedroom 3",
+            "Bathroom",
+            "DROOM3",
+            "STORE",
+            "HALL",
+            "W"
+          ]
+        },
+        {
+          "bbox_px": [
+            58,
+            451,
+            140,
+            55
+          ],
+          "area_px": 5863,
+          "area_m2": 0.8115,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            355,
+            342,
+            75,
+            71
+          ],
+          "area_px": 5274,
+          "area_m2": 0.73,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            356,
+            437,
+            74,
+            60
+          ],
+          "area_px": 3622,
+          "area_m2": 0.5013,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            38,
+            332,
+            16,
+            115
+          ],
+          "area_px": 1561,
+          "area_m2": 0.2161,
+          "labels": []
+        }
+      ]
+    },
+    "segmented_doors": {
+      "score": [
+        1,
+        8,
+        0
+      ],
+      "components": [
+        {
+          "bbox_px": [
+            38,
+            40,
+            403,
+            700
+          ],
+          "area_px": 230638,
+          "area_m2": 31.9222,
+          "labels": [
+            "Bedroom 2",
+            "Bedroom 1",
+            "Bedroom 3",
+            "Bathroom",
+            "DROOM3",
+            "STORE",
+            "HALL",
+            "W"
+          ]
+        },
+        {
+          "bbox_px": [
+            58,
+            451,
+            140,
+            55
+          ],
+          "area_px": 5863,
+          "area_m2": 0.8115,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            355,
+            342,
+            75,
+            71
+          ],
+          "area_px": 5274,
+          "area_m2": 0.73,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            356,
+            437,
+            74,
+            60
+          ],
+          "area_px": 3622,
+          "area_m2": 0.5013,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            38,
+            332,
+            16,
+            115
+          ],
+          "area_px": 1561,
+          "area_m2": 0.2161,
+          "labels": []
+        }
+      ]
+    },
+    "semantic_only": {
+      "score": [
+        7,
+        8,
+        0
+      ],
+      "components": [
+        {
+          "bbox_px": [
+            38,
+            436,
+            342,
+            304
+          ],
+          "area_px": 76356,
+          "area_m2": 10.5683,
+          "labels": [
+            "Bedroom 1"
+          ]
+        },
+        {
+          "bbox_px": [
+            38,
+            40,
+            217,
+            280
+          ],
+          "area_px": 53575,
+          "area_m2": 7.4152,
+          "labels": [
+            "Bedroom 2"
+          ]
+        },
+        {
+          "bbox_px": [
+            267,
+            40,
+            174,
+            280
+          ],
+          "area_px": 44153,
+          "area_m2": 6.1111,
+          "labels": [
+            "Bedroom 3",
+            "DROOM3"
+          ]
+        },
+        {
+          "bbox_px": [
+            204,
+            232,
+            148,
+            199
+          ],
+          "area_px": 22960,
+          "area_m2": 3.1779,
+          "labels": [
+            "HALL"
+          ]
+        },
+        {
+          "bbox_px": [
+            333,
+            585,
+            108,
+            155
+          ],
+          "area_px": 13198,
+          "area_m2": 1.8267,
+          "labels": [
+            "W"
+          ]
+        },
+        {
+          "bbox_px": [
+            58,
+            332,
+            141,
+            116
+          ],
+          "area_px": 11711,
+          "area_m2": 1.6209,
+          "labels": [
+            "Bathroom"
+          ]
+        },
+        {
+          "bbox_px": [
+            58,
+            451,
+            140,
+            55
+          ],
+          "area_px": 5863,
+          "area_m2": 0.8115,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            349,
+            509,
+            92,
+            64
+          ],
+          "area_px": 5825,
+          "area_m2": 0.8062,
+          "labels": [
+            "STORE"
+          ]
+        },
+        {
+          "bbox_px": [
+            355,
+            342,
+            75,
+            71
+          ],
+          "area_px": 5274,
+          "area_m2": 0.73,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            356,
+            437,
+            74,
+            60
+          ],
+          "area_px": 3622,
+          "area_m2": 0.5013,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            38,
+            332,
+            16,
+            115
+          ],
+          "area_px": 1561,
+          "area_m2": 0.2161,
+          "labels": []
+        }
+      ]
+    },
+    "semantic_after_segmented": {
+      "score": [
+        7,
+        8,
+        0
+      ],
+      "components": [
+        {
+          "bbox_px": [
+            38,
+            436,
+            342,
+            304
+          ],
+          "area_px": 76356,
+          "area_m2": 10.5683,
+          "labels": [
+            "Bedroom 1"
+          ]
+        },
+        {
+          "bbox_px": [
+            38,
+            40,
+            217,
+            280
+          ],
+          "area_px": 53575,
+          "area_m2": 7.4152,
+          "labels": [
+            "Bedroom 2"
+          ]
+        },
+        {
+          "bbox_px": [
+            267,
+            40,
+            174,
+            280
+          ],
+          "area_px": 44153,
+          "area_m2": 6.1111,
+          "labels": [
+            "Bedroom 3",
+            "DROOM3"
+          ]
+        },
+        {
+          "bbox_px": [
+            204,
+            232,
+            148,
+            199
+          ],
+          "area_px": 22960,
+          "area_m2": 3.1779,
+          "labels": [
+            "HALL"
+          ]
+        },
+        {
+          "bbox_px": [
+            333,
+            585,
+            108,
+            155
+          ],
+          "area_px": 13198,
+          "area_m2": 1.8267,
+          "labels": [
+            "W"
+          ]
+        },
+        {
+          "bbox_px": [
+            58,
+            332,
+            141,
+            116
+          ],
+          "area_px": 11711,
+          "area_m2": 1.6209,
+          "labels": [
+            "Bathroom"
+          ]
+        },
+        {
+          "bbox_px": [
+            58,
+            451,
+            140,
+            55
+          ],
+          "area_px": 5863,
+          "area_m2": 0.8115,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            349,
+            509,
+            92,
+            64
+          ],
+          "area_px": 5825,
+          "area_m2": 0.8062,
+          "labels": [
+            "STORE"
+          ]
+        },
+        {
+          "bbox_px": [
+            355,
+            342,
+            75,
+            71
+          ],
+          "area_px": 5274,
+          "area_m2": 0.73,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            356,
+            437,
+            74,
+            60
+          ],
+          "area_px": 3622,
+          "area_m2": 0.5013,
+          "labels": []
+        },
+        {
+          "bbox_px": [
+            38,
+            332,
+            16,
+            115
+          ],
+          "area_px": 1561,
+          "area_m2": 0.2161,
+          "labels": []
+        }
+      ]
+    }
+  },
+  "accepted_semantic_gaps": [
+    {
+      "orientation": "horizontal",
+      "start": [
+        226,
+        432
+      ],
+      "end": [
+        296,
+        432
+      ],
+      "leaf_evidence": 1.0
+    },
+    {
+      "orientation": "vertical",
+      "start": [
+        200,
+        344
+      ],
+      "end": [
+        200,
+        413
+      ],
+      "leaf_evidence": 1.0
+    },
+    {
+      "orientation": "vertical",
+      "start": [
+        202,
+        236
+      ],
+      "end": [
+        202,
+        312
+      ],
+      "leaf_evidence": 1.0
+    },
+    {
+      "orientation": "vertical",
+      "start": [
+        299,
+        239
+      ],
+      "end": [
+        299,
+        308
+      ],
+      "leaf_evidence": 1.0
+    },
+    {
+      "orientation": "vertical",
+      "start": [
+        345,
+        513
+      ],
+      "end": [
+        345,
+        571
+      ],
+      "leaf_evidence": 1.0
+    },
+    {
+      "orientation": "vertical",
+      "start": [
+        330,
+        622
+      ],
+      "end": [
+        330,
+        702
+      ],
+      "leaf_evidence": 0.775
+    }
+  ],
+  "accepted_after_segmented_gaps": [
+    {
+      "orientation": "horizontal",
+      "start": [
+        226,
+        432
+      ],
+      "end": [
+        296,
+        432
+      ],
+      "leaf_evidence": 1.0
+    },
+    {
+      "orientation": "vertical",
+      "start": [
+        200,
+        344
+      ],
+      "end": [
+        200,
+        413
+      ],
+      "leaf_evidence": 1.0
+    },
+    {
+      "orientation": "vertical",
+      "start": [
+        202,
+        236
+      ],
+      "end": [
+        202,
+        312
+      ],
+      "leaf_evidence": 1.0
+    },
+    {
+      "orientation": "vertical",
+      "start": [
+        299,
+        239
+      ],
+      "end": [
+        299,
+        308
+      ],
+      "leaf_evidence": 1.0
+    },
+    {
+      "orientation": "vertical",
+      "start": [
+        345,
+        513
+      ],
+      "end": [
+        345,
+        571
+      ],
+      "leaf_evidence": 1.0
+    },
+    {
+      "orientation": "vertical",
+      "start": [
+        330,
+        622
+      ],
+      "end": [
+        330,
+        702
+      ],
+      "leaf_evidence": 0.775
+    }
+  ],
+  "room_variants": {
+    "production": [
+      {
+        "name": "Bedroom 1",
+        "labels": [
+          "Bedroom 1"
+        ],
+        "polygon_px": [
+          [
+            420.9985,
+            467.9995
+          ],
+          [
+            304.999,
+            460.001
+          ],
+          [
+            312.9975,
+            539.0
+          ],
+          [
+            289.9965,
+            472.9975
+          ],
+          [
+            286.996,
+            543.998
+          ],
+          [
+            116.0015,
+            543.998
+          ],
+          [
+            120.9995,
+            763.0005
+          ],
+          [
+            453.001,
+            763.0005
+          ],
+          [
+            403.9985,
+            645.998
+          ],
+          [
+            456.996,
+            608.9975
+          ],
+          [
+            408.002,
+            594.998
+          ],
+          [
+            419.001,
+            537.997
+          ],
+          [
+            362.0,
+            545.001
+          ],
+          [
+            420.004,
+            532.999
+          ]
+        ],
+        "area_m2": 10.648609065000006,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "Bedroom 2",
+        "labels": [
+          "Bedroom 2"
+        ],
+        "polygon_px": [
+          [
+            116.996,
+            64.003
+          ],
+          [
+            116.0015,
+            342.9985
+          ],
+          [
+            204.9965,
+            342.9985
+          ],
+          [
+            207.997,
+            310.996
+          ],
+          [
+            275.997,
+            330.9965
+          ],
+          [
+            255.002,
+            262.9965
+          ],
+          [
+            332.0035,
+            242.996
+          ],
+          [
+            332.0035,
+            64.9975
+          ]
+        ],
+        "area_m2": 7.26772069,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "Bedroom 3",
+        "labels": [
+          "Bedroom 3"
+        ],
+        "polygon_px": [
+          [
+            345.0,
+            64.9975
+          ],
+          [
+            345.0,
+            242.996
+          ],
+          [
+            408.9965,
+            262.002
+          ],
+          [
+            380.9975,
+            263.9995
+          ],
+          [
+            380.9975,
+            330.002
+          ],
+          [
+            459.9965,
+            321.0005
+          ],
+          [
+            388.996,
+            342.9985
+          ],
+          [
+            518.0005,
+            342.9985
+          ],
+          [
+            518.0005,
+            64.003
+          ]
+        ],
+        "area_m2": 6.093731694999999,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "HALL",
+        "labels": [
+          "HALL"
+        ],
+        "polygon_px": [
+          [
+            290.9995,
+            256.001
+          ],
+          [
+            289.9965,
+            454.0
+          ],
+          [
+            428.997,
+            449.9965
+          ],
+          [
+            425.9965,
+            356.0035
+          ],
+          [
+            374.9965,
+            355.0005
+          ],
+          [
+            372.999,
+            256.001
+          ]
+        ],
+        "area_m2": 2.97992,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "W",
+        "labels": [
+          "W"
+        ],
+        "polygon_px": [
+          [
+            411.0025,
+            636.9965
+          ],
+          [
+            411.0025,
+            735.0015
+          ],
+          [
+            471.004,
+            735.0015
+          ],
+          [
+            471.004,
+            763.0005
+          ],
+          [
+            518.0005,
+            763.0005
+          ],
+          [
+            518.0005,
+            608.9975
+          ],
+          [
+            471.9985,
+            608.9975
+          ],
+          [
+            471.004,
+            636.9965
+          ]
+        ],
+        "area_m2": 1.8137199299999942,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "Bathroom",
+        "labels": [
+          "Bathroom"
+        ],
+        "polygon_px": [
+          [
+            136.002,
+            356.0035
+          ],
+          [
+            181.001,
+            378.0015
+          ],
+          [
+            173.997,
+            469.997
+          ],
+          [
+            275.997,
+            469.997
+          ],
+          [
+            273.9995,
+            369.0
+          ],
+          [
+            210.9975,
+            369.0
+          ],
+          [
+            207.997,
+            387.9975
+          ],
+          [
+            204.002,
+            367.997
+          ],
+          [
+            275.0025,
+            356.0035
+          ]
+        ],
+        "area_m2": 1.5184515199999988,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "STORE",
+        "labels": [
+          "STORE"
+        ],
+        "polygon_px": [
+          [
+            426.9995,
+            537.997
+          ],
+          [
+            426.9995,
+            593.0005
+          ],
+          [
+            518.0005,
+            596.001
+          ],
+          [
+            518.0005,
+            532.999
+          ]
+        ],
+        "area_m2": 0.7431569899999992,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      }
+    ],
+    "without_segmentation": [
+      {
+        "name": "Bedroom 1",
+        "labels": [
+          "Bedroom 1"
+        ],
+        "polygon_px": [
+          [
+            420.9985,
+            467.9995
+          ],
+          [
+            304.999,
+            460.001
+          ],
+          [
+            312.9975,
+            539.0
+          ],
+          [
+            289.9965,
+            472.9975
+          ],
+          [
+            286.996,
+            543.998
+          ],
+          [
+            116.0015,
+            543.998
+          ],
+          [
+            120.9995,
+            763.0005
+          ],
+          [
+            453.001,
+            763.0005
+          ],
+          [
+            403.9985,
+            645.998
+          ],
+          [
+            456.996,
+            608.9975
+          ],
+          [
+            408.002,
+            594.998
+          ],
+          [
+            419.001,
+            537.997
+          ],
+          [
+            362.0,
+            545.001
+          ],
+          [
+            420.004,
+            532.999
+          ]
+        ],
+        "area_m2": 10.648609065000006,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "Bedroom 2",
+        "labels": [
+          "Bedroom 2"
+        ],
+        "polygon_px": [
+          [
+            116.996,
+            64.003
+          ],
+          [
+            116.0015,
+            342.9985
+          ],
+          [
+            204.9965,
+            342.9985
+          ],
+          [
+            207.997,
+            310.996
+          ],
+          [
+            275.997,
+            330.9965
+          ],
+          [
+            255.002,
+            262.9965
+          ],
+          [
+            332.0035,
+            242.996
+          ],
+          [
+            332.0035,
+            64.9975
+          ]
+        ],
+        "area_m2": 7.26772069,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "Bedroom 3",
+        "labels": [
+          "Bedroom 3"
+        ],
+        "polygon_px": [
+          [
+            345.0,
+            64.9975
+          ],
+          [
+            345.0,
+            242.996
+          ],
+          [
+            408.9965,
+            262.002
+          ],
+          [
+            380.9975,
+            263.9995
+          ],
+          [
+            380.9975,
+            330.002
+          ],
+          [
+            459.9965,
+            321.0005
+          ],
+          [
+            388.996,
+            342.9985
+          ],
+          [
+            518.0005,
+            342.9985
+          ],
+          [
+            518.0005,
+            64.003
+          ]
+        ],
+        "area_m2": 6.093731694999999,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "HALL",
+        "labels": [
+          "HALL"
+        ],
+        "polygon_px": [
+          [
+            290.9995,
+            256.001
+          ],
+          [
+            289.9965,
+            454.0
+          ],
+          [
+            428.997,
+            449.9965
+          ],
+          [
+            425.9965,
+            356.0035
+          ],
+          [
+            374.9965,
+            355.0005
+          ],
+          [
+            372.999,
+            256.001
+          ]
+        ],
+        "area_m2": 2.97992,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "W",
+        "labels": [
+          "W"
+        ],
+        "polygon_px": [
+          [
+            411.0025,
+            636.9965
+          ],
+          [
+            411.0025,
+            735.0015
+          ],
+          [
+            471.004,
+            735.0015
+          ],
+          [
+            471.004,
+            763.0005
+          ],
+          [
+            518.0005,
+            763.0005
+          ],
+          [
+            518.0005,
+            608.9975
+          ],
+          [
+            471.9985,
+            608.9975
+          ],
+          [
+            471.004,
+            636.9965
+          ]
+        ],
+        "area_m2": 1.8137199299999942,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "Bathroom",
+        "labels": [
+          "Bathroom"
+        ],
+        "polygon_px": [
+          [
+            136.002,
+            356.0035
+          ],
+          [
+            181.001,
+            378.0015
+          ],
+          [
+            173.997,
+            469.997
+          ],
+          [
+            275.997,
+            469.997
+          ],
+          [
+            273.9995,
+            369.0
+          ],
+          [
+            210.9975,
+            369.0
+          ],
+          [
+            207.997,
+            387.9975
+          ],
+          [
+            204.002,
+            367.997
+          ],
+          [
+            275.0025,
+            356.0035
+          ]
+        ],
+        "area_m2": 1.5184515199999988,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      },
+      {
+        "name": "STORE",
+        "labels": [
+          "STORE"
+        ],
+        "polygon_px": [
+          [
+            426.9995,
+            537.997
+          ],
+          [
+            426.9995,
+            593.0005
+          ],
+          [
+            518.0005,
+            596.001
+          ],
+          [
+            518.0005,
+            532.999
+          ]
+        ],
+        "area_m2": 0.7431569899999992,
+        "gap_sealing": {
+          "method": "ocr_validated_wall_gap_sealing",
+          "accepted_span_count": 6,
+          "accepted_detected_door_span_count": 0,
+          "accepted_segmentation_door_polygon_count": 0,
+          "accepted_spans_px": [
+            {
+              "orientation": "horizontal",
+              "start": [
+                265,
+                444
+              ],
+              "end": [
+                335,
+                444
+              ],
+              "width_px": 70,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                239,
+                356
+              ],
+              "end": [
+                239,
+                425
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                241,
+                248
+              ],
+              "end": [
+                241,
+                324
+              ],
+              "width_px": 76,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                338,
+                251
+              ],
+              "end": [
+                338,
+                320
+              ],
+              "width_px": 69,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                384,
+                525
+              ],
+              "end": [
+                384,
+                583
+              ],
+              "width_px": 58,
+              "leaf_evidence": 1.0
+            },
+            {
+              "orientation": "vertical",
+              "start": [
+                369,
+                634
+              ],
+              "end": [
+                369,
+                714
+              ],
+              "width_px": 80,
+              "leaf_evidence": 0.775
+            }
+          ],
+          "opening_locations_verified": false,
+          "evaluation_dimensions_used": false
+        }
+      }
+    ]
+  }
+}

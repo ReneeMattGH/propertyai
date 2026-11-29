@@ -424,6 +424,9 @@ class Room:
     ceiling_material_id: Optional[str] = None
     furniture_ids: List[str] = field(default_factory=list)
     fixture_ids: List[str] = field(default_factory=list)
+    space_labels: List[str] = field(default_factory=list)
+    dimension_estimate_m: Optional[Dict[str, Any]] = None
+    uncertainty: Dict[str, Any] = field(default_factory=dict)
     provenance: ProvenanceRecord = field(default_factory=ProvenanceRecord)
 
     def calculate_area(self) -> float:
@@ -452,6 +455,9 @@ class Room:
             "ceiling_material_id": self.ceiling_material_id,
             "furniture_ids": self.furniture_ids,
             "fixture_ids": self.fixture_ids,
+            "space_labels": self.space_labels,
+            "dimension_estimate_m": self.dimension_estimate_m,
+            "uncertainty": self.uncertainty,
             "provenance": self.provenance.to_dict(),
         }
 
@@ -469,6 +475,9 @@ class Room:
             ceiling_material_id=data.get("ceiling_material_id"),
             furniture_ids=data.get("furniture_ids", []),
             fixture_ids=data.get("fixture_ids", []),
+            space_labels=data.get("space_labels", []),
+            dimension_estimate_m=data.get("dimension_estimate_m"),
+            uncertainty=data.get("uncertainty", {}),
             provenance=ProvenanceRecord.from_dict(data.get("provenance", {})),
         )
         if r.area_m2 == 0.0 and len(r.polygon) >= 3:

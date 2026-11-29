@@ -1,0 +1,1123 @@
+{
+  "schema_version": "1.0.0",
+  "id": "proj_plan_09",
+  "name": "Level 3.10 plan_09",
+  "site": {
+    "id": "site_default",
+    "name": "Default Site",
+    "boundaries": [],
+    "orientation_degrees": 0.0,
+    "geographic_location": null,
+    "provenance": {
+      "status": "UNKNOWN",
+      "method": "DEFAULT_FALLBACK",
+      "source_document": null,
+      "confidence": 0.0,
+      "extracted_at": "2026-11-29T09:59:19.434563+00:00",
+      "notes": null,
+      "conflicting_values": []
+    }
+  },
+  "buildings": {
+    "bldg_01": {
+      "id": "bldg_01",
+      "name": "Main Building",
+      "building_type": "residential",
+      "storeys": {
+        "storey_01": {
+          "id": "storey_01",
+          "name": "Floor 1",
+          "elevation": 0.0,
+          "height": 2.8,
+          "rooms": {
+            "room_01": {
+              "id": "room_01",
+              "name": "Master Bedroom",
+              "room_type": "bedroom",
+              "polygon": [
+                [
+                  7.1285,
+                  1.0217
+                ],
+                [
+                  7.1285,
+                  6.0246
+                ],
+                [
+                  11.8964,
+                  6.0246
+                ],
+                [
+                  11.8964,
+                  1.0217
+                ]
+              ],
+              "area_m2": 23.8533,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Master Bedroom"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 4.7679,
+                "length_m": 5.0029,
+                "basis": "minimum_rotated_rectangle",
+                "confidence": 0.7831
+              },
+              "uncertainty": {
+                "scale_source": "ocr_dimension_in_drawing",
+                "scale_confidence": 0.9106,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "minimum_rotated_rectangle",
+                "limitations": [
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 4,
+                  "rejected_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 0,
+                  "rejected_segmentation_door_polygon_count": 4
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1100,
+                    900
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 4,
+                  "accepted_segmentation_door_polygon_count": 0,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T09:59:20.592771+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Master Bedroom; semantically accepted 4 detected door or cased-opening spans; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            },
+            "room_02": {
+              "id": "room_02",
+              "name": "Living Room",
+              "room_type": "living_room",
+              "polygon": [
+                [
+                  1.0217,
+                  1.0217
+                ],
+                [
+                  1.0217,
+                  5.2025
+                ],
+                [
+                  4.0281,
+                  5.2025
+                ],
+                [
+                  4.0281,
+                  1.0217
+                ]
+              ],
+              "area_m2": 12.5692,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Living Room",
+                "Living Roon"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 3.0064,
+                "length_m": 4.1808,
+                "basis": "minimum_rotated_rectangle",
+                "confidence": 0.7831
+              },
+              "uncertainty": {
+                "scale_source": "ocr_dimension_in_drawing",
+                "scale_confidence": 0.9106,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "minimum_rotated_rectangle",
+                "limitations": [
+                  "Multiple OCR labels share one open-plan polygon; no partition was fabricated.",
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 4,
+                  "rejected_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 0,
+                  "rejected_segmentation_door_polygon_count": 4
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1100,
+                    900
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 4,
+                  "accepted_segmentation_door_polygon_count": 0,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T09:59:20.593769+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Living Room; semantically accepted 4 detected door or cased-opening spans; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            },
+            "room_03": {
+              "id": "room_03",
+              "name": "Bedroom 2",
+              "room_type": "bedroom",
+              "polygon": [
+                [
+                  4.0281,
+                  5.3669
+                ],
+                [
+                  1.0217,
+                  5.3669
+                ],
+                [
+                  1.0217,
+                  9.5477
+                ],
+                [
+                  4.0281,
+                  9.5477
+                ]
+              ],
+              "area_m2": 12.5692,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Bedroom 2"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 3.0064,
+                "length_m": 4.1808,
+                "basis": "minimum_rotated_rectangle",
+                "confidence": 0.7831
+              },
+              "uncertainty": {
+                "scale_source": "ocr_dimension_in_drawing",
+                "scale_confidence": 0.9106,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "minimum_rotated_rectangle",
+                "limitations": [
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 4,
+                  "rejected_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 0,
+                  "rejected_segmentation_door_polygon_count": 4
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1100,
+                    900
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 4,
+                  "accepted_segmentation_door_polygon_count": 0,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T09:59:20.593769+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Bedroom 2; semantically accepted 4 detected door or cased-opening spans; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            },
+            "room_04": {
+              "id": "room_04",
+              "name": "Kitchen",
+              "room_type": "kitchen",
+              "polygon": [
+                [
+                  4.1925,
+                  1.0217
+                ],
+                [
+                  4.1925,
+                  5.2025
+                ],
+                [
+                  6.9641,
+                  5.2025
+                ],
+                [
+                  6.9641,
+                  1.0217
+                ]
+              ],
+              "area_m2": 11.5875,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Kitchen"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 2.7716,
+                "length_m": 4.1808,
+                "basis": "minimum_rotated_rectangle",
+                "confidence": 0.7831
+              },
+              "uncertainty": {
+                "scale_source": "ocr_dimension_in_drawing",
+                "scale_confidence": 0.9106,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "minimum_rotated_rectangle",
+                "limitations": [
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 4,
+                  "rejected_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 0,
+                  "rejected_segmentation_door_polygon_count": 4
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1100,
+                    900
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 4,
+                  "accepted_segmentation_door_polygon_count": 0,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T09:59:20.594767+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Kitchen; semantically accepted 4 detected door or cased-opening spans; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            },
+            "room_05": {
+              "id": "room_05",
+              "name": "Bathroom",
+              "room_type": "bathroom",
+              "polygon": [
+                [
+                  4.1925,
+                  5.3669
+                ],
+                [
+                  4.1925,
+                  9.5477
+                ],
+                [
+                  6.9641,
+                  9.5477
+                ],
+                [
+                  6.9641,
+                  5.3669
+                ]
+              ],
+              "area_m2": 11.5875,
+              "ceiling_height": 2.8,
+              "floor_material_id": null,
+              "wall_material_id": null,
+              "ceiling_material_id": null,
+              "furniture_ids": [],
+              "fixture_ids": [],
+              "space_labels": [
+                "Bathroom"
+              ],
+              "dimension_estimate_m": {
+                "width_m": 2.7716,
+                "length_m": 4.1808,
+                "basis": "minimum_rotated_rectangle",
+                "confidence": 0.7831
+              },
+              "uncertainty": {
+                "scale_source": "ocr_dimension_in_drawing",
+                "scale_confidence": 0.9106,
+                "geometry_confidence": 0.86,
+                "dimension_basis": "minimum_rotated_rectangle",
+                "limitations": [
+                  "Some boundaries depend on semantically accepted detected door or cased-opening spans; opening locations remain unverified.",
+                  "No verified door or cased-opening evidence was available; opening locations remain unverified."
+                ],
+                "boundary_evidence": {
+                  "semantic_validation_available": true,
+                  "accepted_detected_door_span_count": 4,
+                  "rejected_detected_door_span_count": 1,
+                  "accepted_segmentation_door_polygon_count": 0,
+                  "rejected_segmentation_door_polygon_count": 4
+                },
+                "gap_sealing": {
+                  "method": "ocr_validated_wall_gap_sealing",
+                  "coordinate_frame": "source_image_pixels",
+                  "source_crop_px": [
+                    0,
+                    0,
+                    1100,
+                    900
+                  ],
+                  "accepted_span_count": 0,
+                  "accepted_detected_door_span_count": 4,
+                  "accepted_segmentation_door_polygon_count": 0,
+                  "accepted_spans_px": [],
+                  "opening_locations_verified": false,
+                  "evaluation_dimensions_used": false
+                }
+              },
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.86,
+                "extracted_at": "2026-11-29T09:59:20.594767+00:00",
+                "notes": "Room contour extracted from drawing wall negative space for Bathroom; semantically accepted 4 detected door or cased-opening spans; opening locations remain unverified",
+                "conflicting_values": []
+              }
+            }
+          },
+          "walls": {
+            "wall_001": {
+              "id": "wall_001",
+              "start": {
+                "x": 7.0535,
+                "y": 1.0217
+              },
+              "end": {
+                "x": 7.0535,
+                "y": 6.0246
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_002": {
+              "id": "wall_002",
+              "start": {
+                "x": 7.1285,
+                "y": 6.0996
+              },
+              "end": {
+                "x": 11.8964,
+                "y": 6.0996
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_003": {
+              "id": "wall_003",
+              "start": {
+                "x": 11.9714,
+                "y": 1.0217
+              },
+              "end": {
+                "x": 11.9714,
+                "y": 6.0246
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_004": {
+              "id": "wall_004",
+              "start": {
+                "x": 1.0217,
+                "y": 0.9467
+              },
+              "end": {
+                "x": 4.0281,
+                "y": 0.9467
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_005": {
+              "id": "wall_005",
+              "start": {
+                "x": 4.1925,
+                "y": 0.9467
+              },
+              "end": {
+                "x": 6.9641,
+                "y": 0.9467
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_006": {
+              "id": "wall_006",
+              "start": {
+                "x": 7.1285,
+                "y": 0.9467
+              },
+              "end": {
+                "x": 11.8964,
+                "y": 0.9467
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_01; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_007": {
+              "id": "wall_007",
+              "start": {
+                "x": 0.9467,
+                "y": 1.0217
+              },
+              "end": {
+                "x": 0.9467,
+                "y": 5.2025
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_008": {
+              "id": "wall_008",
+              "start": {
+                "x": 0.9467,
+                "y": 5.3669
+              },
+              "end": {
+                "x": 0.9467,
+                "y": 9.5477
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_009": {
+              "id": "wall_009",
+              "start": {
+                "x": 1.0217,
+                "y": 5.2775
+              },
+              "end": {
+                "x": 4.0281,
+                "y": 5.2775
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "door_02"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_010": {
+              "id": "wall_010",
+              "start": {
+                "x": 4.1925,
+                "y": 5.2775
+              },
+              "end": {
+                "x": 6.9641,
+                "y": 5.2775
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_011": {
+              "id": "wall_011",
+              "start": {
+                "x": 4.1031,
+                "y": 1.0217
+              },
+              "end": {
+                "x": 4.1031,
+                "y": 5.2025
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "door_03"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_02; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_012": {
+              "id": "wall_012",
+              "start": {
+                "x": 4.1031,
+                "y": 5.3669
+              },
+              "end": {
+                "x": 4.1031,
+                "y": 9.5477
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_013": {
+              "id": "wall_013",
+              "start": {
+                "x": 1.0217,
+                "y": 5.2919
+              },
+              "end": {
+                "x": 4.0281,
+                "y": 5.2919
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_014": {
+              "id": "wall_014",
+              "start": {
+                "x": 4.1925,
+                "y": 5.2919
+              },
+              "end": {
+                "x": 6.9641,
+                "y": 5.2919
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_05; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_015": {
+              "id": "wall_015",
+              "start": {
+                "x": 1.0217,
+                "y": 9.6227
+              },
+              "end": {
+                "x": 4.0281,
+                "y": 9.6227
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_03; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_016": {
+              "id": "wall_016",
+              "start": {
+                "x": 4.1925,
+                "y": 9.6227
+              },
+              "end": {
+                "x": 6.9641,
+                "y": 9.6227
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_05; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_017": {
+              "id": "wall_017",
+              "start": {
+                "x": 4.1175,
+                "y": 1.0217
+              },
+              "end": {
+                "x": 4.1175,
+                "y": 5.2025
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "door_01"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_018": {
+              "id": "wall_018",
+              "start": {
+                "x": 4.1175,
+                "y": 5.3669
+              },
+              "end": {
+                "x": 4.1175,
+                "y": 9.5477
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_05; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_019": {
+              "id": "wall_019",
+              "start": {
+                "x": 7.0391,
+                "y": 1.0217
+              },
+              "end": {
+                "x": 7.0391,
+                "y": 5.2025
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [
+                "door_04"
+              ],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_04; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            },
+            "wall_020": {
+              "id": "wall_020",
+              "start": {
+                "x": 7.0391,
+                "y": 5.3669
+              },
+              "end": {
+                "x": 7.0391,
+                "y": 9.5477
+              },
+              "thickness": 0.15,
+              "height": 2.8,
+              "wall_type": "interior",
+              "material_id": null,
+              "openings": [],
+              "provenance": {
+                "status": "AI_INFERRED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.85,
+                "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+                "notes": "Merged drawing boundary from room_05; wall thickness is inferred",
+                "conflicting_values": []
+              }
+            }
+          },
+          "doors": {
+            "door_01": {
+              "id": "door_01",
+              "position": {
+                "x": 4.7973,
+                "y": 4.4274
+              },
+              "width": 1.022,
+              "height": 2.1,
+              "wall_id": "wall_017",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.544,
+                "extracted_at": "2026-11-29T09:59:19.141918+00:00",
+                "notes": "Detected door via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "door_02": {
+              "id": "door_02",
+              "position": {
+                "x": 2.1374,
+                "y": 4.4274
+              },
+              "width": 0.963,
+              "height": 2.1,
+              "wall_id": "wall_009",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.5335,
+                "extracted_at": "2026-11-29T09:59:19.141918+00:00",
+                "notes": "Detected door via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "door_03": {
+              "id": "door_03",
+              "position": {
+                "x": 3.2413,
+                "y": 2.1315
+              },
+              "width": 1.045,
+              "height": 2.1,
+              "wall_id": "wall_011",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.4972,
+                "extracted_at": "2026-11-29T09:59:19.142918+00:00",
+                "notes": "Detected door via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            },
+            "door_04": {
+              "id": "door_04",
+              "position": {
+                "x": 6.2007,
+                "y": 2.6012
+              },
+              "width": 1.045,
+              "height": 2.1,
+              "wall_id": "wall_019",
+              "door_type": "single",
+              "swing_direction": "inward_right",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "SEGMENTATION_MASK",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.4689,
+                "extracted_at": "2026-11-29T09:59:19.141918+00:00",
+                "notes": "Detected door via CubiCasa5K ArchitecturalUNet",
+                "conflicting_values": []
+              }
+            }
+          },
+          "windows": {
+            "window_01": {
+              "id": "window_01",
+              "position": {
+                "x": 0.1644,
+                "y": -0.4286
+              },
+              "width": 0.881,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": null,
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.82,
+                "extracted_at": "2026-11-29T09:59:19.143919+00:00",
+                "notes": "Detected window via CAD exterior gap on left",
+                "conflicting_values": []
+              }
+            },
+            "window_02": {
+              "id": "window_02",
+              "position": {
+                "x": 11.0157,
+                "y": -0.4286
+              },
+              "width": 0.881,
+              "height": 1.4,
+              "sill_height": 0.9,
+              "wall_id": null,
+              "window_type": "casement",
+              "material_id": null,
+              "provenance": {
+                "status": "VERIFIED",
+                "method": "GEOMETRIC_INFERENCE",
+                "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+                "confidence": 0.82,
+                "extracted_at": "2026-11-29T09:59:19.143919+00:00",
+                "notes": "Detected window via CAD exterior gap on right",
+                "conflicting_values": []
+              }
+            }
+          },
+          "columns": {},
+          "beams": {},
+          "stairs": {},
+          "floor_slabs": {},
+          "ceilings": {},
+          "furniture": {},
+          "fixtures": {},
+          "provenance": {
+            "status": "AI_INFERRED",
+            "method": "GEOMETRIC_INFERENCE",
+            "source_document": "D:\\Mac\\project\\WorldSmith\\propertyai\\floor_plan_reconstruction\\benchmark\\plans\\plan_09_l_shaped_duplex.png",
+            "confidence": 0.4,
+            "extracted_at": "2026-11-29T09:59:20.595769+00:00",
+            "notes": "Floor region crop [0, 0, 1100, 900]; floor label from inferred_input_order; storey elevation is inferred from ordered floor heights",
+            "conflicting_values": []
+          }
+        }
+      },
+      "roofs": {},
+      "footprint_polygon": [],
+      "total_area_m2": 0.0,
+      "provenance": {
+        "status": "UNKNOWN",
+        "method": "DEFAULT_FALLBACK",
+        "source_document": null,
+        "confidence": 0.0,
+        "extracted_at": "2026-11-29T09:59:19.434563+00:00",
+        "notes": null,
+        "conflicting_values": []
+      }
+    }
+  },
+  "materials": {},
+  "metadata": {},
+  "created_at": "2026-11-29T09:59:19.434563+00:00",
+  "updated_at": "2026-11-29T09:59:19.434563+00:00"
+}

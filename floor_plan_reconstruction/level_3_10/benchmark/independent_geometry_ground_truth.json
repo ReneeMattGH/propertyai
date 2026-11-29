@@ -1,0 +1,136 @@
+{
+  "schema_version": "1.0.0",
+  "annotation_name": "Level 3.10 independent generator-supported geometry ground truth",
+  "created_at": "2026-11-29",
+  "scope": "Only synthetic cases whose exact structural generator is available; external drawings remain unannotated.",
+  "method": "Transcribed from generator centerlines, room rectangles, and doorway definitions, then tied to source-image pixel coordinates. No reconstruction output was used to define this ground truth.",
+  "runtime_leakage_control": {
+    "evaluation_only": true,
+    "may_be_passed_to_reconstruction": false,
+    "rule": "Read only after reconstruction has completed."
+  },
+  "cases": {
+    "plan_01__ground": {
+      "plan_id": "plan_01",
+      "generator_path": ".audit/make_plan.py",
+      "generator_sha256": "b7d91927ff57a5d822ab269ca92d9d9af1ac0111c3e866c1d5674862ef83432f",
+      "source_sha256": "841e7db648e7f0acf5cbc1c885990dbe3ba83d99ea220ca3eaa6bc6adf206c53",
+      "coordinate_system": "absolute source-image pixels; x right, y down",
+      "confidence": "high",
+      "footprint_m": {
+        "width": 12.0,
+        "length": 9.0,
+        "area_m2": 108.0
+      },
+      "rooms": [
+        {
+          "label": "Living Room",
+          "polygon_px": [[110, 110], [730, 110], [730, 570], [110, 570]],
+          "dimensions_m": {"width": 6.2, "length": 4.6}
+        },
+        {
+          "label": "Master Bedroom",
+          "polygon_px": [[110, 570], [730, 570], [730, 1010], [110, 1010]],
+          "dimensions_m": {"width": 6.2, "length": 4.4}
+        },
+        {
+          "label": "Kitchen",
+          "polygon_px": [[730, 110], [1310, 110], [1310, 410], [730, 410]],
+          "dimensions_m": {"width": 5.8, "length": 3.0}
+        },
+        {
+          "label": "Dining",
+          "polygon_px": [[730, 410], [1310, 410], [1310, 730], [730, 730]],
+          "dimensions_m": {"width": 5.8, "length": 3.2}
+        },
+        {
+          "label": "Bedroom 2",
+          "polygon_px": [[730, 730], [1060, 730], [1060, 1010], [730, 1010]],
+          "dimensions_m": {"width": 3.3, "length": 2.8}
+        },
+        {
+          "label": "Bathroom",
+          "polygon_px": [[1060, 730], [1310, 730], [1310, 1010], [1060, 1010]],
+          "dimensions_m": {"width": 2.5, "length": 2.8}
+        }
+      ],
+      "walls": [
+        {"start_px": [110, 110], "end_px": [1310, 110]},
+        {"start_px": [110, 1010], "end_px": [1310, 1010]},
+        {"start_px": [110, 110], "end_px": [110, 1010]},
+        {"start_px": [1310, 110], "end_px": [1310, 1010]},
+        {"start_px": [730, 110], "end_px": [730, 1010]},
+        {"start_px": [110, 570], "end_px": [730, 570]},
+        {"start_px": [730, 410], "end_px": [1310, 410]},
+        {"start_px": [730, 730], "end_px": [1310, 730]},
+        {"start_px": [1060, 730], "end_px": [1060, 1010]}
+      ],
+      "openings": [
+        {"kind": "door", "start_px": [310, 110], "end_px": [410, 110], "width_m": 1.0},
+        {"kind": "door", "start_px": [730, 230], "end_px": [730, 320], "width_m": 0.9},
+        {"kind": "door", "start_px": [730, 450], "end_px": [730, 540], "width_m": 0.9},
+        {"kind": "door", "start_px": [210, 570], "end_px": [300, 570], "width_m": 0.9},
+        {"kind": "door", "start_px": [730, 810], "end_px": [730, 900], "width_m": 0.9},
+        {"kind": "door", "start_px": [1130, 410], "end_px": [1220, 410], "width_m": 0.9},
+        {"kind": "door", "start_px": [830, 730], "end_px": [920, 730], "width_m": 0.9},
+        {"kind": "door", "start_px": [1130, 730], "end_px": [1220, 730], "width_m": 0.9},
+        {"kind": "window", "start_px": [550, 110], "end_px": [690, 110], "width_m": 1.4},
+        {"kind": "window", "start_px": [250, 1010], "end_px": [450, 1010], "width_m": 2.0},
+        {"kind": "window", "start_px": [1110, 1010], "end_px": [1230, 1010], "width_m": 1.2},
+        {"kind": "window", "start_px": [110, 210], "end_px": [110, 360], "width_m": 1.5},
+        {"kind": "window", "start_px": [1310, 190], "end_px": [1310, 330], "width_m": 1.4},
+        {"kind": "window", "start_px": [1310, 510], "end_px": [1310, 650], "width_m": 1.4},
+        {"kind": "window", "start_px": [1310, 800], "end_px": [1310, 940], "width_m": 1.4}
+      ]
+    },
+    "plan_06__ground": {
+      "plan_id": "plan_06",
+      "generator_path": "propertyai/floor_plan_reconstruction/create_test_floor_plan.py",
+      "generator_sha256": "1d2c1eedf89b425bbe9d0bdbca2e9d954739f853a733c895ca24fa93375c32b8",
+      "source_sha256": "0d2d93cf945660ace7a63ecda0d2afb2debbce349bb89b86bdb767a8ca7ac518",
+      "coordinate_system": "absolute source-image pixels; x right, y down",
+      "confidence": "high",
+      "footprint_m": {
+        "width": 12.0,
+        "length": 9.0,
+        "area_m2": 108.0
+      },
+      "rooms": [
+        {
+          "label": "Kitchen",
+          "polygon_px": [[64, 64], [500, 64], [500, 390], [64, 390]],
+          "dimensions_m": null
+        },
+        {
+          "label": "Bedroom",
+          "polygon_px": [[500, 64], [936, 64], [936, 390], [500, 390]],
+          "dimensions_m": null
+        },
+        {
+          "label": "Living Room",
+          "polygon_px": [[64, 390], [500, 390], [500, 716], [64, 716]],
+          "dimensions_m": null
+        },
+        {
+          "label": "Bath",
+          "polygon_px": [[500, 390], [936, 390], [936, 716], [500, 716]],
+          "dimensions_m": null
+        }
+      ],
+      "walls": [
+        {"start_px": [64, 64], "end_px": [936, 64]},
+        {"start_px": [64, 716], "end_px": [936, 716]},
+        {"start_px": [64, 64], "end_px": [64, 716]},
+        {"start_px": [936, 64], "end_px": [936, 716]},
+        {"start_px": [500, 64], "end_px": [500, 716]},
+        {"start_px": [64, 390], "end_px": [936, 390]}
+      ],
+      "openings": [
+        {"kind": "door", "start_px": [160, 390], "end_px": [220, 390], "width_m": null},
+        {"kind": "door", "start_px": [760, 390], "end_px": [820, 390], "width_m": null},
+        {"kind": "door", "start_px": [500, 150], "end_px": [500, 210], "width_m": null},
+        {"kind": "door", "start_px": [500, 520], "end_px": [500, 580], "width_m": null}
+      ]
+    }
+  }
+}

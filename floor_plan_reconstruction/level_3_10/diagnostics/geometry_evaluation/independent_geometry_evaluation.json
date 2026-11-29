@@ -1,0 +1,817 @@
+{
+  "purpose": "post_reconstruction_independent_geometry_evaluation",
+  "evaluation_dimensions_read_after_reconstruction": true,
+  "runtime_leakage_control": {
+    "evaluation_only": true,
+    "may_be_passed_to_reconstruction": false,
+    "client_confirmed_dimensions": null
+  },
+  "inputs": {
+    "regression_results": {
+      "path": "propertyai\\floor_plan_reconstruction\\level_3_10\\diagnostics\\regression\\regression_results.json",
+      "sha256": "b3f58d4b89bcd625435a0260969fe4fa407223006336b2be47a6731d0cf4e530"
+    },
+    "independent_ground_truth": {
+      "path": "propertyai\\floor_plan_reconstruction\\level_3_10\\benchmark\\independent_geometry_ground_truth.json",
+      "sha256": "f2371b66ff0847d5394622730e81bf2c0f694fde406bbeb3b753cbc629f40eeb"
+    },
+    "benchmark_source_of_truth": {
+      "path": "propertyai\\floor_plan_reconstruction\\level_3_10\\benchmark\\benchmark_source_of_truth.json",
+      "sha256": "8309654ba212034536be0d7bff4baaa49ebba462e1a9db3fdcbb9f98799d415b"
+    }
+  },
+  "production_code_matches_regression": true,
+  "thresholds": {
+    "room_iou_min": 0.8,
+    "room_boundary_hausdorff_max_fraction_of_footprint_diagonal": 0.03,
+    "room_centroid_error_max_fraction_of_footprint_diagonal": 0.02,
+    "room_dimension_error_max": 0.1,
+    "footprint_dimension_error_max": 0.05,
+    "wall_coverage_min_within_0_015_footprint_diagonal": 0.8,
+    "opening_recall_min": 0.8,
+    "opening_precision_min": 0.8,
+    "opening_match_tolerance_fraction_of_footprint_diagonal": 0.02
+  },
+  "cases": {
+    "plan_01__ground": {
+      "case_id": "plan_01__ground",
+      "plan_id": "plan_01",
+      "status": "evaluated",
+      "ground_truth_confidence": "high",
+      "coordinate_mapping": {
+        "method": "crop_origin_plus_reconstructed_metres_times_calibrated_ppm",
+        "crop_px": [
+          0,
+          0,
+          1420,
+          1120
+        ],
+        "calibrated_ppm": 94.562,
+        "ground_truth_coordinate_system": "absolute source-image pixels; x right, y down"
+      },
+      "gates": {
+        "room_count": true,
+        "room_labels": true,
+        "room_polygons": false,
+        "footprint": false,
+        "wall_centerlines": true,
+        "openings": false,
+        "glb_dimensions_and_topology": false
+      },
+      "passed": false,
+      "unmatched_expected_room_indices": [],
+      "unmatched_actual_room_indices": [],
+      "rooms": [
+        {
+          "iou": 0.9039177022537062,
+          "intersection_over_expected": 0.9039177022537062,
+          "symmetric_difference_over_expected": 0.09608229774629388,
+          "centroid_error_px": 0.003701536167658252,
+          "boundary_hausdorff_px": 18.38760390577878,
+          "mean_expected_to_actual_boundary_px": 13.393256246172236,
+          "mean_actual_to_expected_boundary_px": 12.999279448780507,
+          "centroid_error_m": 3.9144013109475816e-05,
+          "expected_label": "Living Room",
+          "actual_name": "Living Room",
+          "actual_space_labels": [
+            "Living Room"
+          ],
+          "dimensions": {
+            "eligible": true,
+            "passed": true,
+            "expected_m": [
+              4.6,
+              6.2
+            ],
+            "actual_m": [
+              4.6,
+              6.2
+            ],
+            "width_or_length_error_percent": [
+              0.0,
+              0.0
+            ],
+            "maximum_error_percent": 0.0,
+            "basis": "ocr_dimension"
+          },
+          "passed": true
+        },
+        {
+          "iou": 0.9014567334195284,
+          "intersection_over_expected": 0.9014567334195284,
+          "symmetric_difference_over_expected": 0.09854326658047162,
+          "centroid_error_px": 0.00612874059239811,
+          "boundary_hausdorff_px": 18.389735159295892,
+          "mean_expected_to_actual_boundary_px": 13.393162790969996,
+          "mean_actual_to_expected_boundary_px": 12.999115717073161,
+          "centroid_error_m": 6.481187572595874e-05,
+          "expected_label": "Master Bedroom",
+          "actual_name": "Master Bedroom",
+          "actual_space_labels": [
+            "Master Bedroom"
+          ],
+          "dimensions": {
+            "eligible": true,
+            "passed": true,
+            "expected_m": [
+              4.4,
+              6.2
+            ],
+            "actual_m": [
+              4.4,
+              6.2
+            ],
+            "width_or_length_error_percent": [
+              0.0,
+              0.0
+            ],
+            "maximum_error_percent": 0.0,
+            "basis": "ocr_dimension"
+          },
+          "passed": true
+        },
+        {
+          "iou": 0.8775592558279464,
+          "intersection_over_expected": 0.8775592558279464,
+          "symmetric_difference_over_expected": 0.12244074417205364,
+          "centroid_error_px": 0.004510847975798934,
+          "boundary_hausdorff_px": 18.39118842828988,
+          "mean_expected_to_actual_boundary_px": 13.505102791976194,
+          "mean_actual_to_expected_boundary_px": 13.000192136585378,
+          "centroid_error_m": 4.770254410650086e-05,
+          "expected_label": "Dining",
+          "actual_name": "Dining",
+          "actual_space_labels": [
+            "Dining"
+          ],
+          "dimensions": {
+            "eligible": true,
+            "passed": true,
+            "expected_m": [
+              3.2,
+              5.8
+            ],
+            "actual_m": [
+              3.2,
+              5.8
+            ],
+            "width_or_length_error_percent": [
+              0.0,
+              0.0
+            ],
+            "maximum_error_percent": 0.0,
+            "basis": "ocr_dimension"
+          },
+          "passed": true
+        },
+        {
+          "iou": 0.8723864611408,
+          "intersection_over_expected": 0.8723864611408,
+          "symmetric_difference_over_expected": 0.1276135388592,
+          "centroid_error_px": 0.002876558744535535,
+          "boundary_hausdorff_px": 18.38963875234983,
+          "mean_expected_to_actual_boundary_px": 13.439794877220523,
+          "mean_actual_to_expected_boundary_px": 13.00019547804879,
+          "centroid_error_m": 3.0419817099210414e-05,
+          "expected_label": "Kitchen",
+          "actual_name": "Kitchen",
+          "actual_space_labels": [
+            "Kitchen"
+          ],
+          "dimensions": {
+            "eligible": true,
+            "passed": true,
+            "expected_m": [
+              3.0,
+              5.8
+            ],
+            "actual_m": [
+              3.0,
+              5.8
+            ],
+            "width_or_length_error_percent": [
+              0.0,
+              0.0
+            ],
+            "maximum_error_percent": 0.0,
+            "basis": "ocr_dimension"
+          },
+          "passed": true
+        },
+        {
+          "iou": 0.8127737348617794,
+          "intersection_over_expected": 0.8127737348617794,
+          "symmetric_difference_over_expected": 0.18722626513822063,
+          "centroid_error_px": 0.005883507134411823,
+          "boundary_hausdorff_px": 18.39254450192828,
+          "mean_expected_to_actual_boundary_px": 13.400099410344332,
+          "mean_actual_to_expected_boundary_px": 13.001659741463355,
+          "centroid_error_m": 6.221851414322691e-05,
+          "expected_label": "Bathroom",
+          "actual_name": "Bathroom",
+          "actual_space_labels": [
+            "Bathroom"
+          ],
+          "dimensions": {
+            "eligible": true,
+            "passed": true,
+            "expected_m": [
+              2.5,
+              2.8
+            ],
+            "actual_m": [
+              2.5,
+              2.8
+            ],
+            "width_or_length_error_percent": [
+              0.0,
+              0.0
+            ],
+            "maximum_error_percent": 0.0,
+            "basis": "ocr_dimension"
+          },
+          "passed": true
+        },
+        {
+          "iou": 0.7930403924278889,
+          "intersection_over_expected": 0.7930403924278889,
+          "symmetric_difference_over_expected": 0.20695960757211107,
+          "centroid_error_px": 7.646760701237879,
+          "boundary_hausdorff_px": 43.999426200000016,
+          "mean_expected_to_actual_boundary_px": 16.461174179800036,
+          "mean_actual_to_expected_boundary_px": 16.509479230094453,
+          "centroid_error_m": 0.08086504834117171,
+          "expected_label": "Bedroom 2",
+          "actual_name": "Bedroom 2",
+          "actual_space_labels": [
+            "Bedroom 2"
+          ],
+          "dimensions": {
+            "eligible": true,
+            "passed": true,
+            "expected_m": [
+              2.8,
+              3.3
+            ],
+            "actual_m": [
+              2.8,
+              3.3
+            ],
+            "width_or_length_error_percent": [
+              0.0,
+              0.0
+            ],
+            "maximum_error_percent": 0.0,
+            "basis": "ocr_dimension"
+          },
+          "passed": false
+        }
+      ],
+      "footprint": {
+        "iou": 0.8782926494263258,
+        "intersection_over_expected": 0.8782926494263258,
+        "symmetric_difference_over_expected": 0.12170735057367414,
+        "centroid_error_px": 8.697202563242161,
+        "boundary_hausdorff_px": 446.99854859999994,
+        "mean_expected_to_actual_boundary_px": 13.28044524619071,
+        "mean_actual_to_expected_boundary_px": 134.78035849260493,
+        "expected_width_m": 12.0,
+        "expected_length_m": 9.0,
+        "actual_width_m": 12.954,
+        "actual_length_m": 9.782,
+        "dimension_error_percent": [
+          7.95,
+          8.6889
+        ],
+        "actual_room_union_area_m2": 106.07907047,
+        "expected_area_m2": 108.0,
+        "passed": false
+      },
+      "walls": {
+        "reference_line_count": 9,
+        "candidate_line_count": 25,
+        "matched_line_count": 9,
+        "mean_coverage_within_tolerance": 1.0,
+        "mean_distance_px": 6.25400641252249,
+        "p95_distance_px": 6.3782482300117564,
+        "maximum_distance_px": 6.393361698642206,
+        "per_reference_line": [
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 6.330605916393499,
+            "p95_distance_px": 6.623959034563099,
+            "maximum_distance_px": 14.27923022822589,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 6.355578027066083,
+            "p95_distance_px": 6.6307988206161,
+            "maximum_distance_px": 14.286213549019658,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 6.3310814793714165,
+            "p95_distance_px": 6.623709246919423,
+            "maximum_distance_px": 14.278379182223748,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 6.393361698642206,
+            "p95_distance_px": 8.076737383046849,
+            "maximum_distance_px": 14.286213549019658,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 6.318350223354443,
+            "p95_distance_px": 5.910397399999964,
+            "maximum_distance_px": 14.283120982456294,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 6.105863208671112,
+            "p95_distance_px": 5.901492400000051,
+            "maximum_distance_px": 14.27233535551352,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 6.107041580875754,
+            "p95_distance_px": 5.902588400000014,
+            "maximum_distance_px": 14.277359815905454,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 6.1141392718522045,
+            "p95_distance_px": 5.910397399999965,
+            "maximum_distance_px": 14.283971745939668,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 6.230036306475697,
+            "p95_distance_px": 8.418303784783566,
+            "maximum_distance_px": 14.27675951500443,
+            "matched": true
+          }
+        ],
+        "tolerance_px": 22.5,
+        "passed": true
+      },
+      "openings": {
+        "expected_count": 15,
+        "actual_count": 9,
+        "matched_count": 1,
+        "recall": 0.06666666666666667,
+        "precision": 0.1111111111111111,
+        "mean_midpoint_error_px": 29.596383086728242,
+        "mean_segment_hausdorff_px": 107.8855092501211,
+        "matches": [
+          {
+            "expected_index": 9,
+            "actual_index": 8,
+            "kind": "window",
+            "midpoint_error_px": 29.596383086728242,
+            "segment_hausdorff_px": 107.8855092501211,
+            "expected_width_m": 2.0,
+            "actual_width_m": 0.45
+          }
+        ],
+        "tolerance_px": 30.0,
+        "passed": false
+      },
+      "glb": {
+        "sha256": "4064063dad6ee8f05eefa92f7b26619e88c4e6127cbd06b908157c6ffaeadbde",
+        "extents_m": [
+          12.715099930763245,
+          9.542600274085999,
+          2.8999999053776264
+        ],
+        "geometries": 37,
+        "vertices": 300,
+        "faces": 452,
+        "all_watertight": true,
+        "all_finite": true,
+        "geometry_node_count": 37,
+        "geometry_nodes_unique": true,
+        "wall_mesh_face_counts": {
+          "bldg_01__storey_01__wall_wall_025": 12,
+          "bldg_01__storey_01__wall_wall_024": 12,
+          "bldg_01__storey_01__wall_wall_023": 12,
+          "bldg_01__storey_01__wall_wall_022": 12,
+          "bldg_01__storey_01__wall_wall_021": 12,
+          "bldg_01__storey_01__wall_wall_020": 12,
+          "bldg_01__storey_01__wall_wall_019": 12,
+          "bldg_01__storey_01__wall_wall_018": 12,
+          "bldg_01__storey_01__wall_wall_017": 12,
+          "bldg_01__storey_01__wall_wall_016": 12,
+          "bldg_01__storey_01__wall_wall_015": 12,
+          "bldg_01__storey_01__wall_wall_014": 12,
+          "bldg_01__storey_01__wall_wall_013": 12,
+          "bldg_01__storey_01__wall_wall_012": 12,
+          "bldg_01__storey_01__wall_wall_011": 12,
+          "bldg_01__storey_01__wall_wall_010": 12,
+          "bldg_01__storey_01__wall_wall_009": 12,
+          "bldg_01__storey_01__wall_wall_008": 12,
+          "bldg_01__storey_01__wall_wall_007": 12,
+          "bldg_01__storey_01__wall_wall_006": 12,
+          "bldg_01__storey_01__wall_wall_005": 12,
+          "bldg_01__storey_01__wall_wall_004": 12,
+          "bldg_01__storey_01__wall_wall_003": 12,
+          "bldg_01__storey_01__wall_wall_002": 12,
+          "bldg_01__storey_01__wall_wall_001": 12
+        },
+        "walls_with_hosted_openings": [
+          "bldg_01__storey_01__wall_wall_007",
+          "bldg_01__storey_01__wall_wall_008",
+          "bldg_01__storey_01__wall_wall_018",
+          "bldg_01__storey_01__wall_wall_024",
+          "bldg_01__storey_01__wall_wall_025"
+        ],
+        "wall_meshes_with_boolean_openings": [],
+        "claimed_openings": [
+          {
+            "id": "door_01",
+            "kind": "door",
+            "wall_id": null
+          },
+          {
+            "id": "window_01",
+            "kind": "window",
+            "wall_id": null
+          },
+          {
+            "id": "window_02",
+            "kind": "window",
+            "wall_id": "wall_025"
+          },
+          {
+            "id": "window_03",
+            "kind": "window",
+            "wall_id": null
+          },
+          {
+            "id": "window_04",
+            "kind": "window",
+            "wall_id": null
+          },
+          {
+            "id": "window_05",
+            "kind": "window",
+            "wall_id": "wall_007"
+          },
+          {
+            "id": "window_06",
+            "kind": "window",
+            "wall_id": "wall_018"
+          },
+          {
+            "id": "window_07",
+            "kind": "window",
+            "wall_id": "wall_024"
+          },
+          {
+            "id": "window_08",
+            "kind": "window",
+            "wall_id": "wall_008"
+          }
+        ],
+        "claimed_openings_have_wall_host": false,
+        "door_or_window_mesh_count": 0,
+        "width_error_percent": 5.9592,
+        "length_error_percent": 6.0289,
+        "passed": false
+      },
+      "comparison_image": "propertyai\\floor_plan_reconstruction\\level_3_10\\diagnostics\\geometry_evaluation\\plan_01__ground_room_boundary_comparison.png"
+    },
+    "plan_06__ground": {
+      "case_id": "plan_06__ground",
+      "plan_id": "plan_06",
+      "status": "evaluated",
+      "ground_truth_confidence": "high",
+      "coordinate_mapping": {
+        "method": "crop_origin_plus_reconstructed_metres_times_calibrated_ppm",
+        "crop_px": [
+          0,
+          0,
+          1000,
+          800
+        ],
+        "calibrated_ppm": 73.625,
+        "ground_truth_coordinate_system": "absolute source-image pixels; x right, y down"
+      },
+      "gates": {
+        "room_count": true,
+        "room_labels": true,
+        "room_polygons": true,
+        "footprint": true,
+        "wall_centerlines": true,
+        "openings": false,
+        "glb_dimensions_and_topology": false
+      },
+      "passed": false,
+      "unmatched_expected_room_indices": [],
+      "unmatched_actual_room_indices": [],
+      "rooms": [
+        {
+          "iou": 0.9366879131379685,
+          "intersection_over_expected": 0.9366879131379685,
+          "symmetric_difference_over_expected": 0.06331208686203148,
+          "centroid_error_px": 0.00230056039363591,
+          "boundary_hausdorff_px": 8.486669356675275,
+          "mean_expected_to_actual_boundary_px": 6.1811618600180225,
+          "mean_actual_to_expected_boundary_px": 5.999176219512181,
+          "centroid_error_m": 3.1247000253119324e-05,
+          "expected_label": "Bath",
+          "actual_name": "Bathroom",
+          "actual_space_labels": [
+            "Bathroom"
+          ],
+          "dimensions": {
+            "eligible": false,
+            "reason": "Independent room dimensions are not annotated."
+          },
+          "passed": true
+        },
+        {
+          "iou": 0.9366879131379685,
+          "intersection_over_expected": 0.9366879131379685,
+          "symmetric_difference_over_expected": 0.06331208686203148,
+          "centroid_error_px": 0.002401057709637279,
+          "boundary_hausdorff_px": 8.486748927187884,
+          "mean_expected_to_actual_boundary_px": 6.181163801099553,
+          "mean_actual_to_expected_boundary_px": 5.999223780487801,
+          "centroid_error_m": 3.261198926502246e-05,
+          "expected_label": "Living Room",
+          "actual_name": "Living Room",
+          "actual_space_labels": [
+            "Living Room"
+          ],
+          "dimensions": {
+            "eligible": false,
+            "reason": "Independent room dimensions are not annotated."
+          },
+          "passed": true
+        },
+        {
+          "iou": 0.9366659504210669,
+          "intersection_over_expected": 0.9366659504210669,
+          "symmetric_difference_over_expected": 0.06333404957893313,
+          "centroid_error_px": 0.0021300033010523867,
+          "boundary_hausdorff_px": 8.488949491038715,
+          "mean_expected_to_actual_boundary_px": 6.18331975392206,
+          "mean_actual_to_expected_boundary_px": 6.001378658536569,
+          "centroid_error_m": 2.893043532838556e-05,
+          "expected_label": "Bedroom",
+          "actual_name": "Bedroom",
+          "actual_space_labels": [
+            "Bedroom"
+          ],
+          "dimensions": {
+            "eligible": false,
+            "reason": "Independent room dimensions are not annotated."
+          },
+          "passed": true
+        },
+        {
+          "iou": 0.9366659504210669,
+          "intersection_over_expected": 0.9366659504210669,
+          "symmetric_difference_over_expected": 0.06333404957893313,
+          "centroid_error_px": 0.002238172035946149,
+          "boundary_hausdorff_px": 8.489029040178863,
+          "mean_expected_to_actual_boundary_px": 6.183321694630131,
+          "mean_actual_to_expected_boundary_px": 6.0013814024390175,
+          "centroid_error_m": 3.0399620182630204e-05,
+          "expected_label": "Kitchen",
+          "actual_name": "Kitchen",
+          "actual_space_labels": [
+            "Kitchen"
+          ],
+          "dimensions": {
+            "eligible": false,
+            "reason": "Independent room dimensions are not annotated."
+          },
+          "passed": true
+        }
+      ],
+      "footprint": {
+        "iou": 0.9366769317795177,
+        "intersection_over_expected": 0.9366769317795177,
+        "symmetric_difference_over_expected": 0.0633230682204824,
+        "centroid_error_px": 0.0034514715050922725,
+        "boundary_hausdorff_px": 320.000575,
+        "mean_expected_to_actual_boundary_px": 6.303265544768331,
+        "mean_actual_to_expected_boundary_px": 92.8595567073171,
+        "expected_width_m": 12.0,
+        "expected_length_m": 9.0,
+        "actual_width_m": 11.993,
+        "actual_length_m": 9.005,
+        "dimension_error_percent": [
+          0.0583,
+          0.0556
+        ],
+        "actual_room_union_area_m2": 98.24337866,
+        "expected_area_m2": 108.0,
+        "passed": true
+      },
+      "walls": {
+        "reference_line_count": 6,
+        "candidate_line_count": 16,
+        "matched_line_count": 6,
+        "mean_coverage_within_tolerance": 1.0,
+        "mean_distance_px": 0.8832800196470227,
+        "p95_distance_px": 0.8860139154630234,
+        "maximum_distance_px": 0.8860142193592784,
+        "per_reference_line": [
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 0.8860142193592784,
+            "p95_distance_px": 6.017574043128273,
+            "maximum_distance_px": 6.021872767098707,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 0.8808684080595806,
+            "p95_distance_px": 6.0162092497321575,
+            "maximum_distance_px": 6.0165523203310975,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 0.8860130037742587,
+            "p95_distance_px": 6.0165523203310975,
+            "maximum_distance_px": 6.021872767098707,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 0.8819800909514991,
+            "p95_distance_px": 6.016218160379619,
+            "maximum_distance_px": 6.01768618350311,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 0.881870134947038,
+            "p95_distance_px": 6.0162092497321575,
+            "maximum_distance_px": 6.017574043128273,
+            "matched": true
+          },
+          {
+            "coverage_within_tolerance": 1.0,
+            "mean_distance_px": 0.8829342607904812,
+            "p95_distance_px": 6.017317239967173,
+            "maximum_distance_px": 6.018658067314481,
+            "matched": true
+          }
+        ],
+        "tolerance_px": 16.33201763408306,
+        "passed": true
+      },
+      "openings": {
+        "expected_count": 4,
+        "actual_count": 5,
+        "matched_count": 0,
+        "recall": 0.0,
+        "precision": 0.0,
+        "mean_midpoint_error_px": null,
+        "mean_segment_hausdorff_px": null,
+        "matches": [],
+        "tolerance_px": 21.776023512110747,
+        "passed": false
+      },
+      "glb": {
+        "sha256": "dfc61a1aed5c57d8ab7c418ab64313fbe8fcd387c86e22e678c02fe9890ab64a",
+        "extents_m": [
+          11.980799973011017,
+          8.992699921131134,
+          2.8999999053776264
+        ],
+        "geometries": 24,
+        "vertices": 192,
+        "faces": 288,
+        "all_watertight": true,
+        "all_finite": true,
+        "geometry_node_count": 24,
+        "geometry_nodes_unique": true,
+        "wall_mesh_face_counts": {
+          "bldg_01__storey_01__wall_wall_016": 12,
+          "bldg_01__storey_01__wall_wall_015": 12,
+          "bldg_01__storey_01__wall_wall_014": 12,
+          "bldg_01__storey_01__wall_wall_013": 12,
+          "bldg_01__storey_01__wall_wall_012": 12,
+          "bldg_01__storey_01__wall_wall_011": 12,
+          "bldg_01__storey_01__wall_wall_010": 12,
+          "bldg_01__storey_01__wall_wall_009": 12,
+          "bldg_01__storey_01__wall_wall_008": 12,
+          "bldg_01__storey_01__wall_wall_007": 12,
+          "bldg_01__storey_01__wall_wall_006": 12,
+          "bldg_01__storey_01__wall_wall_005": 12,
+          "bldg_01__storey_01__wall_wall_004": 12,
+          "bldg_01__storey_01__wall_wall_003": 12,
+          "bldg_01__storey_01__wall_wall_002": 12,
+          "bldg_01__storey_01__wall_wall_001": 12
+        },
+        "walls_with_hosted_openings": [
+          "bldg_01__storey_01__wall_wall_006",
+          "bldg_01__storey_01__wall_wall_007"
+        ],
+        "wall_meshes_with_boolean_openings": [],
+        "claimed_openings": [
+          {
+            "id": "door_01",
+            "kind": "door",
+            "wall_id": "wall_006"
+          },
+          {
+            "id": "door_02",
+            "kind": "door",
+            "wall_id": "wall_007"
+          },
+          {
+            "id": "window_01",
+            "kind": "window",
+            "wall_id": null
+          },
+          {
+            "id": "window_02",
+            "kind": "window",
+            "wall_id": null
+          },
+          {
+            "id": "window_03",
+            "kind": "window",
+            "wall_id": null
+          }
+        ],
+        "claimed_openings_have_wall_host": false,
+        "door_or_window_mesh_count": 0,
+        "width_error_percent": 0.16,
+        "length_error_percent": 0.0811,
+        "passed": false
+      },
+      "comparison_image": "propertyai\\floor_plan_reconstruction\\level_3_10\\diagnostics\\geometry_evaluation\\plan_06__ground_room_boundary_comparison.png"
+    }
+  },
+  "excluded_cases": [
+    {
+      "case_id": "plan_02__ground",
+      "reason": "No independent generator-supported polygon, wall, and opening annotation; quantitative geometry scoring is ineligible."
+    },
+    {
+      "case_id": "plan_03__ground",
+      "reason": "No independent generator-supported polygon, wall, and opening annotation; quantitative geometry scoring is ineligible."
+    },
+    {
+      "case_id": "plan_04__ground_left",
+      "reason": "No independent generator-supported polygon, wall, and opening annotation; quantitative geometry scoring is ineligible."
+    },
+    {
+      "case_id": "plan_04__first_right",
+      "reason": "No independent generator-supported polygon, wall, and opening annotation; quantitative geometry scoring is ineligible."
+    },
+    {
+      "case_id": "plan_05__ground_left",
+      "reason": "No independent generator-supported polygon, wall, and opening annotation; quantitative geometry scoring is ineligible."
+    },
+    {
+      "case_id": "plan_05__first_right",
+      "reason": "No independent generator-supported polygon, wall, and opening annotation; quantitative geometry scoring is ineligible."
+    },
+    {
+      "case_id": "plan_07__ground",
+      "reason": "No independent generator-supported polygon, wall, and opening annotation; quantitative geometry scoring is ineligible."
+    },
+    {
+      "case_id": "plan_08__ground",
+      "reason": "No independent generator-supported polygon, wall, and opening annotation; quantitative geometry scoring is ineligible."
+    },
+    {
+      "case_id": "plan_09__ground",
+      "reason": "No independent generator-supported polygon, wall, and opening annotation; quantitative geometry scoring is ineligible."
+    },
+    {
+      "case_id": "plan_10__ground",
+      "reason": "No independent generator-supported polygon, wall, and opening annotation; quantitative geometry scoring is ineligible."
+    }
+  ],
+  "summary": {
+    "supported_case_count": 2,
+    "passed_case_count": 0,
+    "excluded_case_count": 10,
+    "room_count_gate_passed": 2,
+    "room_polygon_gate_passed": 1,
+    "footprint_gate_passed": 1,
+    "wall_centerline_gate_passed": 2,
+    "opening_gate_passed": 0,
+    "glb_gate_passed": 0,
+    "supported_case_acceptance_passed": false,
+    "overall_level_3_10_acceptance": "not_determined_external_and_unseen_evaluation_pending"
+  }
+}

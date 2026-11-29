@@ -1,0 +1,362 @@
+{
+  "purpose": "phase_4_multi_floor_reconstruction_verification",
+  "client_confirmed_dimensions": null,
+  "scale_prior_ppm": 85.0,
+  "plans": {
+    "plan_04": {
+      "pipeline_returned": true,
+      "validation_passed": true,
+      "floor_region_count": 2,
+      "storeys": [
+        {
+          "id": "storey_01",
+          "name": "Floor 1",
+          "elevation_m": 0.0,
+          "height_m": 2.8,
+          "rooms": [
+            {
+              "id": "room_01",
+              "name": "LOUNGE",
+              "space_labels": [
+                "LOUNGE",
+                "WC"
+              ],
+              "polygon_vertices": 9,
+              "area_m2": 33.3932,
+              "dimension_basis": "minimum_rotated_rectangle",
+              "scale_source": "provided_scale_prior"
+            },
+            {
+              "id": "room_02",
+              "name": "KITCHEN",
+              "space_labels": [
+                "KITCHEN",
+                "DINING"
+              ],
+              "polygon_vertices": 7,
+              "area_m2": 22.4449,
+              "dimension_basis": "minimum_rotated_rectangle",
+              "scale_source": "provided_scale_prior"
+            },
+            {
+              "id": "room_03",
+              "name": "Room 3",
+              "space_labels": [
+                "Room 3"
+              ],
+              "polygon_vertices": 14,
+              "area_m2": 2.2847,
+              "dimension_basis": "minimum_rotated_rectangle",
+              "scale_source": "provided_scale_prior"
+            },
+            {
+              "id": "room_04",
+              "name": "Room 4",
+              "space_labels": [
+                "Room 4"
+              ],
+              "polygon_vertices": 6,
+              "area_m2": 1.7956,
+              "dimension_basis": "minimum_rotated_rectangle",
+              "scale_source": "provided_scale_prior"
+            }
+          ],
+          "walls": 35,
+          "doors": 0,
+          "windows": 1,
+          "label_source": "inferred_input_order"
+        },
+        {
+          "id": "storey_02",
+          "name": "Floor 2",
+          "elevation_m": 2.8,
+          "height_m": 2.8,
+          "rooms": [
+            {
+              "id": "room_01",
+              "name": "Bedroom 1",
+              "space_labels": [
+                "Bedroom 1",
+                "STORE",
+                "ROOM3",
+                "HALL"
+              ],
+              "polygon_vertices": 10,
+              "area_m2": 43.8693,
+              "dimension_basis": "minimum_rotated_rectangle",
+              "scale_source": "provided_scale_prior"
+            }
+          ],
+          "walls": 10,
+          "doors": 0,
+          "windows": 3,
+          "label_source": "inferred_input_order"
+        }
+      ],
+      "fallback_rooms": 0,
+      "geometry_node_count": 55,
+      "geometry_nodes_unique": true,
+      "glb_sha256": "b46d98fcc616456a8b06ce36aa399b3dc101a2bf0093d465ecdf7a7b608167ea",
+      "glb_extents_m": [
+        6.735300123691559,
+        11.688030302524567,
+        5.70000009611249
+      ],
+      "all_vertices_finite": true,
+      "all_meshes_watertight": true,
+      "calibration_records": [
+        {
+          "storey_id": "storey_01",
+          "storey_name": "Floor 1",
+          "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+          "crop_px": [
+            154,
+            116,
+            642,
+            1123
+          ],
+          "footprint_bbox_px": {
+            "x": 12,
+            "y": 12,
+            "width": 618,
+            "height": 1047
+          },
+          "calibrated_ppm": 85.0,
+          "reconstructed_dimensions_m": {
+            "width": 7.271,
+            "length": 12.318,
+            "area_m2": 89.56
+          },
+          "ground_truth_dimensions_m": {
+            "width": null,
+            "length": null
+          },
+          "accuracy": {
+            "width_error_percent": null,
+            "length_error_percent": null,
+            "meets_gate_4_target": false
+          },
+          "scale_source": "provided_scale_prior",
+          "provenance": {
+            "status": "AI_INFERRED",
+            "method": "HEURISTIC_RULE",
+            "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+            "confidence": 0.35,
+            "extracted_at": "2026-11-29T04:58:27.754938+00:00",
+            "notes": "Uncalibrated caller-provided scale prior; no drawing dimension or client confirmation available",
+            "conflicting_values": []
+          }
+        },
+        {
+          "storey_id": "storey_02",
+          "storey_name": "Floor 2",
+          "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+          "crop_px": [
+            855,
+            116,
+            646,
+            1123
+          ],
+          "footprint_bbox_px": {
+            "x": 14,
+            "y": 12,
+            "width": 620,
+            "height": 1051
+          },
+          "calibrated_ppm": 85.0,
+          "reconstructed_dimensions_m": {
+            "width": 7.294,
+            "length": 12.365,
+            "area_m2": 90.19
+          },
+          "ground_truth_dimensions_m": {
+            "width": null,
+            "length": null
+          },
+          "accuracy": {
+            "width_error_percent": null,
+            "length_error_percent": null,
+            "meets_gate_4_target": false
+          },
+          "scale_source": "provided_scale_prior",
+          "provenance": {
+            "status": "AI_INFERRED",
+            "method": "HEURISTIC_RULE",
+            "source_document": "benchmark\\plans\\plan_04_real_estate_screen.png",
+            "confidence": 0.35,
+            "extracted_at": "2026-11-29T04:58:43.284364+00:00",
+            "notes": "Uncalibrated caller-provided scale prior; no drawing dimension or client confirmation available",
+            "conflicting_values": []
+          }
+        }
+      ]
+    },
+    "plan_05": {
+      "pipeline_returned": true,
+      "validation_passed": true,
+      "floor_region_count": 2,
+      "storeys": [
+        {
+          "id": "storey_01",
+          "name": "Floor 1",
+          "elevation_m": 0.0,
+          "height_m": 2.8,
+          "rooms": [
+            {
+              "id": "room_01",
+              "name": "LOUNGE",
+              "space_labels": [
+                "LOUNGE",
+                "WC"
+              ],
+              "polygon_vertices": 11,
+              "area_m2": 19.2874,
+              "dimension_basis": "minimum_rotated_rectangle",
+              "scale_source": "provided_scale_prior"
+            },
+            {
+              "id": "room_02",
+              "name": "KITCHEN",
+              "space_labels": [
+                "KITCHEN",
+                "DINING"
+              ],
+              "polygon_vertices": 7,
+              "area_m2": 12.3065,
+              "dimension_basis": "minimum_rotated_rectangle",
+              "scale_source": "provided_scale_prior"
+            }
+          ],
+          "walls": 18,
+          "doors": 0,
+          "windows": 1,
+          "label_source": "inferred_input_order"
+        },
+        {
+          "id": "storey_02",
+          "name": "Floor 2",
+          "elevation_m": 2.8,
+          "height_m": 2.8,
+          "rooms": [
+            {
+              "id": "room_01",
+              "name": "Bedroom 2",
+              "space_labels": [
+                "Bedroom 2",
+                "Bedroom 1",
+                "Bedroom 3",
+                "STORE",
+                "HALL"
+              ],
+              "polygon_vertices": 10,
+              "area_m2": 24.2679,
+              "dimension_basis": "minimum_rotated_rectangle",
+              "scale_source": "provided_scale_prior"
+            }
+          ],
+          "walls": 10,
+          "doors": 0,
+          "windows": 2,
+          "label_source": "inferred_input_order"
+        }
+      ],
+      "fallback_rooms": 0,
+      "geometry_node_count": 34,
+      "geometry_nodes_unique": true,
+      "glb_sha256": "803e3b3a5a6d522c94b17fe49a415555ce34652dc3c8b1c10ff51ba030029235",
+      "glb_extents_m": [
+        5.358799785375595,
+        8.744964748620987,
+        5.70000009611249
+      ],
+      "all_vertices_finite": true,
+      "all_meshes_watertight": true,
+      "calibration_records": [
+        {
+          "storey_id": "storey_01",
+          "storey_name": "Floor 1",
+          "source_document": "benchmark\\plans\\plan_05_house_layout.png",
+          "crop_px": [
+            97,
+            79,
+            482,
+            852
+          ],
+          "footprint_bbox_px": {
+            "x": 12,
+            "y": 13,
+            "width": 458,
+            "height": 776
+          },
+          "calibrated_ppm": 85.0,
+          "reconstructed_dimensions_m": {
+            "width": 5.388,
+            "length": 9.129,
+            "area_m2": 49.19
+          },
+          "ground_truth_dimensions_m": {
+            "width": null,
+            "length": null
+          },
+          "accuracy": {
+            "width_error_percent": null,
+            "length_error_percent": null,
+            "meets_gate_4_target": false
+          },
+          "scale_source": "provided_scale_prior",
+          "provenance": {
+            "status": "AI_INFERRED",
+            "method": "HEURISTIC_RULE",
+            "source_document": "benchmark\\plans\\plan_05_house_layout.png",
+            "confidence": 0.35,
+            "extracted_at": "2026-11-29T04:58:55.157265+00:00",
+            "notes": "Uncalibrated caller-provided scale prior; no drawing dimension or client confirmation available",
+            "conflicting_values": []
+          }
+        },
+        {
+          "storey_id": "storey_02",
+          "storey_name": "Floor 2",
+          "source_document": "benchmark\\plans\\plan_05_house_layout.png",
+          "crop_px": [
+            590,
+            79,
+            511,
+            852
+          ],
+          "footprint_bbox_px": {
+            "x": 39,
+            "y": 12,
+            "width": 460,
+            "height": 780
+          },
+          "calibrated_ppm": 85.0,
+          "reconstructed_dimensions_m": {
+            "width": 5.412,
+            "length": 9.176,
+            "area_m2": 49.66
+          },
+          "ground_truth_dimensions_m": {
+            "width": null,
+            "length": null
+          },
+          "accuracy": {
+            "width_error_percent": null,
+            "length_error_percent": null,
+            "meets_gate_4_target": false
+          },
+          "scale_source": "provided_scale_prior",
+          "provenance": {
+            "status": "AI_INFERRED",
+            "method": "HEURISTIC_RULE",
+            "source_document": "benchmark\\plans\\plan_05_house_layout.png",
+            "confidence": 0.35,
+            "extracted_at": "2026-11-29T04:59:08.043181+00:00",
+            "notes": "Uncalibrated caller-provided scale prior; no drawing dimension or client confirmation available",
+            "conflicting_values": []
+          }
+        }
+      ]
+    }
+  }
+}
