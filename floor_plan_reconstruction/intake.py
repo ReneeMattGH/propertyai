@@ -194,6 +194,8 @@ def build_intake_router(
                 ).strip(),
             },
             "company_name": (record.get("company") or {}).get("name", ""),
+            "submitted_at": record.get("submitted_at"),
+            "review": _review_view(record),
             "plan_count": len(plans),
             "plans_ready": any(entry.get("stored") for entry in plans),
             "file_count": len(files),
@@ -201,6 +203,101 @@ def build_intake_router(
             "delivery": record.get("delivery"),
             "issues": record.get("issues", []),
         }
+
+    async def _store_file(target_dir: Path, incoming: Dict[str, Any], file_id: Optional[str] = None) -> Dict[str, Any]:
+        name = str(incoming.get("name") or "unnamed")
+        extension = Path(name).suffix.lower()
+        entry: Dict[str, Any] = {
+            "file_id": file_id or str(uuid.uuid4()),
+            "portal_file_id": str(incoming.get("id") or "") or None,
+            "storage_path": str(incoming.get("storagePath") or "") or None,
+            "name": name,
+            "category": str(incoming.get("category") or "other"),
+            "kind": str(incoming.get("kind") or "file"),
+            "mime_type": str(incoming.get("mimeType") or ""),
+            "size_bytes": int(incoming.get("sizeBytes") or 0),
+            "declared_sha256": str(incoming.get("sha256") or ""),
+            "stored": False,
+            "stored_path": None,
+            "sha256": None,
+            "error": None,
+        }
+        url = str(incoming.get("signedUrl") or "")
+        if not url:
+            entry["error"] = "No storage link was supplied."
+            return entry
+        target = target_dir / f"{entry['file_id']}{extension or '.bin'}"
+        try:
+            result = await run_in_threadpool(_download, url, target)
+            entry["stored"] = True
+            entry["stored_path"] = str(target)
+            entry["sha256"] = result["sha256"]
+            entry["size_bytes"] = result["size_bytes"]
+        except Exception as exc:
+            target.unlink(missing_ok=True)
+            entry["error"] = str(exc)
+        return entry
+
+    def _issues_for(files: List[Dict[str, Any]]) -> List[str]:
+        issues: List[str] = []
+        for entry in files:
+            if entry.get("error"):
+                issues.append(f"{entry['name']}: {entry['error']}")
+            elif entry.get("kind") == "plan" and entry.get("stored") and Path(entry["name"]).suffix.lower() not in PLAN_EXTENSIONS:
+                issues.append(f"{entry['name']}: plan files must be PNG, JPG or PDF.")
+        if not any(entry.get("kind") == "plan" and entry.get("stored") for entry in files):
+            issues.append("No floor plan could be stored, so this submission cannot be built yet.")
+        return issues
+
+    def _file_key(entry: Dict[str, Any]) -> str:
+        # The portal's file id is stable across pulls; older records only have a name.
+        return str(entry.get("portal_file_id") or entry.get("id") or f"name:{entry.get('name')}")
+
+    async def _refresh_submission(request_id: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        A second pull of the same project updates the record in place: the
+        founder's latest review decision, the brief, and any document the
+        client added or that failed to download last time. It never creates a
+        second request for the same project.
+        """
+        with _LOCK:
+            record = dict(_read_store(store_path).get(request_id) or {})
+        if not record:
+            raise HTTPException(status_code=404, detail="Submission not found.")
+        files = list(record.get("files") or [])
+        by_key = {_file_key(entry): index for index, entry in enumerate(files)}
+        target_dir = request_dir(request_id)
+        for incoming in payload.get("files") or []:
+            key = _file_key({"portal_file_id": incoming.get("id"), "name": incoming.get("name")})
+            index = by_key.get(key)
+            if index is None and incoming.get("id"):
+                # Legacy entries were keyed by name only.
+                index = by_key.get(f"name:{incoming.get('name')}")
+            if index is not None and files[index].get("stored"):
+                files[index].setdefault("portal_file_id", incoming.get("id"))
+                continue
+            entry = await _store_file(target_dir, incoming, files[index]["file_id"] if index is not None else None)
+            if index is None:
+                files.append(entry)
+                by_key[_file_key(entry)] = len(files) - 1
+            else:
+                files[index] = entry
+
+        with _LOCK:
+            store = _read_store(store_path)
+            current = store.get(request_id) or record
+            current["files"] = files
+            current["issues"] = _issues_for(files)
+            if payload.get("review") is not None:
+                current["review"] = payload.get("review")
+            for key, source in (("client", "client"), ("company", "company"), ("project", "project")):
+                if payload.get(source) is not None:
+                    current[key] = payload.get(source)
+            current["submitted_at"] = payload.get("submittedAt") or current.get("submitted_at")
+            current["updated_at"] = _now()
+            store[request_id] = current
+            _write_store(store_path, store)
+        return current
 
     async def _store_submission(payload: Dict[str, Any]) -> Dict[str, Any]:
         project = payload.get("project") or {}
@@ -210,57 +307,21 @@ def build_intake_router(
 
         with _LOCK:
             store = _read_store(store_path)
-            for record in store.values():
-                if record.get("project_id") == project_id and record.get("status") not in TERMINAL_BUILD_STATUSES:
-                    return {"ok": True, "deduplicated": True, "request": summary(record)}
-
-        style = str(project.get("furnishingStyle") or "").strip().lower()
-        if style not in valid_styles:
-            style = "modern"
+            existing = next(
+                (
+                    record
+                    for record in store.values()
+                    if record.get("project_id") == project_id and record.get("status") not in TERMINAL_BUILD_STATUSES
+                ),
+                None,
+            )
+        if existing:
+            refreshed = await _refresh_submission(existing["request_id"], payload)
+            return {"ok": True, "deduplicated": True, "request": summary(refreshed)}
 
         request_id = str(uuid.uuid4())
         target_dir = request_dir(request_id)
-        files: List[Dict[str, Any]] = []
-        issues: List[str] = []
-        for incoming in payload.get("files") or []:
-            name = str(incoming.get("name") or "unnamed")
-            extension = Path(name).suffix.lower()
-            entry = {
-                "file_id": str(uuid.uuid4()),
-                "name": name,
-                "category": str(incoming.get("category") or "other"),
-                "kind": str(incoming.get("kind") or "file"),
-                "mime_type": str(incoming.get("mimeType") or ""),
-                "size_bytes": int(incoming.get("sizeBytes") or 0),
-                "declared_sha256": str(incoming.get("sha256") or ""),
-                "stored": False,
-                "stored_path": None,
-                "sha256": None,
-                "error": None,
-            }
-            url = str(incoming.get("signedUrl") or "")
-            if not url:
-                entry["error"] = "No storage link was supplied."
-                issues.append(f"{name}: no storage link was supplied.")
-            else:
-                stored_name = f"{entry['file_id']}{extension or '.bin'}"
-                target = target_dir / stored_name
-                try:
-                    result = await run_in_threadpool(_download, url, target)
-                    entry["stored"] = True
-                    entry["stored_path"] = str(target)
-                    entry["sha256"] = result["sha256"]
-                    entry["size_bytes"] = result["size_bytes"]
-                except Exception as exc:
-                    target.unlink(missing_ok=True)
-                    entry["error"] = str(exc)
-                    issues.append(f"{name}: {exc}")
-            if entry["kind"] == "plan" and entry["stored"] and extension not in PLAN_EXTENSIONS:
-                issues.append(f"{name}: plan files must be PNG, JPG or PDF.")
-            files.append(entry)
-
-        if not any(entry["kind"] == "plan" and entry["stored"] for entry in files):
-            issues.append("No floor plan could be stored, so this submission cannot be built yet.")
+        files = [await _store_file(target_dir, incoming) for incoming in payload.get("files") or []]
 
         now = _now()
         record = {
@@ -275,12 +336,25 @@ def build_intake_router(
             "client": payload.get("client") or {},
             "company": payload.get("company"),
             "project": project,
+            "review": payload.get("review"),
             "files": files,
-            "issues": issues,
+            "issues": _issues_for(files),
             "build": None,
         }
         with _LOCK:
             store = _read_store(store_path)
+            # Two concurrent pulls can both miss the check above; the second
+            # one to land must not add a duplicate.
+            clash = next(
+                (
+                    item
+                    for item in store.values()
+                    if item.get("project_id") == project_id and item.get("status") not in TERMINAL_BUILD_STATUSES
+                ),
+                None,
+            )
+            if clash:
+                return {"ok": True, "deduplicated": True, "request": summary(clash)}
             store[request_id] = record
             _write_store(store_path, store)
         return {"ok": True, "deduplicated": False, "request": summary(record)}
@@ -315,38 +389,59 @@ def build_intake_router(
                 detail="Set PRODUCTION_BACKEND_SECRET on the engine to sign the queue request.",
             )
 
+        portal_host = urlsplit(portal).netloc or portal
         try:
             queue = await run_in_threadpool(_portal_get, f"{portal}/api/production/queue", secret)
         except HTTPError as exc:
+            # The engine is a gateway here: whatever the portal answered, this
+            # call failed upstream, so it is reported as 502 with the portal's
+            # own status and message carried through.
             detail = exc.read().decode(errors="replace")[:300]
             try:
                 message = json.loads(detail).get("message", detail)
             except json.JSONDecodeError:
                 message = detail or str(exc)
+            hint = ""
+            if exc.code == 503:
+                hint = (
+                    f" The portal at {portal_host} is missing configuration; fix it there, or point "
+                    "CRESTION_PORTAL_URL on the engine at a portal that has it."
+                )
+            elif exc.code in (401, 403):
+                hint = " Check that PRODUCTION_BACKEND_SECRET is identical on the engine and the portal, and that both clocks are correct."
             raise HTTPException(
                 status_code=502,
-                detail=f"The portal refused the queue request ({exc.code}): {message}",
+                detail=f"The portal at {portal_host} refused the queue request ({exc.code}): {message}{hint}",
             ) from exc
         except Exception as exc:
             raise HTTPException(
                 status_code=502,
-                detail=f"The portal queue could not be reached: {exc}",
+                detail=f"The portal queue at {portal_host} could not be reached: {exc}",
             ) from exc
 
         stored = 0
         already_present = 0
+        awaiting_review = 0
+        approved = 0
         for payload in queue.get("requests") or []:
             result = await _store_submission(payload)
             if result.get("deduplicated"):
                 already_present += 1
             else:
                 stored += 1
+            if (result["request"].get("review") or {}).get("approved"):
+                approved += 1
+            else:
+                awaiting_review += 1
 
         return {
             "ok": True,
+            "portal": portal_host,
             "queued": queue.get("count", 0),
             "stored": stored,
             "already_present": already_present,
+            "awaiting_review": awaiting_review,
+            "approved": approved,
             "unavailable": queue.get("skipped") or [],
         }
 
@@ -416,6 +511,16 @@ def build_intake_router(
             raise HTTPException(
                 status_code=409,
                 detail="This submission already has a reconstruction running.",
+            )
+        if not _review_view(record)["approved"]:
+            # Only an explicit founder approval recorded on the portal may start
+            # a reconstruction. Pulling again refreshes this from the portal.
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "This project has not been approved for reconstruction. Approve it in the "
+                    "operations portal (/ops), then pull from the portal again."
+                ),
             )
 
         project = record.get("project") or {}
@@ -572,6 +677,23 @@ def build_intake_router(
         return {"ok": True, "portal": result, "request": summary(current or record)}
 
     return router
+
+
+def _review_view(record: Dict[str, Any]) -> Dict[str, Any]:
+    review = record.get("review")
+    if not isinstance(review, dict):
+        return {
+            "workflowState": None,
+            "label": "Review state unknown: pull from portal to refresh",
+            "approved": False,
+        }
+    return {
+        "workflowState": review.get("workflowState"),
+        "label": review.get("label") or review.get("workflowState") or "",
+        "approved": review.get("approved") is True,
+        "reviewedAt": review.get("reviewedAt"),
+        "reviewedByEmail": review.get("reviewedByEmail"),
+    }
 
 
 def _validated_pick(explicit: Any, fallback: Any, valid_styles: tuple) -> str:

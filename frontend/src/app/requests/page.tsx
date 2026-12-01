@@ -21,6 +21,7 @@ import {
   startIntakeBuild,
   type IntakeFile,
   type IntakeRequestDetail,
+  type IntakeReview,
   type IntakeRequestSummary,
 } from '@/lib/intake'
 
@@ -40,7 +41,10 @@ function receivedLabel(iso: string): string {
   return new Date(stamp).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 }
 
-function StatusChip({ status }: { status: string }) {
+function StatusChip({ status, review }: { status: string; review?: IntakeReview }) {
+  if (status === 'new' && review && !review.approved) {
+    return <span className="chip chip-neutral">{review.label || 'Pending founder review'}</span>
+  }
   const tone =
     status === 'new'
       ? 'chip-warning'
@@ -226,9 +230,21 @@ function RequestDetail({
   const awaitingTypes = activeJob?.status === 'awaiting_room_types'
   const scaleVerified = Boolean(width && length)
 
+  const approved = detail.review?.approved === true
+  const planIsImage = plan ? /\.(png|jpe?g)$/i.test(plan.name) : false
+
   return (
     <div className="mt-5 space-y-6 border-t border-line pt-5">
-      {plan ? (
+      {plan && !planIsImage ? (
+        <div>
+          <span className="label">Architectural drawings</span>
+          <ul className="text-[13px]">
+            {plans.map((file) => (
+              <FileRow key={file.file_id} file={file} />
+            ))}
+          </ul>
+        </div>
+      ) : plan ? (
         <a
           href={intakeFileUrl(plan)}
           target="_blank"
@@ -267,6 +283,16 @@ function RequestDetail({
             {[detail.project?.type, detail.project?.location, detail.project?.developer]
               .filter(Boolean)
               .join(' · ') || 'No further detail supplied'}
+          </p>
+        </div>
+        <div>
+          <span className="label">Review</span>
+          <p className="text-[13px] text-ink">{detail.review?.label || 'Unknown'}</p>
+          <p className="mt-0.5 text-[12px] text-stone">
+            {approved
+              ? `Approved${detail.review.reviewedByEmail ? ` by ${detail.review.reviewedByEmail}` : ''}`
+              : 'Not approved for reconstruction yet'}
+            {detail.submitted_at ? ` · submitted ${new Date(detail.submitted_at).toLocaleString()}` : ''}
           </p>
         </div>
         <div>
@@ -454,13 +480,19 @@ function RequestDetail({
               : 'Only one span supplied or none: room sizes will be estimated and flagged approximate.'}
             {' Each additional floor needs its own plan image; the engine builds one level per job.'}
           </p>
+          {!approved ? (
+            <p className="mt-2 text-[12px] text-warning">
+              Building is locked until the founder approves this project in the operations portal (/ops). Pull from
+              the portal again after approval to unlock it.
+            </p>
+          ) : null}
           {error ? <p className="mt-2 text-[12px] text-danger">{error}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2.5">
             <button
               type="button"
               className="btn btn-primary btn-sm"
               onClick={onBuild}
-              disabled={busy !== '' || plans.length === 0}
+              disabled={busy !== '' || plans.length === 0 || !approved}
             >
               Build this plan
             </button>
@@ -476,7 +508,7 @@ function RequestDetail({
 
 export default function RequestsPage() {
   const [requests, setRequests] = useState<IntakeRequestSummary[]>([])
-  const [counts, setCounts] = useState<Record<string, number>>({})
+  const [, setCounts] = useState<Record<string, number>>({})
   const [total, setTotal] = useState(0)
   const [offline, setOffline] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -509,7 +541,8 @@ export default function RequestsPage() {
     }
   }, [])
 
-  const pending = counts.new ?? 0
+  const pending = requests.filter((request) => request.status === 'new' && request.review?.approved).length
+  const inReview = requests.filter((request) => request.status === 'new' && !request.review?.approved).length
 
   const onPull = async () => {
     setPulling(true)
@@ -518,10 +551,11 @@ export default function RequestsPage() {
     try {
       const result = await pullIntakeRequests()
       const fresh = result.stored
+      const states = ` (${result.awaiting_review ?? 0} pending founder review, ${result.approved ?? 0} approved)`
       setPullNote(
         fresh === 0
-          ? `Nothing new — ${result.queued} still waiting on the portal, ${result.already_present} already here.`
-          : `Brought ${fresh} submission${fresh === 1 ? '' : 's'} from the portal into this queue.`,
+          ? `Nothing new — ${result.queued} on the portal queue, ${result.already_present} already here and refreshed${states}.`
+          : `Brought ${fresh} submission${fresh === 1 ? '' : 's'} from the portal into this queue${states}.`,
       )
     } catch (caught) {
       setPullError(messageOf(caught))
@@ -541,7 +575,9 @@ export default function RequestsPage() {
           actions={
             <>
               <span className="chip chip-neutral">
-                {offline ? 'Engine offline' : `${pending} awaiting production · ${total} received`}
+                {offline
+                  ? 'Engine offline'
+                  : `${inReview} pending review · ${pending} awaiting production · ${total} received`}
               </span>
               <button
                 type="button"
@@ -597,7 +633,7 @@ export default function RequestsPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <h2 className="text-[17px] font-medium text-ink">{request.project_name}</h2>
-                        <StatusChip status={request.status} />
+                        <StatusChip status={request.status} review={request.review} />
                         {!request.plans_ready && request.status === 'new' ? (
                           <span className="chip chip-warning">Plan unavailable</span>
                         ) : null}

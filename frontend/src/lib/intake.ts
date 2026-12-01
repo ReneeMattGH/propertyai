@@ -61,6 +61,14 @@ export interface IntakeDelivery {
   response: Record<string, unknown>
 }
 
+export interface IntakeReview {
+  workflowState: string | null
+  label: string
+  approved: boolean
+  reviewedAt?: string | null
+  reviewedByEmail?: string | null
+}
+
 export interface IntakeRequestSummary {
   request_id: string
   project_id: string
@@ -70,6 +78,8 @@ export interface IntakeRequestSummary {
   project_name: string
   client: { email: string; name: string }
   company_name: string
+  submitted_at: string | null
+  review: IntakeReview
   plan_count: number
   plans_ready: boolean
   file_count: number
@@ -78,7 +88,7 @@ export interface IntakeRequestSummary {
   issues: string[]
 }
 
-export interface IntakeRequestDetail extends Omit<IntakeRequestSummary, 'client'> {
+export interface IntakeRequestDetail extends Omit<IntakeRequestSummary, 'client' | 'submitted_at'> {
   files: IntakeFile[]
   project: IntakeProject
   company: { id: string; name: string; website: string; details: string } | null
@@ -145,6 +155,9 @@ export interface IntakePullResult {
   queued: number
   stored: number
   already_present: number
+  awaiting_review?: number
+  approved?: number
+  portal?: string
   unavailable: Array<{ projectId: string; message: string }>
 }
 
