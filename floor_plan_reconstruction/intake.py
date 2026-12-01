@@ -125,7 +125,8 @@ def _download(url: str, target: Path) -> Dict[str, Any]:
 def _portal_get(url: str, secret: str) -> Dict[str, Any]:
     """Signed read against the client portal, used to pull its waiting queue."""
     timestamp = str(int(time.time() * 1000))
-    canonical = "\n".join(("GET", urlsplit(url).path, timestamp))
+    nonce = uuid.uuid4().hex
+    canonical = "\n".join(("GET", urlsplit(url).path, timestamp, nonce))
     signature = hmac.new(secret.encode(), canonical.encode(), hashlib.sha256).hexdigest()
     request = UrlRequest(
         url,
@@ -133,6 +134,7 @@ def _portal_get(url: str, secret: str) -> Dict[str, Any]:
             "User-Agent": "crestion-labs-intake/1",
             "X-Crestion-Signature": f"sha256={signature}",
             "X-Crestion-Timestamp": timestamp,
+            "X-Crestion-Nonce": nonce,
         },
     )
     with urlopen(request, timeout=DELIVERY_TIMEOUT_S) as response:
