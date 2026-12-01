@@ -224,3 +224,16 @@ def test_pull_signature_includes_timestamp_and_nonce(monkeypatch):
     canonical = "\n".join(("GET", "/api/production/queue", timestamp, nonce))
     expected = hmac.new(SECRET.encode(), canonical.encode(), hashlib.sha256).hexdigest()
     assert headers["x-crestion-signature"] == f"sha256={expected}"
+
+
+def test_delivery_envelope_matches_portal_vector(monkeypatch):
+    """Same vector as tests/workerSignature.test.mjs in the platform repo."""
+    monkeypatch.setattr(intake.time, "time", lambda: 1796145748.0)
+    monkeypatch.setattr(intake.uuid, "uuid4", lambda: type("U", (), {"hex": "fedcba9876543210"})())
+    headers = intake._signed_headers(
+        "POST", "http://127.0.0.1:3100/api/worker/jobs/p1/claim", "test-secret-not-real", b'{"a":1}'
+    )
+    assert headers["X-Crestion-Timestamp"] == "1796145748000"
+    assert headers["X-Crestion-Signature"] == (
+        "sha256=a63472eb887e9ca923f9e2a83eb7d24bc93e75bcb4086aedd689b6a70626667c"
+    )

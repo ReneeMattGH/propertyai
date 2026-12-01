@@ -122,20 +122,29 @@ def _download(url: str, target: Path) -> Dict[str, Any]:
     return {"size_bytes": written, "sha256": digest.hexdigest()}
 
 
-def _portal_get(url: str, secret: str) -> Dict[str, Any]:
-    """Signed read against the client portal, used to pull its waiting queue."""
+def _signed_headers(method: str, url: str, secret: str, body: bytes = b"") -> Dict[str, str]:
+    """
+    The portal's signed envelope (src/lib/workerSignature.ts):
+    METHOD, path, timestamp, single-use nonce, and for bodies the body's SHA-256.
+    """
     timestamp = str(int(time.time() * 1000))
     nonce = uuid.uuid4().hex
-    canonical = "\n".join(("GET", urlsplit(url).path, timestamp, nonce))
-    signature = hmac.new(secret.encode(), canonical.encode(), hashlib.sha256).hexdigest()
+    lines = [method.upper(), urlsplit(url).path, timestamp, nonce]
+    if method.upper() not in ("GET", "HEAD", "DELETE"):
+        lines.append(hashlib.sha256(body).hexdigest())
+    signature = hmac.new(secret.encode(), "\n".join(lines).encode(), hashlib.sha256).hexdigest()
+    return {
+        "X-Crestion-Signature": f"sha256={signature}",
+        "X-Crestion-Timestamp": timestamp,
+        "X-Crestion-Nonce": nonce,
+    }
+
+
+def _portal_get(url: str, secret: str) -> Dict[str, Any]:
+    """Signed read against the client portal, used to pull its waiting queue."""
     request = UrlRequest(
         url,
-        headers={
-            "User-Agent": "crestion-labs-intake/1",
-            "X-Crestion-Signature": f"sha256={signature}",
-            "X-Crestion-Timestamp": timestamp,
-            "X-Crestion-Nonce": nonce,
-        },
+        headers={"User-Agent": "crestion-labs-intake/1", **_signed_headers("GET", url, secret)},
     )
     with urlopen(request, timeout=DELIVERY_TIMEOUT_S) as response:
         return json.loads(response.read().decode())
@@ -630,14 +639,14 @@ def build_intake_router(
             "deliveredAt": _now(),
         }
         body = json.dumps(payload).encode()
-        signature = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+        deliver_url = f"{portal}/api/production/deliver"
         request = UrlRequest(
-            f"{portal}/api/production/deliver",
+            deliver_url,
             data=body,
             headers={
                 "Content-Type": "application/json",
-                "X-Crestion-Signature": f"sha256={signature}",
                 "User-Agent": "crestion-labs-engine/1",
+                **_signed_headers("POST", deliver_url, secret, body),
             },
             method="POST",
         )
