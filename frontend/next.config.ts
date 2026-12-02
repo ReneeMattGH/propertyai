@@ -12,7 +12,6 @@ const WEBSITE_URL = (process.env.CRESTION_WEBSITE_URL || "http://127.0.0.1:3100"
 // walkthrough, dollhouse, floors, exterior. The bundler root is widened to that
 // folder, and React is pinned to this app's copy so only one React runs.
 const WORLDSMITH_ROOT = path.resolve(process.cwd(), "../..");
-const own = (name: string) => path.join(process.cwd(), "node_modules", name);
 
 const nextConfig: NextConfig = {
   async rewrites() {
@@ -31,11 +30,12 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   turbopack: {
     root: WORLDSMITH_ROOT,
+    // Relative paths only: Turbopack cannot resolve absolute Windows paths here.
     resolveAlias: {
-      react: own("react"),
-      "react/jsx-runtime": own("react/jsx-runtime.js"),
-      "react/jsx-dev-runtime": own("react/jsx-dev-runtime.js"),
-      "react-dom": own("react-dom"),
+      react: "./node_modules/react",
+      "react/jsx-runtime": "./node_modules/react/jsx-runtime.js",
+      "react/jsx-dev-runtime": "./node_modules/react/jsx-dev-runtime.js",
+      "react-dom": "./node_modules/react-dom",
     },
     rules: {
       "*.css": {
