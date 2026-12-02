@@ -1,0 +1,22 @@
+{
+  "fixture": "tests/fixtures/real-world/user-floor-plan-door-gaps.png",
+  "note": "Recorded from the engine at pre-migration-backup + working-tree snapshot (2026-12-02). Phase 2 must reproduce these exactly.",
+  "known_width_m": 9.1,
+  "known_length_m": 14.75,
+  "source_sha256": "61702e1ef3f056fa7f5f6536e32bf269ef259fc68cf67ade02194b2f8327e18e",
+  "counts": {
+    "rooms": 6,
+    "wall_segments": 31,
+    "doorways": 7,
+    "windows": 5
+  },
+  "room_types": [
+    "bedroom",
+    "entrance",
+    "living_room"
+  ],
+  "furniture_items": 45,
+  "vertices": 3982,
+  "faces": 3438,
+  "geometry_valid_unrepaired": false
+}
