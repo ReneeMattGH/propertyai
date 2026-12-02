@@ -9,8 +9,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
 const links = [
-  { href: '/dashboard', label: 'Dashboard', match: ['/dashboard'] },
-  { href: '/requests', label: 'Requests', match: ['/requests'] },
+  { href: '/ops', label: 'Projects', match: ['/ops'] },
+  { href: '/requests', label: 'Model editor', match: ['/requests'] },
   { href: '/tours', label: 'Walkthroughs', match: ['/tours', '/tour'] },
 ] as const
 

@@ -162,8 +162,9 @@ export interface IntakePullResult {
 }
 
 /**
- * Asks the engine to fetch the portal's waiting queue. This is how a studio
- * machine on localhost receives submissions made to the deployed client site.
+ * Asks the engine to fetch the website's waiting queue right now. The engine
+ * already does this by itself every few seconds (see fetchIntakeSync), so this
+ * is only a "check now" shortcut.
  */
 export function pullIntakeRequests(): Promise<IntakePullResult> {
   return requestJson<IntakePullResult>(intakePath('/pull'), {
@@ -171,6 +172,32 @@ export function pullIntakeRequests(): Promise<IntakePullResult> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({}),
   })
+}
+
+export interface IntakeSyncStatus {
+  auto: boolean
+  interval_seconds: number
+  last_attempt_at: string | null
+  last_success_at: string | null
+  last_result: IntakePullResult | null
+  last_error: string | null
+}
+
+/** When the engine last fetched new submissions and approvals from the website. */
+export function fetchIntakeSync(signal?: AbortSignal): Promise<IntakeSyncStatus> {
+  return requestJson<IntakeSyncStatus>(`${RECONSTRUCTION_URL}/intake/sync`, { signal })
+}
+
+/** The engine's local copy of one website project, if it has one. */
+export async function fetchIntakeForProject(
+  projectId: string,
+  signal?: AbortSignal,
+): Promise<IntakeRequestSummary | null> {
+  const list = await requestJson<IntakeList>(
+    `${intakePath()}?project_id=${encodeURIComponent(projectId)}`,
+    { signal },
+  )
+  return list.requests.find((item) => item.status !== 'ignored') ?? null
 }
 
 export function deliverIntakeRequest(

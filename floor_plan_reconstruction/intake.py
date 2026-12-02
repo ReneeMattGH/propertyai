@@ -6,7 +6,8 @@ an hour, so a submission is only durable once its files have been copied here.
 
 Endpoints:
   POST /intake/requests                     receive a signed portal submission
-  POST /intake/requests/pull                fetch the portal queue and store what is waiting
+  POST /intake/requests/pull                fetch the portal queue now (also runs automatically)
+  GET  /intake/sync                         when the portal queue was last fetched, and the result
   GET  /intake/requests                     list submissions, newest first
   GET  /intake/requests/{id}                one submission with its stored files
   GET  /intake/requests/{id}/files/{fid}    download a stored file
@@ -15,8 +16,10 @@ Endpoints:
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
+import logging
 import json
 import os
 import threading
@@ -44,6 +47,22 @@ PLAN_EXTENSIONS = {".png", ".jpg", ".jpeg", ".pdf"}
 TERMINAL_BUILD_STATUSES = {"ignored"}
 
 _LOCK = threading.RLock()
+_log = logging.getLogger("crestion.intake")
+
+# How often the engine fetches the portal's waiting queue by itself. Founders
+# used to press "Pull from portal" after every submission and again after
+# every approval; the same signed pull now runs on this interval. 0 turns it off.
+DEFAULT_AUTO_SYNC_SECONDS = 20
+
+
+def _auto_sync_seconds() -> int:
+    raw = os.environ.get("INTAKE_AUTO_SYNC_SECONDS", "").strip()
+    if not raw:
+        return DEFAULT_AUTO_SYNC_SECONDS
+    try:
+        return max(0, int(float(raw)))
+    except ValueError:
+        return DEFAULT_AUTO_SYNC_SECONDS
 
 
 def _now() -> str:
@@ -378,12 +397,23 @@ def build_intake_router(
             raise HTTPException(status_code=400, detail="Submission body is not JSON.") from exc
         return await _store_submission(payload)
 
-    @router.post("/intake/requests/pull")
-    async def pull_requests():
+    sync_state: Dict[str, Any] = {
+        "auto": False,
+        "interval_seconds": _auto_sync_seconds(),
+        "last_attempt_at": None,
+        "last_success_at": None,
+        "last_result": None,
+        "last_error": None,
+    }
+    pull_lock = asyncio.Lock()
+
+    async def pull_once() -> Dict[str, Any]:
         """
         Pull leg of the bridge. A deployed portal cannot reach an engine sitting
-        on a laptop, so the studio asks for the waiting queue instead and the
-        submissions land here exactly as a push would have left them.
+        on a laptop, so the engine asks for the waiting queue instead and the
+        submissions land here exactly as a push would have left them. Runs on a
+        timer (see _auto_sync_loop) and on demand; both share one lock so two
+        pulls never download the same drawing at once.
         """
         portal = os.environ.get("CRESTION_PORTAL_URL", "").strip().rstrip("/")
         if not portal:
@@ -398,6 +428,19 @@ def build_intake_router(
                 detail="Set PRODUCTION_BACKEND_SECRET on the engine to sign the queue request.",
             )
 
+        async with pull_lock:
+            sync_state["last_attempt_at"] = _now()
+            try:
+                result = await _pull_from(portal, secret)
+            except HTTPException as exc:
+                sync_state["last_error"] = str(exc.detail)
+                raise
+            sync_state["last_success_at"] = _now()
+            sync_state["last_result"] = result
+            sync_state["last_error"] = None
+            return result
+
+    async def _pull_from(portal: str, secret: str) -> Dict[str, Any]:
         portal_host = urlsplit(portal).netloc or portal
         try:
             queue = await run_in_threadpool(_portal_get, f"{portal}/api/production/queue", secret)
@@ -453,6 +496,41 @@ def build_intake_router(
             "approved": approved,
             "unavailable": queue.get("skipped") or [],
         }
+
+    async def _auto_sync_loop(interval: int) -> None:
+        while True:
+            try:
+                result = await pull_once()
+                if result.get("stored"):
+                    _log.info("intake auto-sync stored %s new submission(s)", result["stored"])
+            except HTTPException as exc:
+                _log.warning("intake auto-sync failed: %s", exc.detail)
+            except Exception as exc:  # never let the loop die on an unexpected error
+                sync_state["last_error"] = str(exc)
+                _log.exception("intake auto-sync crashed; retrying")
+            await asyncio.sleep(interval)
+
+    async def start_auto_sync() -> None:
+        interval = _auto_sync_seconds()
+        sync_state["interval_seconds"] = interval
+        configured = bool(os.environ.get("CRESTION_PORTAL_URL", "").strip() and _secret())
+        if interval <= 0 or not configured:
+            sync_state["auto"] = False
+            return
+        sync_state["auto"] = True
+        router.auto_sync_task = asyncio.create_task(_auto_sync_loop(interval))  # type: ignore[attr-defined]
+
+    router.on_startup.append(start_auto_sync)
+    router.pull_once = pull_once  # type: ignore[attr-defined]
+
+    @router.post("/intake/requests/pull")
+    async def pull_requests():
+        """Fetch the portal queue now instead of waiting for the next automatic sync."""
+        return await pull_once()
+
+    @router.get("/intake/sync")
+    async def sync_status():
+        return dict(sync_state)
 
     @router.get("/intake/requests")
     async def list_requests(status: Optional[str] = None, project_id: Optional[str] = None, limit: int = 100):
@@ -528,7 +606,7 @@ def build_intake_router(
                 status_code=403,
                 detail=(
                     "This project has not been approved for reconstruction. Approve it in the "
-                    "operations portal (/ops), then pull from the portal again."
+                    "admin dashboard; this page picks up the approval within a few seconds."
                 ),
             )
 

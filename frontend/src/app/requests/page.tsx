@@ -482,8 +482,8 @@ function RequestDetail({
           </p>
           {!approved ? (
             <p className="mt-2 text-[12px] text-warning">
-              Building is locked until the founder approves this project in the operations portal (/ops). Pull from
-              the portal again after approval to unlock it.
+              Building is locked until this project is approved under Projects in the admin dashboard. The
+              approval reaches this page by itself within a few seconds.
             </p>
           ) : null}
           {error ? <p className="mt-2 text-[12px] text-danger">{error}</p> : null}
@@ -519,10 +519,16 @@ export default function RequestsPage() {
 
   useEffect(() => {
     let active = true
+    // "Open in model editor" on a project page links here with ?request=<id>.
+    let wanted = new URLSearchParams(window.location.search).get('request')
     const poll = async () => {
       try {
         const listing = await fetchIntakeRequests()
         if (!active) return
+        if (wanted && listing.requests.some((item) => item.request_id === wanted)) {
+          setSelected(wanted)
+          wanted = null
+        }
         setRequests(listing.requests)
         setCounts(listing.counts)
         setTotal(listing.total)
@@ -554,8 +560,8 @@ export default function RequestsPage() {
       const states = ` (${result.awaiting_review ?? 0} pending founder review, ${result.approved ?? 0} approved)`
       setPullNote(
         fresh === 0
-          ? `Nothing new — ${result.queued} on the portal queue, ${result.already_present} already here and refreshed${states}.`
-          : `Brought ${fresh} submission${fresh === 1 ? '' : 's'} from the portal into this queue${states}.`,
+          ? `Up to date: ${result.queued} on the website queue, ${result.already_present} already here${states}.`
+          : `Brought ${fresh} new submission${fresh === 1 ? '' : 's'} from the website${states}.`,
       )
     } catch (caught) {
       setPullError(messageOf(caught))
@@ -569,9 +575,9 @@ export default function RequestsPage() {
       <Navigation />
       <main className="shell flex-1 py-10">
         <PageHeader
-          eyebrow="Production queue"
-          title="Requests"
-          subtitle="Submissions arrive here from the Crestion Labs portal with the client, company, project brief and the stored floor plan. Building starts from this page."
+          eyebrow="Admin · model editor"
+          title="Model editor"
+          subtitle="Client drawings arrive here by themselves a few seconds after submission, and approvals follow the same way. Approve and publish under Projects; use this page to confirm scale, fix room types or rebuild by hand."
           actions={
             <>
               <span className="chip chip-neutral">
@@ -585,7 +591,7 @@ export default function RequestsPage() {
                 disabled={pulling || Boolean(offline)}
                 className="btn btn-secondary btn-sm"
               >
-                {pulling ? 'Pulling…' : 'Pull from portal'}
+                {pulling ? 'Checking…' : 'Check now'}
               </button>
             </>
           }

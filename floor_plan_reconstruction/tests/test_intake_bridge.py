@@ -237,3 +237,58 @@ def test_delivery_envelope_matches_portal_vector(monkeypatch):
     assert headers["X-Crestion-Signature"] == (
         "sha256=a63472eb887e9ca923f9e2a83eb7d24bc93e75bcb4086aedd689b6a70626667c"
     )
+
+
+def test_auto_sync_imports_submissions_and_approvals_without_a_manual_pull(harness, monkeypatch):
+    """The engine fetches the portal queue by itself once it starts."""
+    import time as _time
+
+    client, state = harness
+    monkeypatch.setenv("INTAKE_AUTO_SYNC_SECONDS", "1")
+    state["queue"] = {"ok": True, "count": 1, "requests": [_payload("p-auto", approved=False)], "skipped": []}
+    with client:  # runs the router's startup hook, which starts the timer
+        deadline = _time.time() + 5
+        while _time.time() < deadline and client.get("/intake/requests").json()["total"] == 0:
+            _time.sleep(0.1)
+        listed = client.get("/intake/requests").json()["requests"]
+        assert [item["project_id"] for item in listed] == ["p-auto"]
+        assert listed[0]["review"]["approved"] is False
+
+        # The founder approves on the portal; the next automatic pull carries it.
+        state["queue"] = {"ok": True, "count": 1, "requests": [_payload("p-auto", approved=True)], "skipped": []}
+        deadline = _time.time() + 5
+        while _time.time() < deadline and not client.get("/intake/requests").json()["requests"][0]["review"]["approved"]:
+            _time.sleep(0.1)
+        assert client.get("/intake/requests").json()["requests"][0]["review"]["approved"] is True
+        assert client.get("/intake/requests").json()["total"] == 1
+
+        status = client.get("/intake/sync").json()
+        assert status["auto"] is True and status["interval_seconds"] == 1
+        assert status["last_success_at"] and status["last_error"] is None
+        assert SECRET not in json.dumps(status)
+
+
+def test_auto_sync_stays_off_without_configuration(harness, monkeypatch):
+    client, _ = harness
+    monkeypatch.delenv("CRESTION_PORTAL_URL")
+    with client:
+        assert client.get("/intake/sync").json()["auto"] is False
+
+
+def test_auto_sync_records_a_portal_failure_and_keeps_running(harness, monkeypatch):
+    import time as _time
+
+    client, state = harness
+    monkeypatch.setenv("INTAKE_AUTO_SYNC_SECONDS", "1")
+    state["queue"] = HTTPError("http://127.0.0.1:3009/api/production/queue", 403, "x", {}, io.BytesIO(b'{"message":"bad signature"}'))
+    with client:
+        deadline = _time.time() + 5
+        while _time.time() < deadline and not client.get("/intake/sync").json()["last_error"]:
+            _time.sleep(0.1)
+        assert "403" in client.get("/intake/sync").json()["last_error"]
+        state["queue"] = {"ok": True, "count": 1, "requests": [_payload("p-later", approved=False)], "skipped": []}
+        deadline = _time.time() + 5
+        while _time.time() < deadline and client.get("/intake/requests").json()["total"] == 0:
+            _time.sleep(0.1)
+        assert client.get("/intake/requests").json()["total"] == 1
+        assert client.get("/intake/sync").json()["last_error"] is None
