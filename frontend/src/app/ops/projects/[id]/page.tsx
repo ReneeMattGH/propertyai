@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import StagedModelPreview from "@/components/admin/StagedModelPreview";
+import QaWorldViewer from "@/components/admin/QaWorldViewer";
 import { OpsCommercial } from "@/components/admin/OpsCommercial";
 import { formatBytes, formatDate, formatRelative } from "@/lib/admin/format";
 import { findPreset, useFinishPresets } from "@/lib/admin/catalogue";
@@ -672,7 +672,11 @@ export default function OpsProjectDetailPage() {
           <div>
             <div className="relative aspect-[16/9] overflow-hidden rounded-[12px] border border-black/[0.08] bg-black">
               {previewAssets.glbUrl ? (
-                <StagedModelPreview glbUrl={previewAssets.glbUrl} className="h-full w-full" />
+                <QaWorldViewer
+                  glbUrl={previewAssets.glbUrl}
+                  collisionUrl={previewAssets.collisionUrl}
+                  className="h-full w-full"
+                />
               ) : (
                 <div className="flex h-full items-center justify-center text-[12px] text-white/60">
                   No GLB asset staged for QA inspection yet.
