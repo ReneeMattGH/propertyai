@@ -65,6 +65,24 @@ def _auto_sync_seconds() -> int:
         return DEFAULT_AUTO_SYNC_SECONDS
 
 
+
+def _intake_build_enabled() -> bool:
+    """Trigger path B (engine-side Build/Deliver) is retired in favour of the
+    worker queue, which claims projects atomically. INTAKE_BUILD_ENABLED=1
+    restores it (rollback only)."""
+    return os.environ.get("INTAKE_BUILD_ENABLED", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _require_intake_build_enabled() -> None:
+    if not _intake_build_enabled():
+        raise HTTPException(
+            status_code=410,
+            detail=(
+                "Building from the intake list is retired. Approved projects are claimed "
+                "and built by the worker (or the desktop admin app) through the job queue."
+            ),
+        )
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -589,6 +607,7 @@ def build_intake_router(
         background_tasks: BackgroundTasks,
         body: Dict[str, Any] = Body(default={}),
     ):
+        _require_intake_build_enabled()
         with _LOCK:
             store = _read_store(store_path)
             record = store.get(request_id)
@@ -684,6 +703,7 @@ def build_intake_router(
 
     @router.post("/intake/requests/{request_id}/deliver")
     async def deliver_request(request_id: str):
+        _require_intake_build_enabled()
         portal = os.environ.get("CRESTION_PORTAL_URL", "").strip().rstrip("/")
         if not portal:
             raise HTTPException(

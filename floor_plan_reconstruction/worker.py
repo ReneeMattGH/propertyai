@@ -36,6 +36,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from building_pipeline import run_building_reconstruction
+from engine.errors import JobError, classify_exception
 from finishes import resolve_finish
 from reconciled_pipeline import ScaleConfirmationError, run_reconciled_reconstruction
 
@@ -115,6 +116,17 @@ class WorkerApiClient:
         return list(res.get("jobs") or [])
 
     def claim_job(self, project_id: str, run_id: str) -> Dict[str, Any]:
+        """Atomic on the server (compare-and-set). HTTP 409 means another worker
+        won the race or the retry limit is spent: raise LEASE_LOST so the caller
+        skips the project instead of building it twice."""
+        try:
+            return self._claim(project_id, run_id)
+        except RuntimeError as exc:
+            if "HTTP 409" in str(exc):
+                raise JobError("LEASE_LOST", str(exc)) from exc
+            raise
+
+    def _claim(self, project_id: str, run_id: str) -> Dict[str, Any]:
         return self.request_json(
             "POST",
             f"/api/worker/jobs/{project_id}/claim",
@@ -132,6 +144,7 @@ class WorkerApiClient:
         progress: float = 25.0,
         message: Optional[str] = None,
         error: Optional[str] = None,
+        error_code: Optional[str] = None,
         logs: Optional[List[str]] = None,
         proposal: Optional[Dict[str, Any]] = None,
     ) -> None:
@@ -147,6 +160,7 @@ class WorkerApiClient:
                 "progress": progress,
                 "message": message,
                 "error": error,
+                "errorCode": error_code,
                 "logs": logs or [],
                 "proposal": proposal or None,
             },
@@ -220,7 +234,38 @@ def _download_file(url: str, target: Path) -> int:
     return total
 
 
+UPLOAD_ATTEMPTS = 3
+
+
 def _upload_signed_file(signed_url: str, file_path: Path) -> None:
+    """PUT one output, retrying transient failures (3 attempts, backoff).
+
+    Outputs are immutable: every run writes under its own run id, and the
+    upload no longer sends x-upsert, so Storage refuses to overwrite an object
+    that already exists instead of silently replacing a published file.
+    """
+    last: Optional[BaseException] = None
+    for attempt in range(1, UPLOAD_ATTEMPTS + 1):
+        try:
+            _upload_signed_file_once(signed_url, file_path)
+            return
+        except RuntimeError as exc:
+            last = exc
+            # 4xx other than 408/429 will not fix itself; do not hammer Storage.
+            match = re.search(r"\((\d{3})\)", str(exc))
+            status = int(match.group(1)) if match else 0
+            if 400 <= status < 500 and status not in (408, 429):
+                break
+            if attempt < UPLOAD_ATTEMPTS:
+                time.sleep(2 ** attempt)
+        except OSError as exc:  # network reset, timeout
+            last = exc
+            if attempt < UPLOAD_ATTEMPTS:
+                time.sleep(2 ** attempt)
+    raise JobError("UPLOAD_FAILED", f"Upload of {file_path.name} failed: {last}")
+
+
+def _upload_signed_file_once(signed_url: str, file_path: Path) -> None:
     data = file_path.read_bytes()
     ctype = CONTENT_TYPES.get(file_path.suffix.lower()) or mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
     req = Request(
@@ -228,7 +273,6 @@ def _upload_signed_file(signed_url: str, file_path: Path) -> None:
         data=data,
         headers={
             "Content-Type": ctype,
-            "x-upsert": "true",
             "User-Agent": "crestion-propertyai-worker/2",
         },
         method="PUT",
@@ -251,7 +295,13 @@ async def process_one_job(client: WorkerApiClient, job_payload: Dict[str, Any], 
 
     run_id = uuid.uuid4().hex
     print(f"[worker] Claiming project {project_id} ({project.get('name')}) as run {run_id[:8]}...")
-    client.claim_job(project_id, run_id)
+    try:
+        client.claim_job(project_id, run_id)
+    except JobError as exc:
+        # Lost the race or out of attempts: someone else owns it, or a human
+        # must re-approve. Never build an unclaimed job.
+        print(f"[worker] Skipping {project_id}: {exc.code}: {exc}")
+        return False
 
     run_dir = work_root / project_id / run_id
     inputs_dir = run_dir / "inputs"
@@ -280,7 +330,7 @@ async def process_one_job(client: WorkerApiClient, job_payload: Dict[str, Any], 
             print(f"[worker]   downloaded {target.name} ({size} bytes)")
 
         if not downloaded_paths:
-            raise RuntimeError("No source files could be downloaded for this project.")
+            raise JobError("SOURCE_MISSING", "No source files could be downloaded for this project.")
 
         def on_progress(stage: str, label: str, pct: float, msg: str) -> None:
             try:
@@ -357,9 +407,10 @@ async def process_one_job(client: WorkerApiClient, job_payload: Dict[str, Any], 
             # the run is reported as failed and only founder re-approval
             # queues it again.
             problems = "; ".join(str(item) for item in (report.get("errors") or [])[:5])
-            raise RuntimeError(
+            raise JobError(
+                "GEOMETRY_INVALID",
                 "Scene validation failed; nothing was uploaded: "
-                + (problems or "the validation report did not mark the geometry valid")
+                + (problems or "the validation report did not mark the geometry valid"),
             )
 
         filenames = sorted(result.assets.keys())
@@ -377,7 +428,7 @@ async def process_one_job(client: WorkerApiClient, job_payload: Dict[str, Any], 
         for fname in filenames:
             info = uploads.get(fname)
             if not info or not info.get("signedUrl"):
-                raise RuntimeError(f"Portal did not return a signed upload URL for {fname}")
+                raise JobError("UPLOAD_FAILED", f"Portal did not return a signed upload URL for {fname}")
             _upload_signed_file(str(info["signedUrl"]), result.assets[fname])
             uploaded_paths[fname] = str(info["path"])
             print(f"[worker]   uploaded {fname} -> {uploaded_paths[fname]}")
@@ -417,11 +468,13 @@ async def process_one_job(client: WorkerApiClient, job_payload: Dict[str, Any], 
             stage_label="Scale confirmation required in /ops",
             progress=40.0,
             error=str(exc),
+            error_code="SCALE_UNCONFIRMED",
             proposal=getattr(exc, "proposal", None),
         )
         return False
     except Exception as exc:
-        print(f"[worker] Project {project_id} failed: {exc}")
+        code = classify_exception(exc)
+        print(f"[worker] Project {project_id} failed ({code}): {exc}")
         try:
             client.send_progress(
                 project_id,
@@ -431,6 +484,7 @@ async def process_one_job(client: WorkerApiClient, job_payload: Dict[str, Any], 
                 stage_label="Reconstruction failed",
                 progress=0.0,
                 error=str(exc),
+                error_code=code,
             )
         except Exception as inner:
             print(f"[worker] Failed to report error to portal: {inner}")

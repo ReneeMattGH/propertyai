@@ -61,6 +61,9 @@ def _payload(project_id: str, approved: bool, files=None, name="CLAUDE INTEGRATI
 def harness(tmp_path, monkeypatch):
     monkeypatch.setenv("PRODUCTION_BACKEND_SECRET", SECRET)
     monkeypatch.setenv("CRESTION_PORTAL_URL", "http://127.0.0.1:3009")
+    # These tests cover the retired Build/Deliver path itself, so they opt back
+    # in; test_intake_build_is_retired_by_default covers the default.
+    monkeypatch.setenv("INTAKE_BUILD_ENABLED", "1")
     state = {"queue": {"ok": True, "count": 0, "requests": [], "skipped": []}, "downloads": 0, "builds": []}
 
     def fake_download(url, target):
@@ -292,3 +295,16 @@ def test_auto_sync_records_a_portal_failure_and_keeps_running(harness, monkeypat
             _time.sleep(0.1)
         assert client.get("/intake/requests").json()["total"] == 1
         assert client.get("/intake/sync").json()["last_error"] is None
+
+
+def test_intake_build_is_retired_by_default(harness, monkeypatch):
+    """Phase 1: the worker queue is the only build trigger. Without the
+    rollback flag the engine refuses Build and Deliver even for approved work."""
+    client, state = harness
+    monkeypatch.delenv("INTAKE_BUILD_ENABLED", raising=False)
+    state["queue"] = {"ok": True, "count": 1, "requests": [_payload("p-1", approved=True)], "skipped": []}
+    client.post("/intake/requests/pull")
+    request_id = client.get("/intake/requests").json()["requests"][0]["request_id"]
+    assert client.post(f"/intake/requests/{request_id}/build", json={}).status_code == 410
+    assert client.post(f"/intake/requests/{request_id}/deliver").status_code == 410
+    assert state["builds"] == []
