@@ -1,0 +1,903 @@
+{
+  "schema": "creston.plan",
+  "schema_version": "1.0.0",
+  "project_id": "fixture-villa",
+  "run_id": "t-new-9c0658",
+  "units": "m",
+  "scale": {
+    "pixels_per_meter": 100.0,
+    "source": "provided_dimensions",
+    "verified": true
+  },
+  "footprint_m": {
+    "width": 12.0,
+    "length": 9.0
+  },
+  "levels": [
+    {
+      "index": 0,
+      "elevation_m": 0.0,
+      "height_m": 2.8
+    }
+  ],
+  "rooms": [
+    {
+      "id": 0,
+      "level": 0,
+      "type": "living_room",
+      "name": "Living Room 1",
+      "polygon": [
+        [
+          0.11,
+          0.11
+        ],
+        [
+          0.11,
+          4.49
+        ],
+        [
+          6.09,
+          4.49
+        ],
+        [
+          6.09,
+          0.11
+        ]
+      ],
+      "area_m2": 26.19,
+      "type_source": "reconciled_auto",
+      "center": [
+        3.1,
+        2.3
+      ]
+    },
+    {
+      "id": 1,
+      "level": 0,
+      "type": "kitchen",
+      "name": "Kitchen 1",
+      "polygon": [
+        [
+          6.31,
+          0.11
+        ],
+        [
+          6.31,
+          2.89
+        ],
+        [
+          11.89,
+          2.89
+        ],
+        [
+          11.89,
+          0.11
+        ]
+      ],
+      "area_m2": 15.51,
+      "type_source": "reconciled_auto",
+      "center": [
+        9.1,
+        1.5
+      ]
+    },
+    {
+      "id": 2,
+      "level": 0,
+      "type": "bedroom",
+      "name": "Bedroom 1",
+      "polygon": [
+        [
+          6.31,
+          3.11
+        ],
+        [
+          6.31,
+          6.09
+        ],
+        [
+          11.89,
+          6.09
+        ],
+        [
+          11.89,
+          3.11
+        ]
+      ],
+      "area_m2": 16.63,
+      "type_source": "reconciled_auto",
+      "center": [
+        9.1,
+        4.6
+      ]
+    },
+    {
+      "id": 3,
+      "level": 0,
+      "type": "living_room",
+      "name": "Living Room 2",
+      "polygon": [
+        [
+          0.11,
+          4.71
+        ],
+        [
+          0.11,
+          8.89
+        ],
+        [
+          6.09,
+          8.89
+        ],
+        [
+          6.09,
+          4.71
+        ]
+      ],
+      "area_m2": 25.0,
+      "type_source": "reconciled_auto",
+      "center": [
+        3.1,
+        6.8
+      ]
+    },
+    {
+      "id": 4,
+      "level": 0,
+      "type": "kitchen",
+      "name": "Kitchen 2",
+      "polygon": [
+        [
+          6.31,
+          6.31
+        ],
+        [
+          6.31,
+          8.89
+        ],
+        [
+          9.39,
+          8.89
+        ],
+        [
+          9.39,
+          6.31
+        ]
+      ],
+      "area_m2": 7.95,
+      "type_source": "reconciled_auto",
+      "center": [
+        7.85,
+        7.6
+      ]
+    },
+    {
+      "id": 5,
+      "level": 0,
+      "type": "bathroom",
+      "name": "Bathroom 1",
+      "polygon": [
+        [
+          9.61,
+          6.31
+        ],
+        [
+          9.61,
+          8.89
+        ],
+        [
+          11.89,
+          8.89
+        ],
+        [
+          11.89,
+          6.31
+        ]
+      ],
+      "area_m2": 5.88,
+      "type_source": "reconciled_auto",
+      "center": [
+        10.75,
+        7.6
+      ]
+    }
+  ],
+  "walls": [
+    {
+      "id": 0,
+      "level": 0,
+      "start": [
+        -0.1,
+        0.0
+      ],
+      "end": [
+        1.99,
+        0.0
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 1,
+      "level": 0,
+      "start": [
+        3.02,
+        0.0
+      ],
+      "end": [
+        4.39,
+        0.0
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 2,
+      "level": 0,
+      "start": [
+        5.82,
+        0.0
+      ],
+      "end": [
+        12.11,
+        0.0
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 3,
+      "level": 0,
+      "start": [
+        -0.1,
+        3.0
+      ],
+      "end": [
+        0.11,
+        3.0
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 4,
+      "level": 0,
+      "start": [
+        6.1,
+        3.0
+      ],
+      "end": [
+        10.19,
+        3.0
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 5,
+      "level": 0,
+      "start": [
+        11.12,
+        3.0
+      ],
+      "end": [
+        12.11,
+        3.0
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 6,
+      "level": 0,
+      "start": [
+        -0.1,
+        4.6
+      ],
+      "end": [
+        0.99,
+        4.6
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 7,
+      "level": 0,
+      "start": [
+        1.92,
+        4.6
+      ],
+      "end": [
+        6.31,
+        4.6
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 8,
+      "level": 0,
+      "start": [
+        -0.1,
+        6.2
+      ],
+      "end": [
+        0.11,
+        6.2
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 9,
+      "level": 0,
+      "start": [
+        6.1,
+        6.2
+      ],
+      "end": [
+        7.19,
+        6.2
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 10,
+      "level": 0,
+      "start": [
+        8.12,
+        6.2
+      ],
+      "end": [
+        10.19,
+        6.2
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 11,
+      "level": 0,
+      "start": [
+        11.12,
+        6.2
+      ],
+      "end": [
+        12.11,
+        6.2
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 12,
+      "level": 0,
+      "start": [
+        -0.1,
+        9.0
+      ],
+      "end": [
+        1.39,
+        9.0
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 13,
+      "level": 0,
+      "start": [
+        3.42,
+        9.0
+      ],
+      "end": [
+        9.99,
+        9.0
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 14,
+      "level": 0,
+      "start": [
+        11.22,
+        9.0
+      ],
+      "end": [
+        12.11,
+        9.0
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "horizontal"
+    },
+    {
+      "id": 15,
+      "level": 0,
+      "start": [
+        0.0,
+        -0.1
+      ],
+      "end": [
+        0.0,
+        0.99
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "vertical"
+    },
+    {
+      "id": 16,
+      "level": 0,
+      "start": [
+        0.0,
+        2.52
+      ],
+      "end": [
+        0.0,
+        9.11
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "vertical"
+    },
+    {
+      "id": 17,
+      "level": 0,
+      "start": [
+        6.2,
+        -0.1
+      ],
+      "end": [
+        6.2,
+        1.19
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "vertical"
+    },
+    {
+      "id": 18,
+      "level": 0,
+      "start": [
+        6.2,
+        2.12
+      ],
+      "end": [
+        6.2,
+        3.39
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "vertical"
+    },
+    {
+      "id": 19,
+      "level": 0,
+      "start": [
+        6.2,
+        4.32
+      ],
+      "end": [
+        6.2,
+        6.99
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "vertical"
+    },
+    {
+      "id": 20,
+      "level": 0,
+      "start": [
+        6.2,
+        7.92
+      ],
+      "end": [
+        6.2,
+        9.11
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "vertical"
+    },
+    {
+      "id": 21,
+      "level": 0,
+      "start": [
+        9.5,
+        -0.1
+      ],
+      "end": [
+        9.5,
+        0.11
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "vertical"
+    },
+    {
+      "id": 22,
+      "level": 0,
+      "start": [
+        9.5,
+        2.9
+      ],
+      "end": [
+        9.5,
+        3.11
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "vertical"
+    },
+    {
+      "id": 23,
+      "level": 0,
+      "start": [
+        9.5,
+        6.1
+      ],
+      "end": [
+        9.5,
+        9.11
+      ],
+      "thickness_m": 0.21,
+      "exterior": false,
+      "orientation": "vertical"
+    },
+    {
+      "id": 24,
+      "level": 0,
+      "start": [
+        12.0,
+        -0.1
+      ],
+      "end": [
+        12.0,
+        0.79
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "vertical"
+    },
+    {
+      "id": 25,
+      "level": 0,
+      "start": [
+        12.0,
+        2.22
+      ],
+      "end": [
+        12.0,
+        3.99
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "vertical"
+    },
+    {
+      "id": 26,
+      "level": 0,
+      "start": [
+        12.0,
+        5.42
+      ],
+      "end": [
+        12.0,
+        6.89
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "vertical"
+    },
+    {
+      "id": 27,
+      "level": 0,
+      "start": [
+        12.0,
+        8.32
+      ],
+      "end": [
+        12.0,
+        9.11
+      ],
+      "thickness_m": 0.21,
+      "exterior": true,
+      "orientation": "vertical"
+    }
+  ],
+  "openings": [
+    {
+      "id": "door-0",
+      "level": 0,
+      "kind": "opening",
+      "center": [
+        10.655,
+        3.0
+      ],
+      "width_m": 0.93,
+      "orientation": "horizontal",
+      "sill_m": 0.0,
+      "head_m": 2.1,
+      "rooms": [
+        1,
+        2
+      ],
+      "exterior": false
+    },
+    {
+      "id": "door-1",
+      "level": 0,
+      "kind": "opening",
+      "center": [
+        1.455,
+        4.6
+      ],
+      "width_m": 0.93,
+      "orientation": "horizontal",
+      "sill_m": 0.0,
+      "head_m": 2.1,
+      "rooms": [
+        0,
+        3
+      ],
+      "exterior": false
+    },
+    {
+      "id": "door-2",
+      "level": 0,
+      "kind": "opening",
+      "center": [
+        7.655,
+        6.2
+      ],
+      "width_m": 0.93,
+      "orientation": "horizontal",
+      "sill_m": 0.0,
+      "head_m": 2.1,
+      "rooms": [
+        2,
+        4
+      ],
+      "exterior": false
+    },
+    {
+      "id": "door-3",
+      "level": 0,
+      "kind": "opening",
+      "center": [
+        10.655,
+        6.2
+      ],
+      "width_m": 0.93,
+      "orientation": "horizontal",
+      "sill_m": 0.0,
+      "head_m": 2.1,
+      "rooms": [
+        2,
+        5
+      ],
+      "exterior": false
+    },
+    {
+      "id": "door-4",
+      "level": 0,
+      "kind": "opening",
+      "center": [
+        6.2,
+        1.655
+      ],
+      "width_m": 0.93,
+      "orientation": "vertical",
+      "sill_m": 0.0,
+      "head_m": 2.1,
+      "rooms": [
+        0,
+        1
+      ],
+      "exterior": false
+    },
+    {
+      "id": "door-5",
+      "level": 0,
+      "kind": "opening",
+      "center": [
+        6.2,
+        3.855
+      ],
+      "width_m": 0.93,
+      "orientation": "vertical",
+      "sill_m": 0.0,
+      "head_m": 2.1,
+      "rooms": [
+        0,
+        2
+      ],
+      "exterior": false
+    },
+    {
+      "id": "door-6",
+      "level": 0,
+      "kind": "opening",
+      "center": [
+        6.2,
+        7.455
+      ],
+      "width_m": 0.93,
+      "orientation": "vertical",
+      "sill_m": 0.0,
+      "head_m": 2.1,
+      "rooms": [
+        3,
+        4
+      ],
+      "exterior": false
+    },
+    {
+      "id": "window-0",
+      "level": 0,
+      "kind": "window",
+      "center": [
+        2.505,
+        0.0
+      ],
+      "width_m": 1.03,
+      "orientation": "horizontal",
+      "sill_m": 0.9,
+      "head_m": 2.1,
+      "rooms": [
+        0
+      ],
+      "exterior": true
+    },
+    {
+      "id": "window-1",
+      "level": 0,
+      "kind": "window",
+      "center": [
+        5.105,
+        0.0
+      ],
+      "width_m": 1.43,
+      "orientation": "horizontal",
+      "sill_m": 0.9,
+      "head_m": 2.1,
+      "rooms": [
+        0
+      ],
+      "exterior": true
+    },
+    {
+      "id": "window-2",
+      "level": 0,
+      "kind": "window",
+      "center": [
+        2.405,
+        9.0
+      ],
+      "width_m": 2.03,
+      "orientation": "horizontal",
+      "sill_m": 0.9,
+      "head_m": 2.1,
+      "rooms": [
+        3
+      ],
+      "exterior": true
+    },
+    {
+      "id": "window-3",
+      "level": 0,
+      "kind": "window",
+      "center": [
+        10.605,
+        9.0
+      ],
+      "width_m": 1.23,
+      "orientation": "horizontal",
+      "sill_m": 0.9,
+      "head_m": 2.1,
+      "rooms": [
+        5
+      ],
+      "exterior": true
+    },
+    {
+      "id": "window-4",
+      "level": 0,
+      "kind": "window",
+      "center": [
+        0.0,
+        1.755
+      ],
+      "width_m": 1.53,
+      "orientation": "vertical",
+      "sill_m": 0.9,
+      "head_m": 2.1,
+      "rooms": [
+        0
+      ],
+      "exterior": true
+    },
+    {
+      "id": "window-5",
+      "level": 0,
+      "kind": "window",
+      "center": [
+        12.0,
+        1.505
+      ],
+      "width_m": 1.43,
+      "orientation": "vertical",
+      "sill_m": 0.9,
+      "head_m": 2.1,
+      "rooms": [
+        1
+      ],
+      "exterior": true
+    },
+    {
+      "id": "window-6",
+      "level": 0,
+      "kind": "window",
+      "center": [
+        12.0,
+        4.705
+      ],
+      "width_m": 1.43,
+      "orientation": "vertical",
+      "sill_m": 0.9,
+      "head_m": 2.1,
+      "rooms": [
+        2
+      ],
+      "exterior": true
+    },
+    {
+      "id": "window-7",
+      "level": 0,
+      "kind": "window",
+      "center": [
+        12.0,
+        7.605
+      ],
+      "width_m": 1.43,
+      "orientation": "vertical",
+      "sill_m": 0.9,
+      "head_m": 2.1,
+      "rooms": [
+        5
+      ],
+      "exterior": true
+    }
+  ],
+  "warnings": [
+    "The plan contains diagonal wall sections. Only axis-aligned walls are reconstructed; diagonal areas are approximated.",
+    "8 window opening(s) were identified on exterior walls. Window sill and head heights are inferred at 0.9 m and 2.1 m."
+  ],
+  "source": {
+    "file": "plan_01_creston_villa_12x9.png",
+    "sha256": "841e7db648e7f0acf5cbc1c885990dbe3ba83d99ea220ca3eaa6bc6adf206c53",
+    "image_px": [
+      1420.0,
+      1120.0
+    ]
+  }
+}

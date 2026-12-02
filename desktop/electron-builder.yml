@@ -1,0 +1,31 @@
+appId: com.crestionlabs.admin
+productName: Creston Admin
+directories:
+  output: release
+files:
+  - dist/**
+  - package.json
+# The Python engine is not bundled into the installer: it is large (OpenCV,
+# PaddleOCR) and has its own venv. The app launches it from the configured
+# engine directory (Settings), see DECISIONS.md D-016. Blender and UE5 are
+# never bundled: they are external, version-pinned installs.
+extraResources:
+  - from: ../contracts/v1
+    to: contracts/v1
+  - from: ../blender
+    to: blender
+    filter: ["**/*.py", "**/*.json", "!**/__pycache__/**"]
+  - from: ../ue5
+    to: ue5
+    filter: ["**/*.py", "**/*.json", "**/*.md", "**/*.uproject"]
+asar: true
+win:
+  target: [nsis]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target: [dmg]
+linux:
+  target: [AppImage]

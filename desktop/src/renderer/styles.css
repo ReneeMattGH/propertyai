@@ -1,0 +1,23 @@
+:root { --bg:#f6f5f2; --panel:#fff; --ink:#1d1d1b; --muted:#6b6a66; --line:#e3e1dc; --ok:#1f7a4a; --bad:#b3261e; --warn:#a15c00; --accent:#2f4b7c; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+body { margin:0; }
+.shell { display:grid; grid-template-columns: 220px 1fr; min-height:100vh; }
+nav { background:#1d1d1b; color:#f2f0ea; padding:16px; display:flex; flex-direction:column; gap:6px; }
+nav button { background:none; border:0; color:inherit; text-align:left; padding:8px 10px; border-radius:6px; cursor:pointer; font-size:14px; }
+nav button.active, nav button:hover { background:#34332f; }
+main { padding:24px; overflow:auto; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+tr.sel { background:#eef2f8; }
+button.primary { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; cursor:pointer; }
+button.primary:disabled { opacity:.45; cursor:not-allowed; }
+.pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; background:#ecebe7; }
+.pill.ok { background:#e1f2e8; color:var(--ok); } .pill.bad { background:#f8e2e0; color:var(--bad); } .pill.warn { background:#fbeed9; color:var(--warn); }
+.log { font-family: ui-monospace, Consolas, monospace; font-size:12px; max-height:360px; overflow:auto; background:#111; color:#ddd; padding:10px; border-radius:8px; }
+.log .error { color:#ff8a80; } .log .warn { color:#ffd180; }
+label { display:block; font-size:13px; margin:10px 0 4px; color:var(--muted); }
+input, select, textarea { width:100%; box-sizing:border-box; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+.banner { padding:10px 14px; border-radius:8px; margin-bottom:16px; }
+.banner.bad { background:#f8e2e0; color:var(--bad); } .banner.warn { background:#fbeed9; color:var(--warn); }
+.problems { color:var(--bad); font-size:13px; }
