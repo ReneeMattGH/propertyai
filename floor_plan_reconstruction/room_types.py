@@ -1,7 +1,9 @@
 """Deterministic room-type inference from parsed floor-plan geometry.
 
-The parser reads walls, rooms, doors and windows but does not perform OCR, so
-labels printed on a plan are not available as text.  Types are therefore
+The parser reads walls, rooms, doors and windows but does not perform OCR on
+the raster. When the plan is a PDF whose text layer carries room labels (see
+``pdf_labels``), those labels name and type the rooms they sit in, and any
+stated size is reported beside the measured one. Other rooms are
 inferred from structural evidence (area, proportions, door count, exterior
 doorways, windows and adjacency).  Every assignment carries a confidence and
 the alternatives that scored close behind; the API asks the user to confirm or
@@ -12,6 +14,7 @@ geometry remain ``unknown`` and are left unfurnished.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -301,8 +304,8 @@ def _reasons(features: RoomFeatures, room_type: str) -> List[str]:
     if features.fill_ratio < 0.75:
         reasons.append("Its outline is irregular rather than a simple rectangle.")
     reasons.append(
-        "The plan carries no machine-readable room label, so this type is inferred "
-        "from geometry and must be confirmed."
+        "No machine-readable room label on the plan falls inside this room, so this "
+        "type is inferred from geometry and must be confirmed."
     )
     return reasons
 
@@ -313,6 +316,7 @@ def infer_room_types(
     windows: Sequence[Dict] = (),
     explicit: Optional[Dict[int, str]] = None,
     footprint_m: Optional[Dict] = None,
+    drawing_labels: Optional[Sequence[Dict]] = None,
 ) -> Dict:
     """Return a per-room type proposal plus review metadata.
 
@@ -321,6 +325,7 @@ def infer_room_types(
     """
     explicit = {int(key): value for key, value in (explicit or {}).items()}
     features = _features(rooms, doorways, windows)
+    labels_by_room, unplaced = _labels_by_room(rooms, drawing_labels or [])
     assignments: List[Dict] = []
     for room in sorted(rooms, key=lambda item: int(item["id"])):
         room_id = int(room["id"])
@@ -340,6 +345,11 @@ def infer_room_types(
                     "reasons": ["Room type supplied by the user."],
                 }
             )
+            continue
+
+        labelled = _labelled_assignment(room, room_features, labels_by_room.get(room_id) or [])
+        if labelled is not None:
+            assignments.append(labelled)
             continue
 
         scores = _scores(room_features)
@@ -367,6 +377,7 @@ def infer_room_types(
         )
 
     _assign_names(assignments)
+    _apply_drawing_names(assignments)
     by_room = {assignment["room_id"]: assignment for assignment in assignments}
     requires_confirmation = any(
         assignment["needs_confirmation"] or assignment["room_type"] == "unknown"
@@ -378,20 +389,165 @@ def infer_room_types(
                 **by_room[room_id],
                 "name": name,
             }
-            for room_id, name in _name_map(assignments).items()
+            for room_id, name in (
+                (item["room_id"], item["name"]) for item in sorted(assignments, key=lambda a: a["room_id"])
+            )
         ],
         "requires_confirmation": requires_confirmation,
         "source": "user" if explicit else "inferred",
         "room_type_labels": ROOM_TYPE_LABELS,
         "footprint_m": footprint_m,
+        "drawing_labels": {
+            "used": sum(1 for item in assignments if item["source"] == "drawing_label"),
+            "unplaced": unplaced,
+        },
         "notes": (
-            "Room types were inferred from floor-plan geometry because the plan "
+            "Room types were supplied by the user."
+            if explicit
+            else "Rooms carrying a label on the drawing are named and typed from that label; "
+            "the rest were inferred from geometry. Confirm or correct them before furnishing."
+            if any(item["source"] == "drawing_label" for item in assignments)
+            else "Room types were inferred from floor-plan geometry because the plan "
             "contains no machine-readable room labels. Confirm or correct them before "
             "furnishing."
-        )
-        if not explicit
-        else "Room types were supplied by the user.",
+        ),
     }
+
+
+def _labels_by_room(
+    rooms: Sequence[Dict], labels: Sequence[Dict]
+) -> Tuple[Dict[int, List[Dict]], List[Dict]]:
+    """Place each usable drawing label in the detected room that contains it."""
+    usable = [
+        label
+        for label in labels
+        if label.get("center_px") and (label.get("room_type") or label.get("stated_size"))
+    ]
+    if not usable:
+        return {}, []
+    try:
+        from shapely.geometry import Point, Polygon
+    except ImportError:  # pragma: no cover - shapely is a hard requirement
+        return {}, [{"text": label["text"]} for label in usable]
+    shapes = []
+    for room in rooms:
+        points = room.get("polygon_px") or []
+        if len(points) >= 3:
+            polygon = Polygon(points)
+            if not polygon.is_valid:
+                polygon = polygon.buffer(0)
+            shapes.append((int(room["id"]), polygon.buffer(2.0)))
+    placed: Dict[int, List[Dict]] = {}
+    unplaced: List[Dict] = []
+    for label in usable:
+        point = Point(*label["center_px"])
+        hits = [room_id for room_id, polygon in shapes if polygon.contains(point)]
+        if hits:
+            # Overlapping buffers can catch a label on a shared wall; the room
+            # whose interior holds it outright wins.
+            placed.setdefault(hits[0], []).append(label)
+        else:
+            unplaced.append({"text": label["text"], "stated_size": label.get("stated_size")})
+    return placed, unplaced
+
+
+def _size_comparison(features: RoomFeatures, stated: Optional[Dict]) -> Optional[Dict]:
+    if not stated:
+        return None
+    stated_short, stated_long = sorted((float(stated["a_m"]), float(stated["b_m"])))
+    stated_area = stated_short * stated_long
+    if stated_area <= 0:
+        return None
+    return {
+        "stated_text": stated.get("text"),
+        "stated_m": [round(stated_short, 2), round(stated_long, 2)],
+        "stated_area_m2": round(stated_area, 2),
+        "measured_m": [round(features.min_dim, 2), round(features.max_dim, 2)],
+        "measured_area_m2": round(features.area_m2, 2),
+        "area_difference_pct": round((features.area_m2 - stated_area) / stated_area * 100.0, 1),
+        "side_difference_pct": round(
+            max(
+                abs(features.min_dim - stated_short) / stated_short,
+                abs(features.max_dim - stated_long) / stated_long,
+            )
+            * 100.0,
+            1,
+        ),
+    }
+
+
+def _labelled_assignment(room: Dict, features: RoomFeatures, labels: Sequence[Dict]) -> Optional[Dict]:
+    if not labels:
+        return None
+    room_id = int(room["id"])
+    # Several labels in one detected room usually mean a wall was missed and
+    # two rooms merged. Use the label with the largest stated size and ask.
+    ordered = sorted(
+        labels,
+        key=lambda item: -(
+            (item.get("stated_size") or {}).get("a_m", 0) * (item.get("stated_size") or {}).get("b_m", 0)
+        ),
+    )
+    primary = ordered[0]
+    room_type = primary.get("room_type") or "unknown"
+    comparison = _size_comparison(features, primary.get("stated_size"))
+    reasons = [f'The drawing labels this room "{primary["text"]}".']
+    needs_confirmation = False
+    if comparison:
+        reasons.append(
+            f"Stated size {comparison['stated_text']} is {comparison['stated_m'][0]:.2f} × "
+            f"{comparison['stated_m'][1]:.2f} m ({comparison['stated_area_m2']:.1f} m²); measured from "
+            f"the walls it is {comparison['measured_m'][0]:.2f} × {comparison['measured_m'][1]:.2f} m "
+            f"({comparison['measured_area_m2']:.1f} m², {comparison['area_difference_pct']:+.1f}%)."
+        )
+        if abs(comparison["area_difference_pct"]) > 15.0 or comparison["side_difference_pct"] > 15.0:
+            needs_confirmation = True
+            reasons.append(
+                "The measured room differs from the drawing's stated size by more than 15%: "
+                "check this room's boundary before relying on its size."
+            )
+    distinct = {label["text"] for label in ordered}
+    if len(distinct) > 1:
+        needs_confirmation = True
+        reasons.append(
+            "Labels "
+            + ", ".join(f'"{text}"' for text in sorted(distinct))
+            + " all fall inside this one detected room, so a wall between them was probably "
+            "missed. Confirm the boundary."
+        )
+    if room_type == "unknown":
+        reasons.append(
+            "The engine has no furnishing type for this label, so the room keeps the drawing's "
+            "name and is left unfurnished."
+        )
+    return {
+        "room_id": room_id,
+        "room_type": room_type,
+        "confidence": 0.6 if needs_confirmation else 0.95,
+        "needs_confirmation": needs_confirmation,
+        "source": "drawing_label",
+        "drawing_label": primary["text"],
+        "drawing_labels": [label["text"] for label in ordered],
+        "size_check": comparison,
+        "alternatives": [],
+        "reasons": reasons,
+    }
+
+
+def _apply_drawing_names(assignments: List[Dict]) -> None:
+    """Name labelled rooms as the drawing does, numbering repeated labels."""
+    totals: Dict[str, int] = {}
+    for item in assignments:
+        if item.get("drawing_label"):
+            key = item["drawing_label"].title()
+            totals[key] = totals.get(key, 0) + 1
+    seen: Dict[str, int] = {}
+    for item in sorted(assignments, key=lambda a: a["room_id"]):
+        if not item.get("drawing_label"):
+            continue
+        key = item["drawing_label"].title()
+        seen[key] = seen.get(key, 0) + 1
+        item["name"] = f"{key} {seen[key]}" if totals[key] > 1 else key
 
 
 def _name_map(assignments: Sequence[Dict]) -> Dict[int, str]:
@@ -481,18 +637,24 @@ def normalize_confirmed_types(
     return result
 
 
+def _default_name_index(name: str, base: str) -> bool:
+    return bool(re.fullmatch(rf"{re.escape(base)}(?:\s+\d+)?", name.strip(), re.IGNORECASE))
+
+
 def apply_names(assignments: Dict[int, Dict], rooms: Sequence[Dict]) -> Dict[int, Dict]:
-    """Fill default names for confirmed rooms that did not supply a custom one."""
-    counters: Dict[str, int] = {}
+    """Fill default names for confirmed rooms and renumber duplicate defaults."""
+    by_type: Dict[str, List[int]] = {}
     for room_id in sorted(assignments):
-        metadata = assignments[room_id]
-        room_type = metadata["room_type"]
-        counters[room_type] = counters.get(room_type, 0) + 1
-        if metadata.get("name"):
-            continue
+        by_type.setdefault(assignments[room_id]["room_type"], []).append(room_id)
+
+    for room_type, room_ids in by_type.items():
         base = DEFAULT_NAME_BY_TYPE.get(room_type, "Room")
-        if room_type in ("bedroom", "bathroom") or counters[room_type] > 1:
-            metadata["name"] = f"{base} {counters[room_type]}"
-        else:
-            metadata["name"] = base
+        numbered = room_type in ("bedroom", "bathroom") or len(room_ids) > 1
+        for index, room_id in enumerate(room_ids, 1):
+            metadata = assignments[room_id]
+            current = str(metadata.get("name") or "").strip()
+            if current and not _default_name_index(current, base):
+                metadata["name"] = current
+                continue
+            metadata["name"] = f"{base} {index}" if numbered else base
     return assignments

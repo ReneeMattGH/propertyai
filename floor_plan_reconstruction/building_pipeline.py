@@ -46,6 +46,7 @@ from reconciled_pipeline import (
     _render_debug_overlay,
     ingest_document_bundle,
 )
+from pdf_labels import extract_room_labels
 from room_types import apply_names, infer_room_types, normalize_confirmed_types
 from storey_assembly import StoreyPlan, assemble_storeys
 
@@ -294,6 +295,7 @@ async def _prepare_storey(
     ground_thickness: Optional[float],
     style: str,
     variant: int,
+    source_pdf: Optional[Path] = None,
 ) -> StoreyPlan:
     name = STOREY_NAME_FALLBACK[min(index, len(STOREY_NAME_FALLBACK) - 1)]
     plan = await _parse_storey(
@@ -312,11 +314,26 @@ async def _prepare_storey(
     )
 
     rooms = plan.get("rooms") or []
+    drawing_labels: List[Dict[str, Any]] = []
+    if source_pdf is not None:
+        # Room names printed in the PDF's text layer (KITCHEN, MASTER BED...)
+        # name and type the rooms they fall in; geometry alone once typed a
+        # kitchen as a bedroom and furnished it with a bed.
+        extracted = extract_room_labels(
+            source_pdf,
+            plan.get("image_dimensions") or [],
+            plan.get("deskew_deg") or 0.0,
+            page_index=max(0, int(hint.page_number or 1) - 1),
+        )
+        drawing_labels = extracted["labels"]
+        if drawing_labels:
+            logs.append(f"{name}: read {len(drawing_labels)} label(s) from the PDF text layer.")
     inferred = infer_room_types(
         rooms,
         doorways=plan.get("doorways") or (),
         windows=plan.get("windows") or (),
         footprint_m=plan.get("footprint_m"),
+        drawing_labels=drawing_labels,
     )
     raw_assignments = [
         {
@@ -438,6 +455,11 @@ async def run_building_reconstruction(
     ]
 
     parser = ImprovedFloorPlanParser()
+    pdf_sources = {
+        Path(path).name: Path(path)
+        for path in document_paths
+        if Path(path).suffix.lower() == ".pdf"
+    }
     storeys: List[StoreyPlan] = []
     ground_scale: Optional[float] = None
     ground_thickness: Optional[float] = None
@@ -463,6 +485,7 @@ async def run_building_reconstruction(
                 ground_thickness=ground_thickness,
                 style=style,
                 variant=variant,
+                source_pdf=pdf_sources.get(hint.file_name),
             )
         except ScaleConfirmationError as exc:
             # An upper sheet drawn at its own scale cannot inherit the ground
@@ -489,6 +512,7 @@ async def run_building_reconstruction(
                     ground_thickness=None,
                     style=style,
                     variant=variant,
+                    source_pdf=pdf_sources.get(hint.file_name),
                 )
             except (ScaleConfirmationError, RuntimeError) as retry_exc:
                 raise ScaleConfirmationError(
