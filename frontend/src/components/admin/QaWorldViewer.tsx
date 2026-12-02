@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import dynamic from 'next/dynamic'
 
 /**
@@ -14,6 +15,28 @@ const DeliveredWorld = dynamic(() => import('@website/components/portal/Delivere
   ),
 })
 
+/** The storage object a signed URL points at, without its token. */
+function objectOf(url: string | null): string | null {
+  return url ? url.split('?')[0] : null
+}
+
+/**
+ * The project page refreshes every few seconds and the API signs fresh URLs
+ * each time, so the same GLB arrives under a new address on every refresh.
+ * Passing that straight to the viewer tore the scene down and rebuilt it
+ * (download, shader compile, a new WebGL context) every 6 seconds: the lag,
+ * the reset camera and, after a few rebuilds, a lost context. Keep the first
+ * URL until the file itself changes.
+ */
+function useStableUrl(url: string | null): string | null {
+  const [stable, setStable] = useState(url)
+  if (objectOf(stable) !== objectOf(url)) {
+    setStable(url)
+    return url
+  }
+  return stable
+}
+
 export default function QaWorldViewer({
   glbUrl,
   collisionUrl,
@@ -23,5 +46,7 @@ export default function QaWorldViewer({
   collisionUrl: string | null
   className?: string
 }) {
-  return <DeliveredWorld glbUrl={glbUrl} collisionUrl={collisionUrl} className={className} />
+  const stableGlb = useStableUrl(glbUrl) ?? glbUrl
+  const stableCollision = useStableUrl(collisionUrl)
+  return <DeliveredWorld glbUrl={stableGlb} collisionUrl={stableCollision} className={className} />
 }
