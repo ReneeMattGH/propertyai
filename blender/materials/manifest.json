@@ -1,0 +1,778 @@
+{
+  "schema": "creston.material_library",
+  "schema_version": "1.0.0",
+  "pack": "creston-pbr-v1",
+  "colour_space": {
+    "albedo": "sRGB",
+    "roughness": "Non-Color",
+    "normal": "Non-Color (OpenGL +Y)",
+    "ao": "Non-Color"
+  },
+  "rules": [
+    "No albedo channel below 0.02 or above 0.90 linear (no pure black or white).",
+    "Every hero surface (floors, walls, furniture fabric/wood/stone) has albedo + roughness + normal maps.",
+    "Textures are generated procedurally by generate_textures.py so the library is reproducible and licence-free."
+  ],
+  "materials": [
+    {
+      "id": "wall.plaster_warm_white",
+      "label": "Painted plaster, warm white",
+      "category": "plaster",
+      "albedo_srgb": "#e4ded3",
+      "albedo_linear": [
+        0.7758,
+        0.7305,
+        0.6514
+      ],
+      "roughness": 0.88,
+      "metallic": 0.0,
+      "pattern": "plaster",
+      "normal_strength": 0.25,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/wall.plaster_warm_white/albedo.png",
+        "roughness": "textures/wall.plaster_warm_white/roughness.png",
+        "normal": "textures/wall.plaster_warm_white/normal.png",
+        "ao": "textures/wall.plaster_warm_white/ao.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "wall.paint_matte_greige",
+      "label": "Matte wall paint, greige",
+      "category": "paint",
+      "albedo_srgb": "#bdb3a5",
+      "albedo_linear": [
+        0.5089,
+        0.4508,
+        0.3763
+      ],
+      "roughness": 0.92,
+      "metallic": 0.0,
+      "pattern": "paint",
+      "normal_strength": 0.12,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/wall.paint_matte_greige/albedo.png",
+        "roughness": "textures/wall.paint_matte_greige/roughness.png",
+        "normal": "textures/wall.paint_matte_greige/normal.png",
+        "ao": "textures/wall.paint_matte_greige/ao.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "wall.paint_matte_sage",
+      "label": "Matte wall paint, sage",
+      "category": "paint",
+      "albedo_srgb": "#9ea592",
+      "albedo_linear": [
+        0.3419,
+        0.3763,
+        0.2874
+      ],
+      "roughness": 0.92,
+      "metallic": 0.0,
+      "pattern": "paint",
+      "normal_strength": 0.12,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/wall.paint_matte_sage/albedo.png",
+        "roughness": "textures/wall.paint_matte_sage/roughness.png",
+        "normal": "textures/wall.paint_matte_sage/normal.png",
+        "ao": "textures/wall.paint_matte_sage/ao.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "ceiling.paint_flat_white",
+      "label": "Flat ceiling paint",
+      "category": "paint",
+      "albedo_srgb": "#e8e5df",
+      "albedo_linear": [
+        0.807,
+        0.7835,
+        0.7379
+      ],
+      "roughness": 0.95,
+      "metallic": 0.0,
+      "pattern": "paint",
+      "normal_strength": 0.08,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/ceiling.paint_flat_white/albedo.png",
+        "roughness": "textures/ceiling.paint_flat_white/roughness.png",
+        "normal": "textures/ceiling.paint_flat_white/normal.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "floor.oak_natural",
+      "label": "Oak plank flooring, natural",
+      "category": "wood",
+      "albedo_srgb": "#a57c52",
+      "albedo_linear": [
+        0.3763,
+        0.2016,
+        0.0844
+      ],
+      "roughness": 0.48,
+      "metallic": 0.0,
+      "pattern": "planks",
+      "normal_strength": 0.45,
+      "texture_size": 1024,
+      "tile_m": 2.0,
+      "maps": {
+        "albedo": "textures/floor.oak_natural/albedo.png",
+        "roughness": "textures/floor.oak_natural/roughness.png",
+        "normal": "textures/floor.oak_natural/normal.png",
+        "ao": "textures/floor.oak_natural/ao.png"
+      },
+      "params": {
+        "plank_width_m": 0.19,
+        "plank_length_m": 1.8
+      }
+    },
+    {
+      "id": "floor.walnut",
+      "label": "Walnut plank flooring",
+      "category": "wood",
+      "albedo_srgb": "#5e4030",
+      "albedo_linear": [
+        0.1119,
+        0.0513,
+        0.0296
+      ],
+      "roughness": 0.42,
+      "metallic": 0.0,
+      "pattern": "planks",
+      "normal_strength": 0.45,
+      "texture_size": 1024,
+      "tile_m": 2.0,
+      "maps": {
+        "albedo": "textures/floor.walnut/albedo.png",
+        "roughness": "textures/floor.walnut/roughness.png",
+        "normal": "textures/floor.walnut/normal.png",
+        "ao": "textures/floor.walnut/ao.png"
+      },
+      "params": {
+        "plank_width_m": 0.15,
+        "plank_length_m": 1.5
+      }
+    },
+    {
+      "id": "floor.engineered_oak_light",
+      "label": "Engineered oak, light wash",
+      "category": "wood",
+      "albedo_srgb": "#c4a785",
+      "albedo_linear": [
+        0.552,
+        0.3864,
+        0.2346
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "pattern": "planks",
+      "normal_strength": 0.4,
+      "texture_size": 1024,
+      "tile_m": 2.0,
+      "maps": {
+        "albedo": "textures/floor.engineered_oak_light/albedo.png",
+        "roughness": "textures/floor.engineered_oak_light/roughness.png",
+        "normal": "textures/floor.engineered_oak_light/normal.png",
+        "ao": "textures/floor.engineered_oak_light/ao.png"
+      },
+      "params": {
+        "plank_width_m": 0.22,
+        "plank_length_m": 2.2
+      }
+    },
+    {
+      "id": "stone.marble_carrara",
+      "label": "Carrara marble, honed",
+      "category": "stone",
+      "albedo_srgb": "#dcd9d4",
+      "albedo_linear": [
+        0.7157,
+        0.6939,
+        0.6584
+      ],
+      "roughness": 0.18,
+      "metallic": 0.0,
+      "pattern": "marble",
+      "normal_strength": 0.15,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/stone.marble_carrara/albedo.png",
+        "roughness": "textures/stone.marble_carrara/roughness.png",
+        "normal": "textures/stone.marble_carrara/normal.png",
+        "ao": "textures/stone.marble_carrara/ao.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "stone.quartz_white",
+      "label": "Engineered quartz, white",
+      "category": "stone",
+      "albedo_srgb": "#d8d5cf",
+      "albedo_linear": [
+        0.6867,
+        0.6654,
+        0.624
+      ],
+      "roughness": 0.25,
+      "metallic": 0.0,
+      "pattern": "speckle",
+      "normal_strength": 0.1,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/stone.quartz_white/albedo.png",
+        "roughness": "textures/stone.quartz_white/roughness.png",
+        "normal": "textures/stone.quartz_white/normal.png",
+        "ao": "textures/stone.quartz_white/ao.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "stone.concrete_polished",
+      "label": "Polished concrete",
+      "category": "stone",
+      "albedo_srgb": "#8f8d88",
+      "albedo_linear": [
+        0.2747,
+        0.2664,
+        0.2462
+      ],
+      "roughness": 0.55,
+      "metallic": 0.0,
+      "pattern": "concrete",
+      "normal_strength": 0.3,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/stone.concrete_polished/albedo.png",
+        "roughness": "textures/stone.concrete_polished/roughness.png",
+        "normal": "textures/stone.concrete_polished/normal.png",
+        "ao": "textures/stone.concrete_polished/ao.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "stone.slate",
+      "label": "Slate stone tile",
+      "category": "stone",
+      "albedo_srgb": "#4c4f52",
+      "albedo_linear": [
+        0.0723,
+        0.0782,
+        0.0844
+      ],
+      "roughness": 0.7,
+      "metallic": 0.0,
+      "pattern": "tiles",
+      "normal_strength": 0.6,
+      "texture_size": 1024,
+      "tile_m": 0.6,
+      "maps": {
+        "albedo": "textures/stone.slate/albedo.png",
+        "roughness": "textures/stone.slate/roughness.png",
+        "normal": "textures/stone.slate/normal.png",
+        "ao": "textures/stone.slate/ao.png"
+      },
+      "params": {
+        "tile_m": 0.6,
+        "grout_m": 0.004
+      }
+    },
+    {
+      "id": "tile.ceramic_white_gloss",
+      "label": "Ceramic wall tile, gloss",
+      "category": "tile",
+      "albedo_srgb": "#dedad2",
+      "albedo_linear": [
+        0.7305,
+        0.7011,
+        0.6445
+      ],
+      "roughness": 0.12,
+      "metallic": 0.0,
+      "pattern": "tiles",
+      "normal_strength": 0.35,
+      "texture_size": 1024,
+      "tile_m": 0.15,
+      "maps": {
+        "albedo": "textures/tile.ceramic_white_gloss/albedo.png",
+        "roughness": "textures/tile.ceramic_white_gloss/roughness.png",
+        "normal": "textures/tile.ceramic_white_gloss/normal.png",
+        "ao": "textures/tile.ceramic_white_gloss/ao.png"
+      },
+      "params": {
+        "tile_m": 0.15,
+        "grout_m": 0.002
+      }
+    },
+    {
+      "id": "tile.porcelain_grey",
+      "label": "Porcelain floor tile, grey",
+      "category": "tile",
+      "albedo_srgb": "#8e8b85",
+      "albedo_linear": [
+        0.2705,
+        0.2582,
+        0.2346
+      ],
+      "roughness": 0.4,
+      "metallic": 0.0,
+      "pattern": "tiles",
+      "normal_strength": 0.4,
+      "texture_size": 1024,
+      "tile_m": 0.6,
+      "maps": {
+        "albedo": "textures/tile.porcelain_grey/albedo.png",
+        "roughness": "textures/tile.porcelain_grey/roughness.png",
+        "normal": "textures/tile.porcelain_grey/normal.png",
+        "ao": "textures/tile.porcelain_grey/ao.png"
+      },
+      "params": {
+        "tile_m": 0.6,
+        "grout_m": 0.003
+      }
+    },
+    {
+      "id": "metal.brushed_steel",
+      "label": "Brushed stainless steel",
+      "category": "metal",
+      "albedo_srgb": "#a9abab",
+      "albedo_linear": [
+        0.3968,
+        0.4072,
+        0.4072
+      ],
+      "roughness": 0.32,
+      "metallic": 1.0,
+      "pattern": "brushed",
+      "normal_strength": 0.2,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/metal.brushed_steel/albedo.png",
+        "roughness": "textures/metal.brushed_steel/roughness.png",
+        "normal": "textures/metal.brushed_steel/normal.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "metal.black_powder",
+      "label": "Black powder-coated metal",
+      "category": "metal",
+      "albedo_srgb": "#2a2a2b",
+      "albedo_linear": [
+        0.0232,
+        0.0232,
+        0.0242
+      ],
+      "roughness": 0.55,
+      "metallic": 0.9,
+      "pattern": "noise",
+      "normal_strength": 0.08,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/metal.black_powder/albedo.png",
+        "roughness": "textures/metal.black_powder/roughness.png",
+        "normal": "textures/metal.black_powder/normal.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "metal.brass_brushed",
+      "label": "Brushed brass",
+      "category": "metal",
+      "albedo_srgb": "#b08d57",
+      "albedo_linear": [
+        0.4342,
+        0.2664,
+        0.0953
+      ],
+      "roughness": 0.35,
+      "metallic": 1.0,
+      "pattern": "brushed",
+      "normal_strength": 0.2,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/metal.brass_brushed/albedo.png",
+        "roughness": "textures/metal.brass_brushed/roughness.png",
+        "normal": "textures/metal.brass_brushed/normal.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "glass.clear",
+      "label": "Clear glazing",
+      "category": "glass",
+      "albedo_srgb": "#dfe8ea",
+      "albedo_linear": [
+        0.7379,
+        0.807,
+        0.8228
+      ],
+      "roughness": 0.03,
+      "metallic": 0.0,
+      "pattern": "none",
+      "normal_strength": 0.0,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/glass.clear/albedo.png",
+        "roughness": "textures/glass.clear/roughness.png"
+      },
+      "params": {
+        "transmission": 0.95,
+        "ior": 1.5
+      }
+    },
+    {
+      "id": "glass.frosted",
+      "label": "Frosted glass",
+      "category": "glass",
+      "albedo_srgb": "#d5dcde",
+      "albedo_linear": [
+        0.6654,
+        0.7157,
+        0.7305
+      ],
+      "roughness": 0.35,
+      "metallic": 0.0,
+      "pattern": "noise",
+      "normal_strength": 0.05,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/glass.frosted/albedo.png",
+        "roughness": "textures/glass.frosted/roughness.png",
+        "normal": "textures/glass.frosted/normal.png"
+      },
+      "params": {
+        "transmission": 0.8,
+        "ior": 1.5
+      }
+    },
+    {
+      "id": "fabric.linen_oatmeal",
+      "label": "Linen weave, oatmeal",
+      "category": "fabric",
+      "albedo_srgb": "#b9ad98",
+      "albedo_linear": [
+        0.4851,
+        0.4179,
+        0.314
+      ],
+      "roughness": 0.85,
+      "metallic": 0.0,
+      "pattern": "weave",
+      "normal_strength": 0.5,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/fabric.linen_oatmeal/albedo.png",
+        "roughness": "textures/fabric.linen_oatmeal/roughness.png",
+        "normal": "textures/fabric.linen_oatmeal/normal.png",
+        "ao": "textures/fabric.linen_oatmeal/ao.png"
+      },
+      "params": {
+        "sheen": 0.3
+      }
+    },
+    {
+      "id": "fabric.boucle_cream",
+      "label": "Boucle, cream",
+      "category": "fabric",
+      "albedo_srgb": "#d6cfc1",
+      "albedo_linear": [
+        0.6724,
+        0.624,
+        0.5333
+      ],
+      "roughness": 0.95,
+      "metallic": 0.0,
+      "pattern": "boucle",
+      "normal_strength": 0.7,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/fabric.boucle_cream/albedo.png",
+        "roughness": "textures/fabric.boucle_cream/roughness.png",
+        "normal": "textures/fabric.boucle_cream/normal.png",
+        "ao": "textures/fabric.boucle_cream/ao.png"
+      },
+      "params": {
+        "sheen": 0.4
+      }
+    },
+    {
+      "id": "fabric.velvet_teal",
+      "label": "Velvet, deep teal",
+      "category": "fabric",
+      "albedo_srgb": "#2f5b5d",
+      "albedo_linear": [
+        0.0284,
+        0.1046,
+        0.1095
+      ],
+      "roughness": 0.7,
+      "metallic": 0.0,
+      "pattern": "noise",
+      "normal_strength": 0.2,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/fabric.velvet_teal/albedo.png",
+        "roughness": "textures/fabric.velvet_teal/roughness.png",
+        "normal": "textures/fabric.velvet_teal/normal.png",
+        "ao": "textures/fabric.velvet_teal/ao.png"
+      },
+      "params": {
+        "sheen": 0.8
+      }
+    },
+    {
+      "id": "leather.cognac",
+      "label": "Aniline leather, cognac",
+      "category": "leather",
+      "albedo_srgb": "#8a5232",
+      "albedo_linear": [
+        0.2542,
+        0.0844,
+        0.0319
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "pattern": "leather",
+      "normal_strength": 0.35,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/leather.cognac/albedo.png",
+        "roughness": "textures/leather.cognac/roughness.png",
+        "normal": "textures/leather.cognac/normal.png",
+        "ao": "textures/leather.cognac/ao.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "textile.jute_weave",
+      "label": "Jute rug weave",
+      "category": "textile",
+      "albedo_srgb": "#a38c66",
+      "albedo_linear": [
+        0.3663,
+        0.2623,
+        0.1329
+      ],
+      "roughness": 0.9,
+      "metallic": 0.0,
+      "pattern": "weave",
+      "normal_strength": 0.8,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/textile.jute_weave/albedo.png",
+        "roughness": "textures/textile.jute_weave/roughness.png",
+        "normal": "textures/textile.jute_weave/normal.png",
+        "ao": "textures/textile.jute_weave/ao.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "wood.trim_painted",
+      "label": "Painted timber trim",
+      "category": "wood",
+      "albedo_srgb": "#dcd6cb",
+      "albedo_linear": [
+        0.7157,
+        0.6724,
+        0.5972
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "pattern": "paint",
+      "normal_strength": 0.05,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/wood.trim_painted/albedo.png",
+        "roughness": "textures/wood.trim_painted/roughness.png",
+        "normal": "textures/wood.trim_painted/normal.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "wood.oak_furniture",
+      "label": "Oak furniture timber",
+      "category": "wood",
+      "albedo_srgb": "#9b7650",
+      "albedo_linear": [
+        0.3278,
+        0.1812,
+        0.0802
+      ],
+      "roughness": 0.5,
+      "metallic": 0.0,
+      "pattern": "grain",
+      "normal_strength": 0.3,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/wood.oak_furniture/albedo.png",
+        "roughness": "textures/wood.oak_furniture/roughness.png",
+        "normal": "textures/wood.oak_furniture/normal.png",
+        "ao": "textures/wood.oak_furniture/ao.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "wood.walnut_furniture",
+      "label": "Walnut furniture timber",
+      "category": "wood",
+      "albedo_srgb": "#57392a",
+      "albedo_linear": [
+        0.0953,
+        0.0409,
+        0.0232
+      ],
+      "roughness": 0.45,
+      "metallic": 0.0,
+      "pattern": "grain",
+      "normal_strength": 0.3,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/wood.walnut_furniture/albedo.png",
+        "roughness": "textures/wood.walnut_furniture/roughness.png",
+        "normal": "textures/wood.walnut_furniture/normal.png",
+        "ao": "textures/wood.walnut_furniture/ao.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "ceramic.sanitary_white",
+      "label": "Vitreous china",
+      "category": "ceramic",
+      "albedo_srgb": "#e2e0da",
+      "albedo_linear": [
+        0.7605,
+        0.7454,
+        0.7011
+      ],
+      "roughness": 0.08,
+      "metallic": 0.0,
+      "pattern": "none",
+      "normal_strength": 0.0,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/ceramic.sanitary_white/albedo.png",
+        "roughness": "textures/ceramic.sanitary_white/roughness.png"
+      },
+      "params": {}
+    },
+    {
+      "id": "plant.foliage",
+      "label": "Plant foliage",
+      "category": "organic",
+      "albedo_srgb": "#3e6644",
+      "albedo_linear": [
+        0.0482,
+        0.1329,
+        0.0578
+      ],
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "pattern": "noise",
+      "normal_strength": 0.3,
+      "texture_size": 1024,
+      "tile_m": 1.0,
+      "maps": {
+        "albedo": "textures/plant.foliage/albedo.png",
+        "roughness": "textures/plant.foliage/roughness.png",
+        "normal": "textures/plant.foliage/normal.png",
+        "ao": "textures/plant.foliage/ao.png"
+      },
+      "params": {
+        "subsurface": 0.2
+      }
+    }
+  ],
+  "room_defaults": {
+    "floor": {
+      "living_room": "floor.oak_natural",
+      "bedroom": "floor.oak_natural",
+      "office": "floor.oak_natural",
+      "hallway": "floor.oak_natural",
+      "entrance": "stone.slate",
+      "dining_room": "floor.oak_natural",
+      "kitchen": "tile.porcelain_grey",
+      "bathroom": "tile.porcelain_grey",
+      "utility": "tile.porcelain_grey",
+      "closet": "floor.oak_natural",
+      "balcony": "stone.slate",
+      "garage": "stone.concrete_polished",
+      "unknown": "floor.oak_natural"
+    },
+    "wall": {
+      "bathroom": "tile.ceramic_white_gloss",
+      "default": "wall.plaster_warm_white"
+    },
+    "ceiling": "ceiling.paint_flat_white",
+    "exterior_wall": "stone.concrete_polished",
+    "trim": "wood.trim_painted",
+    "window_frame": "metal.black_powder",
+    "door_frame": "wood.trim_painted",
+    "glass": "glass.clear"
+  },
+  "style_overrides": {
+    "warm_luxury": {
+      "floor.oak_natural": "floor.walnut",
+      "wall.plaster_warm_white": "wall.paint_matte_greige"
+    },
+    "scandinavian": {
+      "floor.oak_natural": "floor.engineered_oak_light"
+    },
+    "minimalist": {
+      "floor.oak_natural": "stone.concrete_polished"
+    },
+    "modern": {}
+  },
+  "semantic_slots": {
+    "wood": "wood.oak_furniture",
+    "wood_light": "floor.engineered_oak_light",
+    "wood_dark": "wood.walnut_furniture",
+    "fabric": "fabric.linen_oatmeal",
+    "fabric_light": "fabric.boucle_cream",
+    "fabric_dark": "fabric.velvet_teal",
+    "bedding": "fabric.boucle_cream",
+    "cushion": "fabric.linen_oatmeal",
+    "rug": "textile.jute_weave",
+    "metal": "metal.brushed_steel",
+    "metal_dark": "metal.black_powder",
+    "glass": "glass.clear",
+    "ceramic": "ceramic.sanitary_white",
+    "stone": "stone.marble_carrara",
+    "counter": "stone.quartz_white",
+    "cabinet": "wood.trim_painted",
+    "appliance": "metal.brushed_steel",
+    "plant": "plant.foliage",
+    "soil": "wood.walnut_furniture",
+    "screen": "metal.black_powder",
+    "art": "fabric.velvet_teal",
+    "accent": "metal.brass_brushed",
+    "light": "glass.frosted",
+    "leather": "leather.cognac"
+  }
+}

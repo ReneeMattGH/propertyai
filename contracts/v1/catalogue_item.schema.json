@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://crestionlabs.com/contracts/v1/catalogue_item.schema.json",
+  "title": "catalogue_item: one product a scene may place",
+  "type": "object",
+  "required": ["schema", "schema_version", "id", "sku", "label", "category", "dimensions_m", "pivot", "forward_axis", "lods", "glb_variants", "thumbnail", "price"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "creston.catalogue_item" },
+    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$" },
+    "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "sku": { "type": "string" },
+    "label": { "type": "string" },
+    "category": { "type": "string" },
+    "description": { "type": "string" },
+    "source": { "enum": ["procedural", "authored", "vendor"] },
+    "dimensions_m": {
+      "type": "object",
+      "required": ["width", "height", "depth"],
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 20 },
+        "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+        "depth": { "type": "number", "exclusiveMinimum": 0, "maximum": 20 }
+      }
+    },
+    "pivot": { "const": "bottom_center", "description": "Origin at floor level, centred on the footprint." },
+    "forward_axis": { "enum": ["+z", "-z", "+x", "-x"] },
+    "collision": { "type": "boolean" },
+    "lods": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["lod", "max_triangles", "path"],
+        "additionalProperties": false,
+        "properties": {
+          "lod": { "type": "integer", "minimum": 0, "maximum": 4 },
+          "max_triangles": { "type": "integer", "minimum": 1 },
+          "path": { "type": "string", "description": "catalogue/{item_id}/{lod}/model.glb in the catalogue bucket" },
+          "sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "glb_variants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "style"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "style": { "type": "string" },
+          "path": { "type": ["string", "null"] },
+          "sha256": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "thumbnail": {
+      "type": "object",
+      "required": ["path"],
+      "additionalProperties": false,
+      "properties": { "path": { "type": ["string", "null"] } }
+    },
+    "price": {
+      "type": "object",
+      "required": ["amount_minor", "currency", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "amount_minor": { "type": ["integer", "null"], "minimum": 0 },
+        "currency": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+        "status": { "enum": ["unconfigured", "quoted", "approved"] }
+      }
+    }
+  }
+}

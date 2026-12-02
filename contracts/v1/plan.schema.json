@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://crestionlabs.com/contracts/v1/plan.schema.json",
+  "title": "plan.json: parsed architectural data",
+  "description": "Output of engine.plan_parser. Units are metres. Plan coordinates are [x, y] on the drawing: x to the right, y down the sheet (the same numbers become [x, z] in scene_spec.json).",
+  "type": "object",
+  "required": ["schema", "schema_version", "project_id", "run_id", "units", "scale", "footprint_m", "levels", "rooms", "walls", "openings"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "creston.plan" },
+    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$" },
+    "project_id": { "type": "string", "minLength": 1 },
+    "run_id": { "type": "string", "minLength": 1 },
+    "units": { "const": "m" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "image_px": { "$ref": "#/$defs/vec2" }
+      }
+    },
+    "scale": {
+      "type": "object",
+      "required": ["pixels_per_meter", "source", "verified"],
+      "additionalProperties": false,
+      "properties": {
+        "pixels_per_meter": { "type": "number", "exclusiveMinimum": 0 },
+        "source": { "type": "string" },
+        "verified": { "type": "boolean" }
+      }
+    },
+    "footprint_m": {
+      "type": "object",
+      "required": ["width", "length"],
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 500 },
+        "length": { "type": "number", "exclusiveMinimum": 0, "maximum": 500 }
+      }
+    },
+    "levels": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["index", "elevation_m", "height_m"],
+        "additionalProperties": false,
+        "properties": {
+          "index": { "type": "integer", "minimum": 0 },
+          "elevation_m": { "type": "number" },
+          "height_m": { "type": "number", "exclusiveMinimum": 1.8, "maximum": 10 }
+        }
+      }
+    },
+    "rooms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "level", "type", "name", "polygon", "area_m2"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "integer", "minimum": 0 },
+          "level": { "type": "integer", "minimum": 0 },
+          "type": { "type": "string" },
+          "name": { "type": "string" },
+          "type_source": { "type": "string" },
+          "polygon": { "$ref": "#/$defs/polygon" },
+          "area_m2": { "type": "number", "minimum": 0 },
+          "center": { "$ref": "#/$defs/vec2" }
+        }
+      }
+    },
+    "walls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "level", "start", "end", "thickness_m", "exterior"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "integer", "minimum": 0 },
+          "level": { "type": "integer", "minimum": 0 },
+          "start": { "$ref": "#/$defs/vec2" },
+          "end": { "$ref": "#/$defs/vec2" },
+          "thickness_m": { "type": "number", "exclusiveMinimum": 0, "maximum": 1.5 },
+          "exterior": { "type": "boolean" },
+          "orientation": { "enum": ["horizontal", "vertical", "diagonal"] }
+        }
+      }
+    },
+    "openings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "level", "kind", "center", "width_m", "orientation"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^(door|window)-[0-9]+$" },
+          "level": { "type": "integer", "minimum": 0 },
+          "kind": { "enum": ["door", "opening", "window"] },
+          "center": { "$ref": "#/$defs/vec2" },
+          "width_m": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+          "orientation": { "enum": ["horizontal", "vertical"] },
+          "sill_m": { "type": ["number", "null"], "minimum": 0 },
+          "head_m": { "type": ["number", "null"], "minimum": 0 },
+          "rooms": { "type": "array", "items": { "type": "integer" } },
+          "exterior": { "type": "boolean" }
+        }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "vec2": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "polygon": { "type": "array", "items": { "$ref": "#/$defs/vec2" }, "minItems": 3 }
+  }
+}
