@@ -34,7 +34,7 @@ from furnishing import (
     door_clearance_zones,
     validate_furnishing,
 )
-from house_model import HARD_MIN_PASSAGE_M, PLAYER_CLEARANCE_M
+from house_model import HARD_MIN_PASSAGE_M, PLAYER_CLEARANCE_M, door_room_pair
 
 MIN_FACE_AREA = 1e-7
 MAX_DEGENERATE_RATIO = 0.02
@@ -584,11 +584,8 @@ class SceneValidator:
         expected_edges = {}
         adjacency = {room_id: set() for room_id in plan_room_ids}
         for door in plan_doors:
-            pair = [
-                None if value is None else int(value)
-                for value in (door.get("rooms") or [None, None])[:2]
-            ]
-            if len(pair) < 2 or pair[0] is None or pair[1] is None or pair[0] == pair[1]:
+            pair = door_room_pair(door)
+            if pair is None:
                 continue
             key = (int(door["id"]), tuple(sorted(pair)))
             expected_edges[key] = {

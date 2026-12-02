@@ -37,6 +37,7 @@ from furnishing import (
 )
 from house_model import (
     clear_spawn_in_room,
+    door_room_pair,
     normalize_house,
     resolve_spawn,
     select_spawn_room,
@@ -1092,11 +1093,8 @@ class SceneRepairEngine:
             adjacency[room_id] = set()
         edges = []
         for door in doorways:
-            pair = [
-                None if value is None else int(value)
-                for value in (door.get("rooms") or [None, None])[:2]
-            ]
-            if len(pair) < 2 or pair[0] is None or pair[1] is None or pair[0] == pair[1]:
+            pair = door_room_pair(door)
+            if pair is None:
                 continue
             edges.append(
                 {

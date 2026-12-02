@@ -301,3 +301,36 @@ def test_infer_missing_connections_respects_the_hard_passage_minimum():
         ambiguities,
     )
     assert doorways == []
+
+
+def test_doorway_drawn_inside_a_room_connects_to_the_room_behind_its_wall():
+    """A doorway whose centre sits a little past the wall face, inside the
+    lower room, used to find that room on both sides ([6, 6]) and was kept as
+    "not a room connection". The bathroom behind the wall then had no doorway
+    into the bedroom. It now connects the two rooms the wall separates."""
+    plan = {
+        "rooms": [room(5, 0, 0, 3, 1.4), room(6, 0, 1.5, 4, 4)],
+        "wall_segments": [wall("horizontal", 1.45, 0, 4, thickness=0.1)],
+        "doorways": [doorway(8, "horizontal", [1.2, 1.62], 0.8, [6, 6])],
+        "windows": [],
+    }
+    result = normalize_house(plan)
+    door = next(d for d in result["plan"]["doorways"] if d["id"] == 8)
+    assert sorted(door["rooms"]) == [5, 6]
+    assert not any(
+        entry.get("code") == "doorway_within_single_room" for entry in result["ambiguities"]
+    )
+
+
+def test_doorway_with_no_room_behind_it_stays_within_one_room():
+    """With no other room reachable on either side the doorway is still
+    reported, not invented into a connection."""
+    plan = {
+        "rooms": [room(6, 0, 0, 6, 6)],
+        "wall_segments": [],
+        "doorways": [doorway(8, "horizontal", [3.0, 3.0], 0.8, [6, 6])],
+        "windows": [],
+    }
+    result = normalize_house(plan)
+    doors = [d for d in result["plan"]["doorways"] if d["id"] == 8]
+    assert all(d["rooms"] == [6, 6] or None in d["rooms"] for d in doors)

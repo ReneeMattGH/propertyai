@@ -1043,16 +1043,31 @@ def _place_chairs(layout: RoomLayout, table: Dict, count: int) -> None:
 
 def _plan_dining_room(layout: RoomLayout) -> None:
     area = float(layout.room.get("area_m2") or 0)
+    sizes = [("dining_table_6", 6), ("dining_table_4", 4), ("dining_table_round", 2)]
     if area >= 16:
-        table_asset, chairs = "dining_table_6", 6
+        options = sizes
     elif area >= 9:
-        table_asset, chairs = "dining_table_4", 4
+        options = sizes[1:]
     else:
-        table_asset, chairs = "dining_table_round", 2
-    table, reason = layout.place_center(table_asset, gap=0.1)
+        options = sizes[2:]
+    # The room's area chooses the largest table; when doorways or the room's
+    # shape leave no space for it, a smaller table is tried before the room is
+    # left without one.
+    table = None
+    first_reason = None
+    for table_asset, chairs in options:
+        table, reason = layout.place_center(table_asset, gap=0.1)
+        if table:
+            break
+        first_reason = first_reason or (table_asset, reason)
     if not table:
-        layout.skip(table_asset, reason)
+        layout.skip(first_reason[0], first_reason[1])
         return
+    if first_reason:
+        layout.notes.append(
+            "A smaller dining table was used; the larger one did not fit "
+            f"({str(first_reason[1]).rstrip('.')})."
+        )
     layout.place_on_surface(
         table,
         "pendant",

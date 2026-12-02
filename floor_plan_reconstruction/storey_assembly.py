@@ -32,7 +32,7 @@ from geometry_builder import (
     GeometryBuildError,
     GeometryBuilder,
 )
-from house_model import PLAYER_RADIUS, normalize_house
+from house_model import PLAYER_RADIUS, door_room_pair, normalize_house
 
 # Global room ids are storey-numbered so a doorway edge, a furniture item and a
 # room-graph node can never be confused across floors.
@@ -275,9 +275,10 @@ def _storey_nodes(storey: StoreyPlan, elevation_m: float) -> List[Dict[str, Any]
 def _storey_edges(storey: StoreyPlan) -> List[Dict[str, Any]]:
     edges = []
     for door in storey.doorways:
-        a, b = (door.get("rooms") or [None, None])[:2]
-        if a is None or b is None:
+        pair = door_room_pair(door)
+        if pair is None:
             continue
+        a, b = pair
         edges.append(
             {
                 "door_id": f"F{storey.index}-D{door.get('id')}",
@@ -466,6 +467,7 @@ def assemble_storeys(
                 "floor": storey.index,
                 "name": storey.name,
                 "rooms": len(nodes),
+                "start_room": start_id,
                 "reachable_rooms": len(reachable),
                 "connected": connected,
                 "unreachable_rooms": isolated,

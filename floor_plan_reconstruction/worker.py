@@ -351,6 +351,17 @@ async def process_one_job(client: WorkerApiClient, job_payload: Dict[str, Any], 
                 progress_cb=on_progress,
             )
 
+        report = result.validation_report or {}
+        if report.get("geometry_valid") is not True:
+            # Never upload or stage a scene that failed its final validation;
+            # the run is reported as failed and only founder re-approval
+            # queues it again.
+            problems = "; ".join(str(item) for item in (report.get("errors") or [])[:5])
+            raise RuntimeError(
+                "Scene validation failed; nothing was uploaded: "
+                + (problems or "the validation report did not mark the geometry valid")
+            )
+
         filenames = sorted(result.assets.keys())
         client.send_progress(
             project_id,

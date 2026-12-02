@@ -49,6 +49,7 @@ from house_model import (
     HARD_MIN_PASSAGE_M,
     PLAYER_RADIUS,
     clear_spawn_in_room,
+    door_room_pair,
     normalize_house,
     resolve_spawn,
     select_spawn_room,
@@ -2026,9 +2027,10 @@ class GeometryBuilder:
         edges = []
         adjacency = {room["id"]: set() for room in rooms}
         for door in doorways:
-            a, b = door.get("rooms", [None, None])
-            if a is None or b is None:
+            pair = door_room_pair(door)
+            if pair is None:
                 continue
+            a, b = pair
             edges.append(
                 {
                     "door_id": door["id"],

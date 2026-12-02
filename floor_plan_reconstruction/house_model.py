@@ -746,6 +746,19 @@ def _normalize_door(
             )
         rooms = [room_a, room_b]
     if room_a is not None and room_b is not None and room_a == room_b:
+        # A doorway drawn a little inside one room (its centre past the wall
+        # face) finds that room on both sides. Probe again without it: when
+        # exactly one side then reaches another room, that is the room behind
+        # the wall the doorway sits in.
+        others = {key: value for key, value in polygons.items() if key != room_a}
+        beyond_a = _room_beside_door(others, orientation, door_run, door_line, -1, effective)
+        beyond_b = _room_beside_door(others, orientation, door_run, door_line, 1, effective)
+        if (beyond_a is None) != (beyond_b is None):
+            if beyond_a is not None:
+                room_a = beyond_a
+            else:
+                room_b = beyond_b
+    if room_a is not None and room_b is not None and room_a == room_b:
         ambiguities.append(
             {
                 "code": "doorway_within_single_room",
@@ -1139,6 +1152,28 @@ def normalize_house(
         "errors": validation["errors"],
         "valid": validation["valid"],
     }
+
+
+def door_room_pair(door: Dict) -> Optional[Tuple[int, int]]:
+    """The two rooms a doorway connects, or None when it connects no pair.
+
+    This is the single rule for what counts as a room-graph edge. An exterior
+    door has an empty side, and normalization keeps a doorway that opens into
+    the same room on both sides (recorded as a ``doorway_within_single_room``
+    ambiguity). Neither connects two rooms. Every room-graph builder and the
+    scene validator use this function, so the graph that is written always
+    matches the graph the validator expects.
+    """
+    values = list(door.get("rooms") or [])[:2]
+    if len(values) < 2 or values[0] is None or values[1] is None:
+        return None
+    try:
+        first, second = int(values[0]), int(values[1])
+    except (TypeError, ValueError):
+        return None
+    if first == second:
+        return None
+    return first, second
 
 
 def safe_spawn_point(room: Dict) -> Optional[List[float]]:

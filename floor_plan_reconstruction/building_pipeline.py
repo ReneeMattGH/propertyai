@@ -48,7 +48,8 @@ from reconciled_pipeline import (
 )
 from pdf_labels import extract_room_labels
 from room_types import apply_names, infer_room_types, normalize_confirmed_types
-from storey_assembly import StoreyPlan, assemble_storeys
+from scene_consistency import expected_storey_edges, verify_building_artifacts
+from storey_assembly import StoreyPlan, assemble_storeys, global_room_id
 
 STOREY_NAME_FALLBACK = (
     "Ground Floor",
@@ -559,18 +560,17 @@ async def run_building_reconstruction(
     glb_path = out_dir / "scene.glb"
     await asyncio.to_thread(builder._export_glb, glb_path, {"scene": assembled["scene"]})
 
-    (out_dir / "collision.json").write_text(
-        json.dumps(assembled["collision"], indent=2), encoding="utf-8"
-    )
-    (out_dir / "room_graph.json").write_text(
-        json.dumps(assembled["room_graph"], indent=2), encoding="utf-8"
-    )
-    (out_dir / "house_model.json").write_text(
-        json.dumps(assembled["house_model"], indent=2), encoding="utf-8"
-    )
-    (out_dir / "furniture.json").write_text(
-        json.dumps(assembled["furnishing"], indent=2), encoding="utf-8"
-    )
+    # Every navigation artifact is stamped with this run, so a file left over
+    # from an earlier build in the same folder is detected instead of uploaded.
+    for name, key in (
+        ("collision.json", "collision"),
+        ("room_graph.json", "room_graph"),
+        ("house_model.json", "house_model"),
+        ("furniture.json", "furnishing"),
+    ):
+        payload = dict(assembled[key])
+        payload["build_id"] = run_id
+        (out_dir / name).write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     report("VALIDATING_OUTPUTS", "Validating storey geometry & alignment", 90.0, "Writing report")
     checks = dict(assembled["checks"])
@@ -586,6 +586,19 @@ async def run_building_reconstruction(
         errors.append("No collision walls were generated.")
     if assembled["face_count"] <= 0:
         errors.append("The assembled building contains no faces.")
+
+    # Validate the files exactly as they will be uploaded, not the in-memory
+    # copies they were written from.
+    expected_edges: Dict[str, Tuple[int, int]] = {}
+    for storey in storeys:
+        expected_edges.update(
+            expected_storey_edges(storey.index, storey.doorways, global_room_id)
+        )
+    consistency = verify_building_artifacts(
+        out_dir, build_id=run_id, expected_edges=expected_edges
+    )
+    checks.update(consistency["checks"])
+    errors.extend(consistency["errors"])
 
     validation_report = {
         "project_id": project_id,
