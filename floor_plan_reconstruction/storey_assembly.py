@@ -110,12 +110,22 @@ def _merge_scenes(
     elevation_m: float,
 ) -> Tuple[int, int]:
     """Bake the vertical offset into a storey scene and merge it into the building."""
-    floor_scene.apply_transform(
-        trimesh.transformations.translation_matrix([0.0, float(elevation_m), 0.0])
-    )
+    # The offset must be baked into the vertices: transforming the scene only
+    # moves its graph root, while the loop below copies the bare geometry, so
+    # every upper storey used to land on top of the ground floor at y = 0.
+    lift = trimesh.transformations.translation_matrix([0.0, float(elevation_m), 0.0])
+    placement: Dict[str, Any] = {}
+    for node_name in floor_scene.graph.nodes_geometry:
+        transform, geometry_name = floor_scene.graph[node_name]
+        placement.setdefault(geometry_name, transform)
     vertices = 0
     faces = 0
-    for name, mesh in floor_scene.geometry.items():
+    for name, source in floor_scene.geometry.items():
+        mesh = source.copy()
+        transform = placement.get(name)
+        if transform is not None:
+            mesh.apply_transform(transform)
+        mesh.apply_transform(lift)
         node = f"L{storey_index}_{name}"
         combined.add_geometry(mesh, node_name=node, geom_name=node)
         vertices += len(mesh.vertices)

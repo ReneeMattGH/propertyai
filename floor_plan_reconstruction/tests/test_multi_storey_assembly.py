@@ -139,6 +139,28 @@ def test_storeys_are_stacked_at_their_elevations(two_storey_run):
     assert max(wall["max_y"] for wall in by_floor[1]) == pytest.approx(5.6)
 
 
+def test_exported_glb_stacks_the_upper_storey(two_storey_run):
+    """The collision data said 2.8 m, but the GLB itself used to put every
+    storey at y = 0, so the viewer drew both floors inside each other."""
+    import numpy as np
+    import trimesh
+
+    scene = trimesh.load(two_storey_run.assets["scene.glb"])
+    lows = {"L0": [], "L1": []}
+    highs = {"L0": [], "L1": []}
+    for node in scene.graph.nodes_geometry:
+        level = node.split("_", 1)[0]
+        if level not in lows:
+            continue
+        transform, geometry = scene.graph[node]
+        points = trimesh.transform_points(scene.geometry[geometry].vertices, transform)
+        lows[level].append(points[:, 1].min())
+        highs[level].append(points[:, 1].max())
+    assert max(highs["L0"]) <= 2.8 + 0.05
+    assert min(lows["L1"]) >= 2.8 - 0.1
+    assert np.isclose(max(highs["L1"]), 5.6, atol=0.05)
+
+
 def test_room_ids_are_unique_across_storeys(two_storey_run):
     collision = json.loads((two_storey_run.output_dir / "collision.json").read_text())
     ids = [room["id"] for room in collision["rooms"]]
