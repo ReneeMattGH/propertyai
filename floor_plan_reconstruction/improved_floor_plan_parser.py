@@ -49,6 +49,16 @@ MAX_SKEW_ANGLE_DEG = 25.0
 MIN_SKEW_ANGLE_DEG = 1.0
 MIN_SKEW_SUPPORT = 0.35
 
+# Scale methods that invent a physical size instead of measuring one. A plan
+# whose calibration can only come from these must not be extruded until a
+# client confirms real dimensions, because every metre in the model would be a
+# restatement of DEFAULT_HOUSE_WIDTH_M / DEFAULT_ROOM_MIN_SIDE_M.
+UNRESOLVED_SCALE_METHODS = ("estimated_from_rooms", "estimated_from_footprint")
+# Plausible building envelope, shared by the strict calibration gate and the
+# client-confirmation endpoint.
+MIN_BUILDING_SIDE_M = 2.5
+MAX_BUILDING_SIDE_M = 80.0
+
 
 class FloorPlanParseError(Exception):
     pass
@@ -66,6 +76,10 @@ class ScaleCalibration:
     dimensions_swapped: bool = False
     reconstructed_width_m: float = 0.0
     reconstructed_length_m: float = 0.0
+    # False when the scale was assumed from a constant rather than measured
+    # from the drawing or a client statement. Defaults to True so every
+    # existing evidence-backed return site keeps working unchanged.
+    resolved: bool = True
 
 
 def calibrate_scale(
@@ -357,6 +371,7 @@ def calibrate_scale(
                 dimensions_swapped=False,
                 reconstructed_width_m=round(rec_w, 3),
                 reconstructed_length_m=round(rec_h, 3),
+                resolved=False,
             )
 
     scale = w_px / DEFAULT_HOUSE_WIDTH_M
@@ -380,6 +395,92 @@ def calibrate_scale(
         dimensions_swapped=False,
         reconstructed_width_m=round(rec_w, 3),
         reconstructed_length_m=round(rec_h, 3),
+        resolved=False,
+    )
+
+
+LENGTH_UNITS_TO_METRES = {
+    "m": 1.0,
+    "cm": 0.01,
+    "mm": 0.001,
+    "km": 1000.0,
+    "in": 0.0254,
+    "ft": 0.3048,
+    "yd": 0.9144,
+}
+
+
+def convert_to_metres(value: float, unit: str) -> float:
+    """Convert a client-supplied length to metres. Raises ValueError on bad input."""
+    key = (unit or "m").strip().lower()
+    if key not in LENGTH_UNITS_TO_METRES:
+        raise ValueError(
+            f"Unsupported unit '{unit}'. Use one of: {', '.join(sorted(LENGTH_UNITS_TO_METRES))}."
+        )
+    try:
+        metres = float(value) * LENGTH_UNITS_TO_METRES[key]
+    except (TypeError, ValueError):
+        raise ValueError(f"'{value}' is not a number.") from None
+    if not math.isfinite(metres) or metres <= 0:
+        raise ValueError("A physical length must be a positive, finite number.")
+    return metres
+
+
+def scale_from_two_points(
+    point_a: Tuple[float, float],
+    point_b: Tuple[float, float],
+    distance: float,
+    unit: str = "m",
+) -> Dict[str, float]:
+    """Derive pixels-per-metre from two drawing points and their real distance.
+
+    Points are in the normalised (deskewed) drawing space that the parser
+    reports as ``footprint_px`` / ``bounds_px``, so no extra transform is
+    needed by the caller.
+    """
+    try:
+        ax, ay = float(point_a[0]), float(point_a[1])
+        bx, by = float(point_b[0]), float(point_b[1])
+    except (TypeError, ValueError, IndexError):
+        raise ValueError("Two-point calibration needs two [x, y] pixel coordinates.") from None
+    for label, x, y in (("point A", ax, ay), ("point B", bx, by)):
+        if not (math.isfinite(x) and math.isfinite(y)):
+            raise ValueError(f"{label} must be finite pixel coordinates.")
+    span_px = math.hypot(bx - ax, by - ay)
+    if span_px < 2.0:
+        raise ValueError(
+            "The two points are too close together to measure a scale. "
+            "Pick two points at least a few pixels apart, ideally far apart."
+        )
+    distance_m = convert_to_metres(distance, unit)
+    if distance_m > 200.0:
+        raise ValueError("That distance is too large to be a building measurement.")
+    scale = span_px / distance_m
+    if not (0.5 <= scale <= 5000.0):
+        raise ValueError(
+            f"The points imply {scale:.2f} px/m, which is outside the supported "
+            "range (0.5 to 5000 px/m). Check the entered distance and units."
+        )
+    return {
+        "scale_pixels_per_meter": round(scale, 4),
+        "span_px": round(span_px, 3),
+        "distance_m": round(distance_m, 4),
+    }
+
+
+def building_envelope_metres(footprint_px: Dict[str, float], scale: float) -> Tuple[float, float]:
+    """Width and length of the detected envelope at a candidate scale."""
+    if not scale or scale <= 0:
+        raise ValueError("A positive scale is required to measure the building envelope.")
+    width_m = float(footprint_px["width"]) / float(scale)
+    length_m = float(footprint_px["height"]) / float(scale)
+    return round(width_m, 3), round(length_m, 3)
+
+
+def envelope_is_plausible(width_m: float, length_m: float) -> bool:
+    return (
+        MIN_BUILDING_SIDE_M <= width_m <= MAX_BUILDING_SIDE_M
+        and MIN_BUILDING_SIDE_M <= length_m <= MAX_BUILDING_SIDE_M
     )
 
 
@@ -394,26 +495,64 @@ def _load_rgb_image(path: Path) -> Image.Image:
         return im.convert("RGB")
 
 
+PDF_RASTER_PPI = 200.0
+
+
 def _rasterize_pdf(path: Path, job_id: str) -> Path:
+    """Turn the first page of a PDF floor plan into a PNG.
+
+    pdf2image only shells out to poppler's pdftoppm, so it fails on any machine
+    without that binary installed. PDFium renders the same page in-process with
+    no external dependency, so it is tried first and poppler remains a
+    fallback. The engine reports which renderer produced the raster, because
+    the renderer determines what resolution the drawing was actually sampled at.
+    """
+    target = path.parent / f"{path.stem}_page1.png"
+    errors: List[str] = []
+
+    try:
+        import pypdfium2 as pdfium
+
+        document = pdfium.PdfDocument(str(path))
+        try:
+            if len(document) < 1:
+                raise FloorPlanParseError("The PDF contains no pages")
+            page = document[0]
+            bitmap = page.render(scale=PDF_RASTER_PPI / 72.0)
+            image = bitmap.to_pil()
+            if image.mode != "RGB":
+                image = image.convert("RGB")
+            image.save(str(target), "PNG", optimize=True)
+            return target
+        finally:
+            document.close()
+    except FloorPlanParseError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - fall through to the other renderer
+        errors.append(f"pdfium: {exc}")
+
     try:
         from pdf2image import convert_from_path
     except ImportError as exc:  # pragma: no cover - environment dependent
-        raise FloorPlanParseError(
-            "PDF floor plans require the pdf2image package and the poppler utilities "
-            "(pdftoppm). Export the plan as PNG/JPG instead."
-        ) from exc
-    try:
-        pages = convert_from_path(str(path), dpi=200, first_page=1, last_page=1)
-    except Exception as exc:
-        raise FloorPlanParseError(
-            "Could not rasterise the PDF floor plan. Install poppler (pdftoppm) or "
-            f"upload a PNG/JPG. Details: {exc}"
-        ) from exc
-    if not pages:
-        raise FloorPlanParseError("The PDF contains no pages")
-    target = path.parent / f"{path.stem}_page1.png"
-    pages[0].save(target)
-    return target
+        errors.append(f"pdf2image unavailable: {exc}")
+    else:
+        try:
+            pages = convert_from_path(
+                str(path), dpi=int(PDF_RASTER_PPI), first_page=1, last_page=1
+            )
+        except Exception as exc:  # noqa: BLE001 - surface the real cause
+            errors.append(f"poppler: {exc}")
+        else:
+            if not pages:
+                raise FloorPlanParseError("The PDF contains no pages")
+            pages[0].save(target)
+            return target
+
+    raise FloorPlanParseError(
+        "Could not rasterise the PDF floor plan. No PDF renderer was usable "
+        "(" + "; ".join(errors) + "). Upload a PNG/JPG instead. "
+        "Details preserved for diagnosis; nothing was substituted."
+    )
 
 
 def _run_lengths(mask: np.ndarray) -> np.ndarray:
@@ -852,7 +991,18 @@ class ImprovedFloorPlanParser:
         rooms = selected["rooms"]
         room_labels = selected["labels"]
         gaps = built["gaps"]
-        wall_segments = built["wall_segments"]
+
+        # Level 4.1: measure the envelope from the wall-bounded spaces before
+        # any metre is derived, so dimension bands and title blocks cannot
+        # inflate the building to the size of the sheet.
+        rooms, walls_bbox, envelope_analysis = self._building_region_envelope(
+            rooms, walls_bbox, wall_mask, warnings
+        )
+        wall_segments = (
+            self._make_wall_segments(lines, walls_bbox)
+            if envelope_analysis.get("applied")
+            else built["wall_segments"]
+        )
 
         scale_calib = self.calibrate_scale(
             walls_bbox,
@@ -875,6 +1025,30 @@ class ImprovedFloorPlanParser:
         scale_verified = bool(
             known_width and known_length and scale_calib.confidence >= 0.70
         )
+        # A scale is "resolved" only when a real measurement produced it. The
+        # two remaining methods assume a building size, so the job must pause
+        # for client confirmation before anything is extruded.
+        scale_resolved = bool(
+            scale_calib.resolved
+            and scale_calib.calibration_method not in UNRESOLVED_SCALE_METHODS
+        )
+        scale_provenance = {
+            "method": scale_calib.calibration_method,
+            "resolved": scale_resolved,
+            "verified": scale_verified,
+            "confidence": round(float(scale_calib.confidence), 3),
+            # Only evidence-backed paths may claim an origin in the drawing.
+            "origin": "drawing_dimensions" if scale_resolved else "engine_assumption",
+            "assumed_constant_m": (
+                DEFAULT_ROOM_MIN_SIDE_M
+                if scale_calib.calibration_method == "estimated_from_rooms"
+                else DEFAULT_HOUSE_WIDTH_M
+                if scale_calib.calibration_method == "estimated_from_footprint"
+                else None
+            ),
+            "provided_width_m": known_width,
+            "provided_length_m": known_length,
+        }
         rooms = self._drop_unusable_rooms(rooms, scale, warnings)
         if not rooms:
             return self._fail_with_diagnostics(
@@ -1018,6 +1192,7 @@ class ImprovedFloorPlanParser:
             "open_passages": sum(1 for gap in gaps if not gap.get("sealed")),
             "wall_lines": len(lines),
             "line_diagnostics": line_diagnostics,
+            "envelope_analysis": envelope_analysis,
             "mask": mask_meta,
             "provisional_scale_px_per_m": round(provisional_scale, 3),
             "seal_caps_px": seal_caps,
@@ -1034,6 +1209,8 @@ class ImprovedFloorPlanParser:
             "scale_pixels_per_meter": round(scale, 3),
             "scale_source": scale_source,
             "scale_verified": scale_verified,
+            "scale_resolved": scale_resolved,
+            "scale_provenance": scale_provenance,
             "scale_calibration": asdict(scale_calib),
             "footprint_px": walls_bbox,
             "footprint_m": {
@@ -1402,6 +1579,9 @@ class ImprovedFloorPlanParser:
         lines, line_diagnostics = self._group_wall_lines(
             mask, segments, min_line, min_side, []
         )
+        lines, structural_crop = self._structural_wall_lines(lines, min_side)
+        line_diagnostics = dict(line_diagnostics or {})
+        line_diagnostics["structural_crop"] = structural_crop
         probe["lines"] = lines
         probe["line_diagnostics"] = line_diagnostics
         if not lines:
@@ -1702,6 +1882,257 @@ class ImprovedFloorPlanParser:
                 merged.append((start, end))
         minimum_length = max(4, min_line // 2)
         return [item for item in merged if item[1] - item[0] >= minimum_length]
+
+    def _structural_wall_lines(
+        self, lines: List[Dict], min_side: int
+    ) -> Tuple[List[Dict], Optional[Dict]]:
+        """Drop hairline annotation from the detected wall-line set.
+
+        Dimension strings, extension lines, leader lines, grid lines and
+        title-block borders are drawn thin next to wall bands. Left in, they
+        make the reported building envelope the whole sheet: the bounding box
+        grows to the paper, the barrier encloses the margin as an extra
+        "room", and every metre derived afterwards inherits the error. Walls
+        are compared against the median thickness of the set, so no absolute
+        pixel threshold is assumed and the filter scales with the drawing.
+
+        Returns the lines to keep plus diagnostics. The crop is abandoned
+        whenever it is not trustworthy, so a plan drawn entirely in hairlines
+        is left exactly as it was.
+        """
+        if len(lines) < 6:
+            return lines, None
+        thicknesses = sorted(float(line.get("thickness_px") or 0.0) for line in lines)
+        median = thicknesses[len(thicknesses) // 2]
+        if median <= 0:
+            return lines, None
+        floor_px = max(3.0, 0.5 * median)
+        kept = [
+            line for line in lines if float(line.get("thickness_px") or 0.0) >= floor_px
+        ]
+        diagnostics = {
+            "lines_total": len(lines),
+            "lines_kept": len(kept),
+            "lines_rejected_as_annotation": len(lines) - len(kept),
+            "median_thickness_px": round(median, 2),
+            "thickness_floor_px": round(floor_px, 2),
+            "applied": False,
+        }
+        rejected = len(lines) - len(kept)
+        if rejected == 0 or len(kept) < 6:
+            return lines, diagnostics
+        full = self._bounds_of_lines(lines)
+        cropped = self._bounds_of_lines(kept)
+        full_area = max(1, int(full["width"]) * int(full["height"]))
+        kept_area = max(1, int(cropped["width"]) * int(cropped["height"]))
+        diagnostics["full_bbox"] = full
+        diagnostics["structural_bbox"] = cropped
+        diagnostics["area_kept_ratio"] = round(kept_area / full_area, 4)
+        # A genuine crop must visibly shrink the envelope without discarding the
+        # building itself. Outside that window the filter is guessing, so it is
+        # reported but not applied.
+        if kept_area >= 0.98 * full_area or kept_area < 0.20 * full_area:
+            diagnostics["abandoned_reason"] = (
+                "no_significant_shrink" if kept_area >= 0.98 * full_area
+                else "crop_too_aggressive"
+            )
+            return lines, diagnostics
+        diagnostics["applied"] = True
+        return kept, diagnostics
+
+    def _side_wall_run(
+        self, mask: np.ndarray, rect: Tuple[float, float, float, float],
+        side: str, limit: int, samples: int = 48,
+    ) -> float:
+        """Median wall thickness measured outwards from one side of a region."""
+        height, width = mask.shape
+        x0, y0, x1, y1 = rect
+        along_x = side in ("top", "bottom")
+        positions = np.linspace(x0, x1, samples) if along_x else np.linspace(y0, y1, samples)
+        runs: List[int] = []
+        for point in positions:
+            index = int(round(point))
+            if along_x:
+                if index < 0 or index >= width:
+                    continue
+                if side == "top":
+                    strip = mask[max(0, int(y0) - 1 - limit):int(y0)][::-1, index] > 0
+                else:
+                    strip = mask[int(y1) + 1:min(height, int(y1) + 1 + limit), index] > 0
+            else:
+                if index < 0 or index >= height:
+                    continue
+                if side == "left":
+                    strip = mask[index, max(0, int(x0) - 1 - limit):int(x0)][::-1] > 0
+                else:
+                    strip = mask[index, int(x1) + 1:min(width, int(x1) + 1 + limit)] > 0
+            run = 0
+            for value in strip:
+                if not value:
+                    break
+                run += 1
+            runs.append(run)
+        return float(np.median(runs)) if runs else 0.0
+
+    def _building_region_envelope(
+        self,
+        rooms: List[Dict],
+        walls_bbox: Dict,
+        wall_mask: np.ndarray,
+        warnings: Optional[List[str]] = None,
+    ) -> Tuple[List[Dict], Dict, Dict]:
+        """Separate the building from the sheet it is drawn on.
+
+        A dimension band lies exactly one exterior wall away from a real room,
+        so proximity, line thickness and connected-component size all fail to
+        tell them apart. What does separate them is enclosure: a room is closed
+        by wall bands on every side, while a dimension strip or a title block is
+        closed by a hairline dimension line on at least one side and by thin
+        extension lines on the others.
+
+        Returns the regions that belong to the building, the envelope to use and
+        diagnostics. When the evidence is not strong enough the original
+        envelope and the full region list are returned unchanged, so an
+        ambiguous drawing keeps its previous behaviour instead of receiving a
+        fabricated envelope.
+        """
+        original = walls_bbox
+        diagnostics = {
+            "applied": False,
+            "regions_total": len(rooms),
+            "building_regions": 0,
+            "rejected_regions": 0,
+            "reference_thickness_px": 0.0,
+            "threshold_px": 0.0,
+            "original_bbox": original,
+        }
+        rects: List[Tuple[float, float, float, float, int]] = []
+        rect_of: List[int] = []
+        for room_index, room in enumerate(rooms):
+            bounds = room.get("bounds_px")
+            if not bounds or len(bounds) < 4:
+                continue
+            rects.append((
+                float(bounds[0]), float(bounds[1]),
+                float(bounds[0] + bounds[2]), float(bounds[1] + bounds[3]),
+                int(room.get("id") or 0),
+            ))
+            rect_of.append(room_index)
+        if len(rects) < 3:
+            diagnostics["reason"] = "too_few_regions"
+            return rooms, original, diagnostics
+
+        height, width = wall_mask.shape
+        limit = max(24, int(0.05 * min(height, width)))
+        per_region: List[List[float]] = []
+        measured: List[float] = []
+        for rect in rects:
+            edges = [
+                self._side_wall_run(wall_mask, rect[:4], side, limit)
+                for side in ("top", "bottom", "left", "right")
+            ]
+            per_region.append(edges)
+            measured.extend(edges)
+        if not measured:
+            diagnostics["reason"] = "no_measurements"
+            return rooms, original, diagnostics
+
+        reference = float(np.percentile(measured, 90))
+        threshold = max(3.0, 0.5 * reference)
+        diagnostics["reference_thickness_px"] = round(reference, 2)
+        diagnostics["threshold_px"] = round(threshold, 2)
+        if reference < 4.0:
+            # Nothing in this drawing is drawn as a wall band, so boundary
+            # thickness carries no signal. Leave the drawing alone.
+            diagnostics["reason"] = "no_wall_bands_detected"
+            return rooms, original, diagnostics
+
+        def qualifies(edges: List[float]) -> bool:
+            if not edges:
+                return False
+            thick = sum(1 for value in edges if value >= threshold)
+            required = max(3, math.ceil(len(edges) * 0.7))
+            return thick >= required and len(edges) >= 3
+
+        members = [index for index, edges in enumerate(per_region) if qualifies(edges)]
+        member_rooms = [rect_of[index] for index in members if index < len(rect_of)]
+        diagnostics["building_regions"] = len(member_rooms)
+        diagnostics["rejected_regions"] = len(rects) - len(members)
+        if len(member_rooms) < 3 or not member_rooms:
+            diagnostics["reason"] = "insufficient_building_regions"
+            return rooms, original, diagnostics
+        # Refuse to discard most of what was detected; that is far more likely
+        # to mean the measurement is wrong than that the sheet is mostly margin.
+        if len(member_rooms) < 0.34 * len(rects):
+            diagnostics["reason"] = "building_regions_not_dominant"
+            return rooms, original, diagnostics
+
+        xs = [rects[i][0] for i in members] + [rects[i][2] for i in members]
+        ys = [rects[i][1] for i in members] + [rects[i][3] for i in members]
+        grow = 0.5 * reference
+        corrected = {
+            "x": int(round(max(0.0, min(xs) - grow))),
+            "y": int(round(max(0.0, min(ys) - grow))),
+            "width": int(round(max(xs) - min(xs) + 2 * grow)),
+            "height": int(round(max(ys) - min(ys) + 2 * grow)),
+        }
+        original_area = max(1, int(original["width"]) * int(original["height"]))
+        corrected_area = max(1, corrected["width"] * corrected["height"])
+        diagnostics["original_bbox"] = original
+        diagnostics["building_bbox"] = corrected
+        diagnostics["area_kept_ratio"] = round(corrected_area / original_area, 4)
+        diagnostics["rejected_bboxes"] = [
+            {"x": int(rects[i][0]), "y": int(rects[i][1]),
+             "width": int(rects[i][2] - rects[i][0]),
+             "height": int(rects[i][3] - rects[i][1])}
+            for i in range(len(rects)) if i not in members
+        ]
+        if corrected_area >= 0.98 * original_area or corrected_area < 0.20 * original_area:
+            diagnostics["reason"] = (
+                "no_significant_shrink" if corrected_area >= 0.98 * original_area
+                else "correction_too_aggressive"
+            )
+            return rooms, original, diagnostics
+
+        kept_rooms = []
+        outside = []
+        thin_inside = 0
+        for index, room in enumerate(rooms):
+            bounds = room.get("bounds_px")
+            if not bounds or len(bounds) < 4:
+                kept_rooms.append(room)
+                continue
+            centre_x = float(bounds[0]) + float(bounds[2]) / 2.0
+            centre_y = float(bounds[1]) + float(bounds[3]) / 2.0
+            inside = (
+                corrected["x"] <= centre_x <= corrected["x"] + corrected["width"]
+                and corrected["y"] <= centre_y <= corrected["y"] + corrected["height"]
+            )
+            if inside:
+                kept_rooms.append(room)
+                if index not in member_rooms:
+                    thin_inside += 1
+            else:
+                outside.append(
+                    {"x": int(bounds[0]), "y": int(bounds[1]),
+                     "width": int(bounds[2]), "height": int(bounds[3])}
+                )
+        if len(kept_rooms) < len(member_rooms):
+            kept_rooms = [rooms[i] for i in member_rooms]
+            outside = diagnostics["rejected_bboxes"]
+            thin_inside = max(0, len(member_rooms) - len(kept_rooms))
+        diagnostics["regions_inside_envelope"] = len(kept_rooms)
+        diagnostics["rejected_regions"] = len(outside)
+        diagnostics["rejected_bboxes"] = outside
+        diagnostics["thin_bounded_regions_inside_envelope"] = thin_inside
+        diagnostics["applied"] = True
+        if warnings is not None and outside:
+            warnings.append(
+                f"{len(outside)} enclosed region(s) lie outside the wall-bounded "
+                "building envelope and were treated as drawing annotation; the "
+                f"envelope was measured from {len(kept_rooms)} interior space(s)."
+            )
+        return kept_rooms, corrected, diagnostics
 
     def _bounds_of_lines(self, lines: List[Dict]) -> Dict:
         xs: List[float] = []
@@ -2667,6 +3098,20 @@ class ImprovedFloorPlanParser:
         scale_verified = bool(
             known_width and known_length and scale_calib.confidence >= 0.70
         )
+        scale_resolved = bool(
+            scale_calib.resolved
+            and scale_calib.calibration_method not in UNRESOLVED_SCALE_METHODS
+        )
+        scale_provenance = {
+            "method": scale_calib.calibration_method,
+            "resolved": scale_resolved,
+            "verified": scale_verified,
+            "confidence": round(float(scale_calib.confidence), 3),
+            "origin": "drawing_dimensions" if scale_resolved else "engine_assumption",
+            "geometry_source": "manual_outline",
+            "provided_width_m": known_width,
+            "provided_length_m": known_length,
+        }
         if not scale_verified:
             warnings.append(
                 "Scale was estimated from the manual room sizes; measurements are approximate."
@@ -2909,6 +3354,8 @@ class ImprovedFloorPlanParser:
             "scale_pixels_per_meter": round(scale, 3),
             "scale_source": scale_source,
             "scale_verified": bool(scale_verified),
+            "scale_resolved": scale_resolved,
+            "scale_provenance": scale_provenance,
             "scale_calibration": asdict(scale_calib),
             "footprint_px": walls_bbox,
             "footprint_m": {

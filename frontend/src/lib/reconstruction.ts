@@ -28,6 +28,10 @@ export interface ReconstructionJob {
   geometry_valid?: boolean | null
   navigation_available?: boolean | null
   scale_verified?: boolean | null
+  scale_resolved?: boolean | null
+  scale_needs_confirmation?: boolean | null
+  scale_review?: ScaleReviewSummary | null
+  scale_url?: string | null
   manifest_url?: string | null
   scene_url?: string | null
   floor_plan_url?: string | null
@@ -104,6 +108,87 @@ export interface RoomTypeReview {
   variant?: number | null
   floor_plan_url: string
   normalized_floor_plan_url?: string | null
+}
+
+export interface FootprintPx {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface FootprintM {
+  width: number
+  height: number
+}
+
+export interface ScaleConfirmation {
+  mode: string
+  source: string
+  unit: string
+  inputs: Record<string, unknown>
+  scale_pixels_per_meter: number
+  confidence?: number | null
+  method?: string | null
+  verified?: boolean
+  confirmed_at?: string | null
+  confirmed_by?: string | null
+  drawing_revision?: string | null
+  resulting_footprint_m?: { width: number; length: number } | null
+}
+
+export interface ScaleReviewSummary {
+  status?: string | null
+  requires_confirmation?: boolean
+  reason?: string | null
+  drawing_revision?: string | null
+  proposed_scale_pixels_per_meter?: number | null
+  proposed_origin?: string | null
+  confirmed_scale_pixels_per_meter?: number | null
+  confirmed_source?: string | null
+  confirmed_at?: string | null
+  confirmation_count?: number
+}
+
+export interface ScaleReview {
+  job_id: string
+  job_status: string
+  status: string
+  requires_confirmation: boolean
+  reason?: string | null
+  drawing_revision?: string | null
+  proposed?: {
+    method?: string | null
+    origin?: string | null
+    confidence?: number | null
+    assumed_constant_m?: number | null
+    scale_pixels_per_meter?: number | null
+    footprint_px?: FootprintPx | null
+    assumed_footprint_m?: FootprintM | null
+  } | null
+  confirmation?: ScaleConfirmation | null
+  history: ScaleConfirmation[]
+  image_dimensions?: [number, number] | null
+  footprint_px?: FootprintPx | null
+  footprint_m?: FootprintM | null
+  scale_pixels_per_meter?: number | null
+  scale_verified?: boolean
+  scale_resolved?: boolean
+  editable?: boolean
+  units?: string[]
+  canvas_url?: string | null
+  floor_plan_url?: string | null
+}
+
+export type ScalePayload = {
+  mode: 'overall_dimensions' | 'two_point'
+  width?: number
+  length?: number
+  point_a?: [number, number]
+  point_b?: [number, number]
+  distance?: number
+  unit?: string
+  confirm?: boolean
 }
 
 export interface FurnitureItem {
@@ -491,6 +576,36 @@ export async function confirmRoomTypes(
     throw new Error(await errorMessage(response))
   }
   return response.json()
+}
+
+export async function fetchScaleReview(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<ScaleReview> {
+  const response = await fetch(reconstructionPath(jobId, '/scale'), {
+    signal,
+    cache: 'no-store',
+  })
+  if (!response.ok) {
+    throw new Error(await errorMessage(response))
+  }
+  return response.json()
+}
+
+export async function submitScale(
+  jobId: string,
+  payload: ScalePayload,
+): Promise<{ job: ReconstructionJob; response: Response }> {
+  const response = await fetch(reconstructionPath(jobId, '/scale'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!response.ok) {
+    throw new Error(await errorMessage(response))
+  }
+  const job: ReconstructionJob = await response.json()
+  return { job, response }
 }
 
 export async function updateFurnishings(

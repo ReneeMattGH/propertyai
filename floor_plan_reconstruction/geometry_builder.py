@@ -447,6 +447,22 @@ class GeometryBuilder:
             raise GeometryBuildError(
                 floor_plan_result.get("error", "Floor plan did not parse successfully")
             )
+        # Level 4.0: dimension dependent extrusion must never run on a scale
+        # the engine assumed from DEFAULT_HOUSE_WIDTH_M / DEFAULT_ROOM_MIN_SIDE_M.
+        from improved_floor_plan_parser import UNRESOLVED_SCALE_METHODS
+
+        scale_resolved = floor_plan_result.get("scale_resolved")
+        if scale_resolved is None:
+            scale_resolved = (
+                floor_plan_result.get("scale_source")
+                not in UNRESOLVED_SCALE_METHODS
+            )
+        if not scale_resolved:
+            raise GeometryBuildError(
+                f"Refusing to build geometry: the drawing scale was assumed from "
+                f"'{floor_plan_result.get('scale_source')}' rather than measured. "
+                "Confirm the building dimensions first."
+            )
         normalization = normalize_house(
             floor_plan_result, room_metadata=room_metadata
         )

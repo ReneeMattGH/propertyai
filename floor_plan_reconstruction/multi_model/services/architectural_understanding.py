@@ -95,14 +95,19 @@ class ArchitecturalUnderstandingService(AbstractModelService):
             try:
                 import torch
                 from transformers import Qwen2VLForConditionalGeneration, AutoProcessor
-                logger.info("Loading genuine VLM: %s on %s...", self.model_id, device)
+                use_cuda = device == "cuda" and torch.cuda.is_available()
+                if use_cuda:
+                    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+                else:
+                    dtype = torch.float32
+                logger.info("Loading genuine VLM: %s on %s (dtype=%s)...", self.model_id, device, dtype)
                 self.processor = AutoProcessor.from_pretrained(self.model_id)
                 self.model = Qwen2VLForConditionalGeneration.from_pretrained(
                     self.model_id,
-                    torch_dtype=torch.float32,
+                    torch_dtype=dtype,
                     low_cpu_mem_usage=True,
                 )
-                if device == "cuda" and torch.cuda.is_available():
+                if use_cuda:
                     self.model.to("cuda")
                 self.model.eval()
                 logger.info("Successfully loaded %s into memory", self.model_id)

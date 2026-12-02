@@ -450,7 +450,12 @@ def test_manual_room_outlines_reject_ambiguous_input(tmp_path, cleanup_job_dirs)
 def test_real_plan_builds_a_valid_glb_with_window_geometry(
     cleanup_job_dirs, fixture_photos
 ):
-    job_id, floor_plan = parse(REAL_PLAN, cleanup_job_dirs)
+    # Level 4.0 refuses to extrude geometry at an assumed scale, so this scene
+    # is built from the drawing's stated client dimensions (the same 25 m x 40 m
+    # envelope the real upload carried) instead of an engine guess.
+    job_id, floor_plan = parse(
+        REAL_PLAN, cleanup_job_dirs, known_width=25.0, known_length=40.0
+    )
     assert floor_plan["windows"]
 
     photos = run(

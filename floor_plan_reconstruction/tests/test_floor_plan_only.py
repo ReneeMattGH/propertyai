@@ -36,6 +36,11 @@ EXPECTED_STAGES = [
 
 
 def upload(client, plan_bytes: bytes, **form):
+    # The shared fixture is a genuine 12 m x 9 m drawing (see
+    # create_test_floor_plan.py), so stating its envelope is real dimension
+    # evidence rather than a test workaround. Level 4.0 pauses any job whose
+    # scale the engine would otherwise have to assume.
+    form = {"known_width": "12", "known_length": "9", **form}
     return client.post(
         "/reconstructions",
         data={"project_name": "Floor-plan-only test property", **form},

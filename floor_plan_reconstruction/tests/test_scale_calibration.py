@@ -20,13 +20,13 @@ from pathlib import Path
 import pytest
 import trimesh
 
-from propertyai.floor_plan_reconstruction.improved_floor_plan_parser import (
+from improved_floor_plan_parser import (
     ImprovedFloorPlanParser,
     FloorPlanParseError,
     ScaleCalibration,
     calibrate_scale,
 )
-from propertyai.floor_plan_reconstruction.geometry_builder import GeometryBuilder
+from geometry_builder import GeometryBuilder
 
 
 def run(coro):
@@ -352,9 +352,12 @@ def test_orientation_explicit_auto_align():
 # PART 2: Production Code & Geometry Integration Tests (User Item 4)
 # ===========================================================================
 
+ENGINE_DIR = Path(__file__).resolve().parents[1]
+
+
 @pytest.fixture
 def synthetic_plan_fixture():
-    fixture_path = Path("propertyai/floor_plan_reconstruction/input/test_floor_plan.png")
+    fixture_path = ENGINE_DIR / "input" / "test_floor_plan.png"
     assert fixture_path.exists(), "Synthetic test fixture must exist"
     return str(fixture_path)
 
@@ -364,10 +367,10 @@ def temp_job_id():
     jid = f"phase1-integ-{uuid.uuid4().hex[:8]}"
     yield jid
     # Clean up output artifacts if generated
-    output_dir = Path("output") / jid
+    output_dir = ENGINE_DIR / "output" / jid
     if output_dir.exists():
         shutil.rmtree(output_dir, ignore_errors=True)
-    geom_dir = Path("geometry") / jid
+    geom_dir = ENGINE_DIR / "geometry" / jid
     if geom_dir.exists():
         shutil.rmtree(geom_dir, ignore_errors=True)
 

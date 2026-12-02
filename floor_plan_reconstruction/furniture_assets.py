@@ -465,7 +465,7 @@ def _build_television(style: str) -> List[Part]:
     _box(parts, "neck", "metal_dark", (0.06, 0.16, 0.04), (0, 0.1, -0.03))
     _box(parts, "panel", "screen", (1.24, 0.72, 0.045), (0, 0.42, 0))
     _box(parts, "frame", "metal_dark", (1.28, 0.76, 0.02), (0, 0.42, -0.032))
-    _box(parts, "screen_glow", "art", (1.18, 0.66, 0.005), (0, 0.42, 0.026))
+    _box(parts, "screen_glow", "screen", (1.18, 0.66, 0.005), (0, 0.42, 0.026))
     return parts
 
 

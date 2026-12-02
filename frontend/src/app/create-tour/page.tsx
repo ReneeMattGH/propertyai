@@ -6,6 +6,7 @@ import Navigation from '@/components/Navigation'
 import { FURNISHING_STYLES } from '@/lib/furnishing'
 import { PageHeader } from '@/components/PageHeader'
 import RoomTypeReview from '@/components/RoomTypeReview'
+import ScaleCalibrationReview from '@/components/ScaleCalibrationReview'
 import {
   RECONSTRUCTION_URL,
   fetchEngineHealth,
@@ -63,6 +64,11 @@ const STAGES = [
     detail: 'Confirming rooms are enclosed and the plan is consistent',
   },
   {
+    key: 'needs_scale_confirmation',
+    label: 'Confirm building dimensions',
+    detail: 'Nothing is built until a real physical scale is stated',
+  },
+  {
     key: 'awaiting_room_types',
     label: 'Confirm room types',
     detail: 'Your review of each room before furniture is placed',
@@ -113,18 +119,19 @@ const STAGE_INDEX: Record<string, number> = {
   detecting_rooms: 2,
   validating_room_layout: 3,
   validating_layout: 3,
-  awaiting_room_types: 4,
-  optimizing_openings: 5,
-  generating_geometry: 6,
-  building_geometry: 6,
-  texturing: 6,
-  placing_furniture: 7,
-  generating_lighting_materials: 8,
-  validating_navigation_collisions: 9,
-  exporting: 10,
-  loading_walkthrough: 10,
-  validating_assets: 10,
-  completed: 11,
+  needs_scale_confirmation: 4,
+  awaiting_room_types: 5,
+  optimizing_openings: 6,
+  generating_geometry: 7,
+  building_geometry: 7,
+  texturing: 7,
+  placing_furniture: 8,
+  generating_lighting_materials: 9,
+  validating_navigation_collisions: 10,
+  exporting: 11,
+  loading_walkthrough: 11,
+  validating_assets: 11,
+  completed: 12,
 }
 
 function stageIndex(key?: string | null): number {
@@ -506,7 +513,8 @@ export default function CreateTourPage() {
   const completed = job?.status === 'completed'
   const failed = job?.status === 'failed' || job?.status === 'cancelled'
   const awaitingRoomTypes = job?.status === 'awaiting_room_types'
-  const busy = submitting || (Boolean(activeJobId) && !completed && !failed)
+  const needsScale = job?.status === 'needs_scale_confirmation'
+  const busy = submitting || (Boolean(activeJobId) && !completed && !failed && !needsScale)
   const failedStageLabel =
     failedStageIndex >= 0 ? STAGES[failedStageIndex].label : job?.failed_stage || null
   const diagnosticImages = (diagnostics?.artifacts ?? []).filter(
@@ -865,6 +873,21 @@ export default function CreateTourPage() {
                         {job.error_code}
                       </p>
                     )}
+                    {needsScale && (
+                      <div className="mt-3 rounded-[10px] border border-warning/30 bg-warning/[0.07] p-3 text-xs">
+                        <p className="font-semibold text-ink">
+                          The building size is unknown
+                        </p>
+                        <p className="mt-1 leading-5 text-stone">
+                          No dimension could be measured from this drawing. Rather than assume a
+                          building width and build a model in invented metres, the job is paused
+                          before any geometry is generated.
+                        </p>
+                        <a href="#scale-review" className="btn btn-bronze btn-sm mt-2.5">
+                          Confirm dimensions
+                        </a>
+                      </div>
+                    )}
                     {awaitingRoomTypes && (
                       <div className="mt-3 rounded-[10px] border border-bronze/30 bg-bronze/[0.07] p-3 text-xs">
                         <p className="font-semibold text-ink">Your review is required</p>
@@ -887,7 +910,11 @@ export default function CreateTourPage() {
                     {STAGES.map((stage, index) => {
                       const reached =
                         completed || (currentStageIndex >= 0 && index < currentStageIndex)
-                      const active = !failed && !awaitingRoomTypes && currentStageIndex === index
+                      const active =
+                        !failed &&
+                        !awaitingRoomTypes &&
+                        !needsScale &&
+                        currentStageIndex === index
                       const stageFailed = failedStageIndex === index
                       return (
                         <li key={stage.key} className="flex items-start gap-3">
@@ -1441,6 +1468,16 @@ export default function CreateTourPage() {
             )}
           </section>
         </div>
+
+        {needsScale && job && (
+          <div id="scale-review" className="mt-8 scroll-mt-24">
+            <ScaleCalibrationReview
+              key={job.job_id}
+              jobId={job.job_id}
+              onConfirmed={handleJobUpdated}
+            />
+          </div>
+        )}
 
         {awaitingRoomTypes && job && (
           <div id="room-type-review" className="mt-8 scroll-mt-24">

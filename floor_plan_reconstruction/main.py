@@ -86,6 +86,7 @@ class JobStatus:
     PARSING_FLOOR_PLAN = "parsing_floor_plan"
     DETECTING_ROOMS_OPENINGS = "detecting_rooms_openings"
     VALIDATING_ROOM_LAYOUT = "validating_room_layout"
+    NEEDS_SCALE_CONFIRMATION = "needs_scale_confirmation"
     AWAITING_ROOM_TYPES = "awaiting_room_types"
     OPTIMIZING_OPENINGS = "optimizing_openings"
     GENERATING_GEOMETRY = "generating_geometry"
@@ -116,6 +117,7 @@ STAGE_LABELS = {
     JobStatus.PARSING_FLOOR_PLAN: "Parsing floor plan",
     JobStatus.DETECTING_ROOMS_OPENINGS: "Detecting rooms and openings",
     JobStatus.VALIDATING_ROOM_LAYOUT: "Checking room layout",
+    JobStatus.NEEDS_SCALE_CONFIRMATION: "Confirm building dimensions",
     JobStatus.AWAITING_ROOM_TYPES: "Confirm room types",
     JobStatus.OPTIMIZING_OPENINGS: "Optimizing doors and walkways",
     JobStatus.GENERATING_GEOMETRY: "Building the 3D house",
@@ -146,6 +148,7 @@ STAGE_PROGRESS = {
     JobStatus.PARSING_FLOOR_PLAN: 6.0,
     JobStatus.DETECTING_ROOMS_OPENINGS: 18.0,
     JobStatus.VALIDATING_ROOM_LAYOUT: 28.0,
+    JobStatus.NEEDS_SCALE_CONFIRMATION: 31.0,
     JobStatus.AWAITING_ROOM_TYPES: 34.0,
     JobStatus.OPTIMIZING_OPENINGS: 40.0,
     JobStatus.GENERATING_GEOMETRY: 48.0,
@@ -186,6 +189,7 @@ GEOMETRY_STAGE_MAP = {
 }
 
 ROOM_TYPE_REVIEW_FILE = "room_types.json"
+SCALE_REVIEW_FILE = "scale_review.json"
 MAX_FURNISHING_VARIANT = 50
 
 
@@ -232,6 +236,25 @@ class ConfirmRoomTypesRequest(BaseModel):
     variant: Optional[int] = None
 
 
+class ScaleConfirmationRequest(BaseModel):
+    """Client-supplied physical scale for a drawing the engine could not measure.
+
+    ``overall_dimensions`` states the building width and/or length.
+    ``two_point`` states the real distance between two picked drawing points.
+    ``confirm=False`` only previews the resulting calibration; nothing is
+    persisted and reconstruction stays paused.
+    """
+
+    mode: str
+    width: Optional[float] = None
+    length: Optional[float] = None
+    point_a: Optional[List[float]] = None
+    point_b: Optional[List[float]] = None
+    distance: Optional[float] = None
+    unit: str = "m"
+    confirm: bool = True
+
+
 class FurnishingRequest(BaseModel):
     style: Optional[str] = None
     variant: Optional[int] = None
@@ -270,6 +293,11 @@ class JobResponse(BaseModel):
     geometry_valid: Optional[bool] = None
     navigation_available: Optional[bool] = None
     scale_verified: Optional[bool] = None
+    scale_resolved: Optional[bool] = None
+    scale_needs_confirmation: Optional[bool] = None
+    scale_review: Optional[Dict[str, Any]] = None
+    scale_review_preview: Optional[Dict[str, Any]] = None
+    scale_url: Optional[str] = None
     manifest_url: Optional[str] = None
     scene_url: Optional[str] = None
     review_url: Optional[str] = None
@@ -412,6 +440,114 @@ def _room_type_summary(review: Optional[Dict]) -> Optional[Dict]:
     }
 
 
+# Runtime scale may only originate from these sources. Benchmark or evaluation
+# ground truth has no representation here, so it cannot be recorded as a
+# calibration origin even if a caller tries to pass one through.
+SCALE_PROVENANCE_ALLOWLIST = {
+    "drawing_dimensions",
+    "client_overall_dimensions",
+    "client_two_point",
+}
+
+
+def _scale_review_path(job_id: str) -> Path:
+    return GEOMETRY_DIR / job_id / SCALE_REVIEW_FILE
+
+
+def load_scale_review(job_id: str) -> Optional[Dict]:
+    path = _scale_review_path(job_id)
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def save_scale_review(job_id: str, payload: Dict):
+    path = _scale_review_path(job_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(payload, indent=2))
+    tmp.replace(path)
+
+
+def _drawing_revision(job: Optional[Dict]) -> Optional[str]:
+    """Identify the exact uploaded drawing a calibration was measured on."""
+    if not job:
+        return None
+    return ((job.get("inputs") or {}).get("floor_plan") or {}).get("sha256")
+
+
+def _plan_scale_resolved(floor_plan_result: Optional[Dict]) -> Optional[bool]:
+    """True/false when the parse settled scale from real evidence, else None.
+
+    Prefers the explicit Level 4.0 flag and falls back to ``scale_source`` so
+    plans parsed before this milestone are still judged correctly.
+    """
+    if not floor_plan_result:
+        return None
+    from improved_floor_plan_parser import UNRESOLVED_SCALE_METHODS
+
+    if "scale_resolved" in floor_plan_result:
+        return bool(floor_plan_result.get("scale_resolved"))
+    provenance = floor_plan_result.get("scale_provenance") or {}
+    if "resolved" in provenance:
+        return bool(provenance.get("resolved"))
+    source = floor_plan_result.get("scale_source")
+    if not source:
+        return None
+    return source not in UNRESOLVED_SCALE_METHODS
+
+
+def _scale_summary(review: Optional[Dict]) -> Optional[Dict]:
+    if not review:
+        return None
+    confirmation = review.get("confirmation") or {}
+    return {
+        "status": review.get("status"),
+        "requires_confirmation": bool(review.get("requires_confirmation")),
+        "reason": review.get("reason"),
+        "drawing_revision": review.get("drawing_revision"),
+        "proposed_scale_pixels_per_meter": (
+            review.get("proposed") or {}
+        ).get("scale_pixels_per_meter"),
+        "proposed_origin": (review.get("proposed") or {}).get("origin"),
+        "confirmed_scale_pixels_per_meter": confirmation.get(
+            "scale_pixels_per_meter"
+        ),
+        "confirmed_source": confirmation.get("source"),
+        "confirmed_at": confirmation.get("confirmed_at"),
+        "confirmation_count": len(review.get("history") or []),
+    }
+
+
+def _scale_is_settled(
+    job: Optional[Dict],
+    floor_plan_result: Optional[Dict],
+    review: Optional[Dict],
+) -> tuple[bool, str]:
+    """Decide whether dimension-dependent geometry may be built for this job."""
+    if _plan_scale_resolved(floor_plan_result):
+        return True, "drawing_evidence"
+    if not review:
+        return False, "no_scale_review"
+    if review.get("status") != "confirmed":
+        return False, "scale_not_confirmed"
+    confirmation = review.get("confirmation") or {}
+    source = confirmation.get("source")
+    if source not in SCALE_PROVENANCE_ALLOWLIST:
+        return False, "scale_source_not_permitted"
+    if not confirmation.get("scale_pixels_per_meter") or float(
+        confirmation.get("scale_pixels_per_meter")
+    ) <= 0:
+        return False, "scale_value_missing"
+    current = _drawing_revision(job)
+    if review.get("drawing_revision") and current and review["drawing_revision"] != current:
+        return False, "drawing_changed_since_confirmation"
+    return True, "client_confirmation"
+
+
 def _confirmed_room_types(review: Optional[Dict]) -> List[Dict]:
     if not review:
         return []
@@ -550,6 +686,11 @@ def _public_job(job: Dict) -> Dict:
     if "room_type_review" not in payload or payload.get("room_type_review") is None:
         review = load_room_type_review(payload["job_id"]) if has_room_types else None
         payload["room_type_review"] = _room_type_summary(review)
+    scale_review = load_scale_review(payload["job_id"])
+    payload["scale_review"] = _scale_summary(scale_review)
+    payload["scale_url"] = (
+        f"/reconstructions/{payload['job_id']}/scale" if scale_review else None
+    )
     if payload.get("room_types") is None:
         payload["room_types"] = []
     payload["furniture_url"] = (
@@ -1081,6 +1222,7 @@ class ReconstructionPipeline:
         """Parse the floor plan, infer room types and pause for confirmation."""
         import asyncio
 
+        from pdf_labels import extract_room_labels
         from room_types import infer_room_types
 
         stage_records = list((get_job(job_id) or {}).get("stage_records") or [])
@@ -1170,8 +1312,106 @@ class ReconstructionPipeline:
                 f"{len(floor_plan_result.get('windows') or [])} window(s)",
             )
 
+            # Level 4.0 scale gate. Room areas, opening widths and every
+            # dimension in the model are derived from this scale, so a scale
+            # the engine had to assume must be confirmed before room typing
+            # and geometry extrusion are attempted.
+            scale_resolved = _plan_scale_resolved(floor_plan_result)
+            update_job(
+                job_id,
+                scale_resolved=bool(scale_resolved),
+                scale_needs_confirmation=not bool(scale_resolved),
+            )
+            if not scale_resolved:
+                provenance = floor_plan_result.get("scale_provenance") or {}
+                stamp = datetime.now(timezone.utc).isoformat()
+                prior = load_scale_review(job_id)
+                scale_review = {
+                    "schema_version": "1.0",
+                    "job_id": job_id,
+                    "status": "pending",
+                    "requires_confirmation": True,
+                    "reason": "no_drawing_dimension_evidence",
+                    "drawing_revision": _drawing_revision(job),
+                    "proposed": {
+                        "method": floor_plan_result.get("scale_source"),
+                        "origin": provenance.get("origin"),
+                        "confidence": provenance.get("confidence"),
+                        "assumed_constant_m": provenance.get("assumed_constant_m"),
+                        "scale_pixels_per_meter": floor_plan_result.get(
+                            "scale_pixels_per_meter"
+                        ),
+                        "footprint_px": floor_plan_result.get("footprint_px"),
+                        "assumed_footprint_m": floor_plan_result.get("footprint_m"),
+                    },
+                    "confirmation": None,
+                    "history": list((prior or {}).get("history") or []),
+                    "image_dimensions": floor_plan_result.get("image_dimensions"),
+                    "created_at": (prior or {}).get("created_at") or stamp,
+                    "updated_at": stamp,
+                }
+                save_scale_review(job_id, scale_review)
+                self._record_stage(
+                    job_id,
+                    stage_records,
+                    "scale_confirmation",
+                    "review_required",
+                    {
+                        "reason": scale_review["reason"],
+                        "assumed_method": floor_plan_result.get("scale_source"),
+                        "assumed_scale_pixels_per_meter": floor_plan_result.get(
+                            "scale_pixels_per_meter"
+                        ),
+                        "geometry_deferred": True,
+                    },
+                )
+                update_job(
+                    job_id,
+                    status=JobStatus.NEEDS_SCALE_CONFIRMATION,
+                    current_stage=JobStatus.NEEDS_SCALE_CONFIRMATION,
+                    progress=STAGE_PROGRESS[JobStatus.NEEDS_SCALE_CONFIRMATION],
+                    failed_stage=None,
+                    error=None,
+                    error_code=None,
+                    diagnostics=diagnostics,
+                    stage_records=stage_records,
+                    review_required=True,
+                    room_types_confirmed=False,
+                    room_type_review=None,
+                    room_count=len(floor_plan_result["rooms"]),
+                    scale_resolved=False,
+                    scale_needs_confirmation=True,
+                    scale_verified=False,
+                    scale_review=_scale_summary(scale_review),
+                    warnings=list(floor_plan_result.get("warnings", [])),
+                    limitations=[
+                        "Physical scale could not be measured from the drawing. "
+                        "No geometry has been built until the dimensions are confirmed."
+                    ],
+                    assets=[],
+                    furniture_count=0,
+                )
+                log_event(
+                    job_id,
+                    "Awaiting scale confirmation: the plan carries no usable "
+                    f"dimension and the engine assumed {floor_plan_result.get('scale_source')}; "
+                    "room typing and geometry extrusion are deferred",
+                )
+                return
+
             self._set_stage(job_id, JobStatus.VALIDATING_ROOM_LAYOUT)
             rooms = floor_plan_result["rooms"]
+            drawing_labels = await asyncio.to_thread(
+                extract_room_labels,
+                floor_plan_path,
+                floor_plan_result.get("image_dimensions") or [],
+                floor_plan_result.get("deskew_deg") or 0.0,
+            )
+            if drawing_labels["labels"]:
+                log_event(
+                    job_id,
+                    f"Read {len(drawing_labels['labels'])} label(s) from the PDF text layer",
+                )
             inference = await asyncio.to_thread(
                 infer_room_types,
                 rooms,
@@ -1179,6 +1419,7 @@ class ReconstructionPipeline:
                 floor_plan_result.get("windows") or [],
                 None,
                 floor_plan_result.get("footprint_m"),
+                drawing_labels["labels"],
             )
             review = {
                 "schema_version": "1.0",
@@ -1225,6 +1466,9 @@ class ReconstructionPipeline:
                 room_types=[],
                 room_type_review=_room_type_summary(review),
                 room_count=len(rooms),
+                scale_resolved=True,
+                scale_needs_confirmation=False,
+                scale_verified=bool(floor_plan_result.get("scale_verified")),
                 warnings=list(floor_plan_result.get("warnings", [])),
                 limitations=[],
                 assets=[],
@@ -1266,6 +1510,22 @@ class ReconstructionPipeline:
                     "prepared_plan_missing",
                 )
                 return
+            # Level 4.0 hard gate. Geometry extrusion is dimension dependent,
+            # so it cannot run on an assumed scale even if a room-type review
+            # was already confirmed by an older code path.
+            floor_plan_result = json.loads(plan_path.read_text())
+            scale_ok, scale_reason = _scale_is_settled(
+                job, floor_plan_result, load_scale_review(job_id)
+            )
+            if not scale_ok:
+                self._fail_job(
+                    job_id,
+                    JobStatus.NEEDS_SCALE_CONFIRMATION,
+                    "The drawing has no verified physical scale. Confirm the building "
+                    "dimensions before the 3D model can be built.",
+                    f"scale_confirmation_required:{scale_reason}",
+                )
+                return
             review = load_room_type_review(job_id)
             if not review:
                 self._fail_job(
@@ -1283,7 +1543,6 @@ class ReconstructionPipeline:
                     "room_types_required",
                 )
                 return
-            floor_plan_result = json.loads(plan_path.read_text())
             rooms = floor_plan_result.get("rooms") or []
             try:
                 room_metadata = normalize_confirmed_types(
@@ -2689,10 +2948,24 @@ async def retry_reconstruction(
     photo_manifest = load_photo_manifest(job_id)
     prepared_plan = (GEOMETRY_DIR / job_id / "floor_plan.json").is_file()
     review = load_room_type_review(job_id)
+    # A retry must not bypass the Level 4.0 scale gate: only resume straight
+    # into furnished reconstruction when the scale is genuinely settled.
+    scale_settled = False
+    if prepared_plan:
+        try:
+            prior_plan = json.loads(
+                (GEOMETRY_DIR / job_id / "floor_plan.json").read_text()
+            )
+        except (OSError, json.JSONDecodeError):
+            prior_plan = {}
+        scale_settled, _ = _scale_is_settled(
+            job, prior_plan, load_scale_review(job_id)
+        )
     resume_furnished = bool(
         review
         and review.get("status") == "confirmed"
         and prepared_plan
+        and scale_settled
         and not preprocessing
     )
     legacy_resume = bool(
@@ -2858,6 +3131,339 @@ async def submit_manual_plan(
         (job.get("known_dimensions") or {}).get("length_meters"),
         None,
         manual_outline,
+    )
+    return _public_job(get_job(job_id) or job)
+
+
+def _scale_editable(job: Dict) -> bool:
+    return job.get("status") in {
+        JobStatus.NEEDS_SCALE_CONFIRMATION,
+        JobStatus.AWAITING_ROOM_TYPES,
+        JobStatus.COMPLETED,
+        JobStatus.FAILED,
+        JobStatus.CANCELLED,
+    }
+
+
+def _plan_for_scale_review(job_id: str) -> Dict:
+    plan_path = GEOMETRY_DIR / job_id / "floor_plan.json"
+    if not plan_path.is_file():
+        raise HTTPException(
+            status_code=409,
+            detail="The floor plan has not been parsed yet; nothing to calibrate",
+        )
+    try:
+        return json.loads(plan_path.read_text())
+    except (OSError, json.JSONDecodeError):
+        raise HTTPException(
+            status_code=409, detail="The parsed floor plan could not be read"
+        ) from None
+
+
+def _resolve_client_scale(
+    request: ScaleConfirmationRequest,
+    floor_plan_result: Dict,
+) -> Dict:
+    """Turn a client statement into a candidate pixels-per-metre scale.
+
+    Only two origins are ever produced: overall building dimensions, or a
+    measured distance between two picked drawing points. Evaluation ground
+    truth has no route into this function.
+    """
+    from improved_floor_plan_parser import (
+        FloorPlanParseError,
+        building_envelope_metres,
+        calibrate_scale,
+        convert_to_metres,
+        envelope_is_plausible,
+        scale_from_two_points,
+    )
+
+    footprint_px = floor_plan_result.get("footprint_px") or {}
+    if not footprint_px.get("width") or not footprint_px.get("height"):
+        raise HTTPException(
+            status_code=409,
+            detail="The drawing has no detected building envelope to scale against",
+        )
+
+    mode = (request.mode or "").strip().lower()
+    unit = (request.unit or "m").strip().lower()
+
+    if mode in {"overall_dimensions", "dimensions", "overall"}:
+        if request.width is None and request.length is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Provide the overall width, the overall length, or both.",
+            )
+        try:
+            kw = convert_to_metres(request.width, unit) if request.width is not None else None
+            kl = convert_to_metres(request.length, unit) if request.length is not None else None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if kw is not None and not (0.5 <= kw <= 400.0):
+            raise HTTPException(
+                status_code=400, detail="A building width must be between 0.5 and 400 m."
+            )
+        if kl is not None and not (0.5 <= kl <= 400.0):
+            raise HTTPException(
+                status_code=400, detail="A building length must be between 0.5 and 400 m."
+            )
+        try:
+            calib = calibrate_scale(
+                footprint_px,
+                kw,
+                kl,
+                [],
+                None,
+                allow_fallback=False,
+                auto_align_orientation=True,
+            )
+        except FloorPlanParseError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not calib.resolved:
+            raise HTTPException(
+                status_code=400,
+                detail="Those dimensions could not be applied to the detected envelope.",
+            )
+        width_m, length_m = building_envelope_metres(
+            footprint_px, calib.scale_selected
+        )
+        return {
+            "mode": "overall_dimensions",
+            "source": "client_overall_dimensions",
+            "unit": unit,
+            "inputs": {"width": request.width, "length": request.length},
+            "width_m": kw,
+            "length_m": kl,
+            "scale_pixels_per_meter": round(float(calib.scale_selected), 4),
+            "confidence": round(float(calib.confidence), 3),
+            "method": calib.calibration_method,
+            "aspect_discrepancy_pct": calib.aspect_discrepancy_pct,
+            "dimensions_swapped": bool(calib.dimensions_swapped),
+            "resulting_footprint_m": {"width": width_m, "length": length_m},
+        }
+
+    if mode == "two_point":
+        if request.point_a is None or request.point_b is None or request.distance is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Two-point calibration needs point_a, point_b and distance.",
+            )
+        if len(request.point_a) != 2 or len(request.point_b) != 2:
+            raise HTTPException(
+                status_code=400,
+                detail="Each point must contain exactly two pixel coordinates.",
+            )
+        dims = floor_plan_result.get("image_dimensions") or [None, None]
+        try:
+            computed = scale_from_two_points(
+                request.point_a, request.point_b, request.distance, unit
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        for label, point in (("point_a", request.point_a), ("point_b", request.point_b)):
+            for value in point:
+                try:
+                    number = float(value)
+                except (TypeError, ValueError):
+                    raise HTTPException(
+                        status_code=400, detail=f"{label} must be numeric pixel coordinates."
+                    ) from None
+                if number < 0 or number > max(dims[0] or 0, dims[1] or 0) + 1:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"{label} lies outside the drawing "
+                        f"({dims[0]}x{dims[1]} px).",
+                    )
+        scale = computed["scale_pixels_per_meter"]
+        width_m, length_m = building_envelope_metres(footprint_px, scale)
+        if not envelope_is_plausible(width_m, length_m):
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"That measurement implies a building of {width_m} m x {length_m} m, "
+                    "which is outside the supported 2.5-80 m range. Check the distance, "
+                    "the unit, and that the two points are on the building envelope."
+                ),
+            )
+        return {
+            "mode": "two_point",
+            "source": "client_two_point",
+            "unit": unit,
+            "inputs": {
+                "point_a": [float(v) for v in request.point_a],
+                "point_b": [float(v) for v in request.point_b],
+                "distance": request.distance,
+            },
+            "span_px": computed["span_px"],
+            "distance_m": computed["distance_m"],
+            "scale_pixels_per_meter": round(float(scale), 4),
+            "confidence": 0.90,
+            "method": "two_point_measurement",
+            "resulting_footprint_m": {"width": width_m, "length": length_m},
+        }
+
+    raise HTTPException(
+        status_code=400,
+        detail="mode must be 'overall_dimensions' or 'two_point'",
+    )
+
+
+@app.get("/reconstructions/{job_id}/scale")
+async def get_scale_review(job_id: str):
+    job = get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    review = load_scale_review(job_id)
+    floor_plan_result = _plan_for_scale_review(job_id)
+    resolved = _plan_scale_resolved(floor_plan_result)
+    if not review:
+        review = {
+            "schema_version": "1.0",
+            "job_id": job_id,
+            "status": "not_required" if resolved else "pending",
+            "requires_confirmation": not bool(resolved),
+            "reason": None if resolved else "no_scale_review",
+            "drawing_revision": _drawing_revision(job),
+            "proposed": {
+                "method": floor_plan_result.get("scale_source"),
+                "origin": (floor_plan_result.get("scale_provenance") or {}).get("origin"),
+                "scale_pixels_per_meter": floor_plan_result.get("scale_pixels_per_meter"),
+                "footprint_px": floor_plan_result.get("footprint_px"),
+                "assumed_footprint_m": floor_plan_result.get("footprint_m"),
+            },
+            "confirmation": None,
+            "history": [],
+        }
+    return {
+        "job_id": job_id,
+        "job_status": job.get("status"),
+        "status": review.get("status"),
+        "requires_confirmation": bool(review.get("requires_confirmation")),
+        "reason": review.get("reason"),
+        "drawing_revision": review.get("drawing_revision"),
+        "proposed": review.get("proposed"),
+        "confirmation": review.get("confirmation"),
+        "history": review.get("history") or [],
+        "image_dimensions": floor_plan_result.get("image_dimensions"),
+        "footprint_px": floor_plan_result.get("footprint_px"),
+        "footprint_m": floor_plan_result.get("footprint_m"),
+        "scale_pixels_per_meter": floor_plan_result.get("scale_pixels_per_meter"),
+        "scale_verified": bool(floor_plan_result.get("scale_verified")),
+        "scale_resolved": bool(resolved),
+        "editable": _scale_editable(job),
+        "units": ["m", "cm", "mm", "km", "in", "ft", "yd"],
+        "canvas_url": f"/reconstructions/{job_id}/diagnostics/floor_plan_normalized.png",
+        "floor_plan_url": f"/reconstructions/{job_id}/floor-plan",
+    }
+
+
+@app.post("/reconstructions/{job_id}/scale", response_model=JobResponse)
+async def confirm_scale(
+    job_id: str,
+    request: ScaleConfirmationRequest,
+    background_tasks: BackgroundTasks,
+):
+    """Preview or confirm a client scale, then resume the paused pipeline."""
+    job = get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if not _scale_editable(job):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Scale cannot be changed while the job is {job.get('status')}",
+        )
+    floor_plan_result = _plan_for_scale_review(job_id)
+    candidate = _resolve_client_scale(request, floor_plan_result)
+
+    if not request.confirm:
+        # Preview only: nothing is persisted and the job does not move.
+        return _public_job({**job, "scale_review_preview": candidate})
+
+    revision = _drawing_revision(job)
+    stamp = datetime.now(timezone.utc).isoformat()
+    review = load_scale_review(job_id) or {
+        "schema_version": "1.0",
+        "job_id": job_id,
+        "proposed": {
+            "method": floor_plan_result.get("scale_source"),
+            "scale_pixels_per_meter": floor_plan_result.get("scale_pixels_per_meter"),
+        },
+        "history": [],
+        "created_at": stamp,
+    }
+    history = list(review.get("history") or [])
+    if review.get("confirmation"):
+        history.append(
+            {**review["confirmation"], "superseded_at": stamp}
+        )
+    confirmation = {
+        **candidate,
+        "verified": True,
+        "confirmed_at": stamp,
+        "confirmed_by": "client",
+        "drawing_revision": revision,
+    }
+    review.update(
+        {
+            "status": "confirmed",
+            "requires_confirmation": False,
+            "drawing_revision": revision,
+            "confirmation": confirmation,
+            "history": history,
+            "updated_at": stamp,
+        }
+    )
+    save_scale_review(job_id, review)
+
+    # Feed the confirmed envelope back through the existing strict calibration
+    # path so a re-parse resolves, and so retry/manual-plan reuse it after a
+    # restart. Width and length are metres derived from the confirmed scale.
+    footprint_px = floor_plan_result.get("footprint_px") or {}
+    scale = float(candidate["scale_pixels_per_meter"])
+    known_dimensions = dict(job.get("known_dimensions") or {})
+    known_dimensions["width_meters"] = round(float(footprint_px["width"]) / scale, 4)
+    known_dimensions["length_meters"] = round(float(footprint_px["height"]) / scale, 4)
+
+    floor_plan_path = job.get("floor_plan_path")
+    if not floor_plan_path or not Path(floor_plan_path).exists():
+        raise HTTPException(
+            status_code=409,
+            detail="The original drawing is no longer available; create a new reconstruction",
+        )
+    update_job(
+        job_id,
+        status=JobStatus.QUEUED,
+        current_stage=JobStatus.QUEUED,
+        progress=0.0,
+        error=None,
+        error_code=None,
+        failed_stage=None,
+        known_dimensions=known_dimensions,
+        scale_resolved=True,
+        scale_needs_confirmation=False,
+        scale_review=_scale_summary(review),
+        room_types_confirmed=False,
+        review_required=True,
+        assets=[],
+        furniture_count=0,
+        limitations=[],
+    )
+    log_event(
+        job_id,
+        f"Client confirmed scale: {scale:.2f} px/m via {candidate['mode']} "
+        f"({candidate['resulting_footprint_m']['width']} m x "
+        f"{candidate['resulting_footprint_m']['length']} m); resuming reconstruction",
+    )
+    background_tasks.add_task(
+        get_pipeline().prepare_floor_plan,
+        job_id,
+        floor_plan_path,
+        int(job.get("num_floors") or 1),
+        known_dimensions["width_meters"],
+        known_dimensions["length_meters"],
+        job.get("retry_preprocessing") or None,
+        job.get("manual_outline"),
     )
     return _public_job(get_job(job_id) or job)
 

@@ -171,10 +171,19 @@ class ArchitecturalDrawingSegmentationService(AbstractModelService):
 
         try:
             state = torch.load(str(ckpt), map_location=device, weights_only=True)
-            weights = state.get("model_state_dict", state)
+            weights = state.get("model_state_dict", state) if isinstance(state, dict) else state
             actual_classes = self.num_classes
             if "final_conv.weight" in weights:
                 actual_classes = weights["final_conv.weight"].shape[0]
+            raw_res = state.get("target_resolution") if isinstance(state, dict) else None
+            if (
+                isinstance(raw_res, (list, tuple))
+                and len(raw_res) == 2
+                and all(isinstance(v, (int, float)) and v >= 64 for v in raw_res)
+            ):
+                self.input_resolution = (int(raw_res[0]), int(raw_res[1]))
+            else:
+                self.input_resolution = (384, 384) if actual_classes == 4 else (256, 256)
             model = ArchitecturalUNet(in_channels=3, num_classes=actual_classes)
             model.load_state_dict(weights)
             model.eval()
@@ -205,8 +214,9 @@ class ArchitecturalDrawingSegmentationService(AbstractModelService):
         h, w = image_input.shape[:2]
 
         if HAS_TORCH and self.model is not None:
-            # Preprocess image to (1, 3, 256, 256)
-            inp = cv2.resize(image_input, (256, 256))
+            # Preprocess image to checkpoint resolution (e.g. 384x384 for L3.7 or 256x256 for L3.6)
+            target_wh = getattr(self, "input_resolution", (384, 384) if self.num_classes == 4 else (256, 256))
+            inp = cv2.resize(image_input, target_wh)
             if len(inp.shape) == 2:
                 inp = cv2.cvtColor(inp, cv2.COLOR_GRAY2RGB)
             elif inp.shape[2] == 4:

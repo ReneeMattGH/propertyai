@@ -725,18 +725,49 @@ def _plan_living_room(layout: RoomLayout) -> None:
         sofa, reason = layout.place_on_wall(
             "sofa",
             sides=[side],
-            target_along=target if side == OPPOSITE_SIDE.get(tv_stand["wall"]) else None,
+            target_along=(
+                target if tv_stand and side == OPPOSITE_SIDE.get(tv_stand["wall"]) else None
+            ),
             gap=0.08,
             front_reserve=0.0,
         )
         if sofa:
             break
+    seating_fallback = False
     if not sofa:
         layout.skip("sofa", reason)
-        layout.skip("coffee_table", "A living room needs a sofa before a coffee table is useful.", required=False)
-        if television:
-            layout.notes.append("The TV is present but no sofa could be placed in this room.")
-        return
+        # A doorway or window can make the 2.2 m sofa impossible in a small
+        # living room. Two armchairs preserve a usable seating group without
+        # blocking the opening.
+        fallback_sides = layout.side_order(
+            exclude=[tv_stand["wall"]] if tv_stand else []
+        )
+        chairs: List[Dict] = []
+        for side in fallback_sides:
+            chair, _chair_reason = layout.place_on_wall(
+                "armchair",
+                sides=[side],
+                gap=0.12,
+            )
+            if chair:
+                chairs.append(chair)
+            if len(chairs) >= 2:
+                break
+        if chairs:
+            sofa = chairs[0]
+            seating_fallback = True
+            layout.notes.append(
+                "A sofa would obstruct a doorway; armchair seating was used instead."
+            )
+        else:
+            layout.skip(
+                "coffee_table",
+                "A living room needs seating before a coffee table is useful.",
+                required=False,
+            )
+            if television:
+                layout.notes.append("The TV is present but no seating could be placed in this room.")
+            return
 
     table, table_reason = layout.place_in_front(sofa, "coffee_table", 0.32, label="Coffee table")
     if not table:
@@ -757,7 +788,7 @@ def _plan_living_room(layout: RoomLayout) -> None:
         )
 
     area = float(layout.room.get("area_m2") or 0)
-    if area >= 15:
+    if area >= 15 and not seating_fallback:
         armchair, armchair_reason = layout.place_on_wall(
             "armchair",
             sides=layout.side_order(exclude=[sofa["wall"]] + ([tv_stand["wall"]] if tv_stand else [])),

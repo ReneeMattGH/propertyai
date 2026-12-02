@@ -54,7 +54,15 @@ def upload(client, plan_bytes: bytes, plan_name="plan.png", photos=None, **form)
     files = [("floor_plan", (plan_name, plan_bytes, "application/octet-stream"))]
     for name, content in photos or []:
         files.append(("photos", (name, content, "image/jpeg")))
-    data = {"project_name": "API test property", **form}
+    data = {
+        # The shared fixture is a real 12 m x 9 m drawing; stating it is
+        # legitimate dimension evidence, and Level 4.0 otherwise pauses the
+        # job at needs_scale_confirmation instead of reaching room types.
+        "known_width": "12",
+        "known_length": "9",
+        "project_name": "API test property",
+        **form,
+    }
     return client.post("/reconstructions", data=data, files=files)
 
 

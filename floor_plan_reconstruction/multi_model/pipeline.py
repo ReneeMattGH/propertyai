@@ -137,7 +137,19 @@ class CrestonReconstructionPipeline:
         region_specs = []
         for document in floor_docs:
             image_path = Path(document.file_path)
-            image = cv2.imread(str(image_path)) if image_path.exists() else None
+            if not image_path.exists():
+                raise ValueError(f"The floor plan is missing or unreadable: {image_path}")
+            raster_path = image_path
+            if image_path.suffix.lower() == ".pdf":
+                from improved_floor_plan_parser import ImprovedFloorPlanParser
+
+                raster_path = Path(
+                    ImprovedFloorPlanParser._rasterize_pdf(
+                        image_path,
+                        out_path / f"{image_path.stem}_page1.png",
+                    )
+                )
+            image = cv2.imread(str(raster_path))
             if image is None:
                 raise ValueError(f"The floor plan is missing or unreadable: {image_path}")
             for region_image, crop_px in extract_floor_plan_regions(image):
