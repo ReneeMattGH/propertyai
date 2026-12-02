@@ -2,3 +2,6 @@
 # Local secrets: copy the matching .env.example instead
 floor_plan_reconstruction/.env
 backend/.env
+blender/materials/build/
+blender/materials/textures/
+__pycache__/
