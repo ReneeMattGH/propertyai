@@ -426,8 +426,17 @@ async def process_one_job(client: WorkerApiClient, job_payload: Dict[str, Any], 
         return False
 
 
-async def run_once(client: WorkerApiClient, work_root: Path) -> Dict[str, int]:
+def _job_project_id(job: Dict[str, Any]) -> str:
+    return str(job.get("projectId") or (job.get("project") or {}).get("id") or "").strip()
+
+
+async def run_once(
+    client: WorkerApiClient, work_root: Path, only_project: Optional[str] = None
+) -> Dict[str, int]:
     jobs = client.list_jobs()
+    if only_project:
+        # Leave every other approved project in the queue untouched.
+        jobs = [job for job in jobs if _job_project_id(job) == only_project]
     if not jobs:
         print("[worker] No founder-approved jobs in queue.")
         return {"found": 0, "succeeded": 0, "failed": 0}
@@ -461,6 +470,11 @@ def main() -> int:
         default=os.environ.get("CRESTION_WORKER_ID") or f"laptop-{socket.gethostname()}",
         help="Identifier recorded on claimed runs",
     )
+    parser.add_argument(
+        "--project",
+        default=None,
+        help="Process only this approved project id and leave the rest queued",
+    )
     args = parser.parse_args()
 
     secret = os.environ.get("PRODUCTION_BACKEND_SECRET", "").strip()
@@ -476,12 +490,12 @@ def main() -> int:
         print(f"[worker] Polling {args.portal_url} every {args.interval}s as '{args.worker_id}'...")
         while True:
             try:
-                asyncio.run(run_once(client, work_root))
+                asyncio.run(run_once(client, work_root, args.project))
             except Exception as exc:
                 print(f"[worker] Poll error: {exc}", file=sys.stderr)
             time.sleep(max(3, args.interval))
     else:
-        summary = asyncio.run(run_once(client, work_root))
+        summary = asyncio.run(run_once(client, work_root, args.project))
         return 0 if summary["failed"] == 0 else 1
 
 

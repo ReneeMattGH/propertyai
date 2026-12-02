@@ -125,12 +125,15 @@ def _extract_dimension_hints(text: str) -> Tuple[List[Tuple[float, float]], List
         line = raw_line.strip()
         if not line:
             continue
+        # The parsers return values with their units: (a, unit, b, unit) for a
+        # pair and (value, unit) for a single length. Only metres are kept.
         pair = parse_dimension_pair(line)
         if pair:
-            pairs.append(pair)
+            pairs.append((float(pair[0]), float(pair[2])))
             continue
         for token in re.findall(r"\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|'|in|\")", line, re.IGNORECASE):
-            val = parse_dimension(token)
+            parsed = parse_dimension(token)
+            val = float(parsed[0]) if parsed is not None else None
             if val is not None and 0.4 <= val <= 100.0:
                 singles.append(val)
     return pairs, singles

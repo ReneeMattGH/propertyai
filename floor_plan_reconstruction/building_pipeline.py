@@ -31,7 +31,11 @@ from furnishing import furnish_floor_plan
 from furniture_assets import STYLES, material_config
 from geometry_builder import GeometryBuilder, GeometryBuildError
 from house_model import WALL_HEIGHT, normalize_house
-from improved_floor_plan_parser import ImprovedFloorPlanParser, UNRESOLVED_SCALE_METHODS
+from improved_floor_plan_parser import (
+    FloorPlanParseError,
+    ImprovedFloorPlanParser,
+    UNRESOLVED_SCALE_METHODS,
+)
 from reconciled_pipeline import (
     OUTPUT_DIR,
     PDF_RASTER_PPI,
@@ -144,6 +148,43 @@ def _scale_verified(plan: Dict[str, Any]) -> bool:
     return bool(resolved)
 
 
+async def _parse_with_resolution_retry(
+    parser: ImprovedFloorPlanParser,
+    job_id: str,
+    path: Path,
+    known_width: Optional[float],
+    known_length: Optional[float],
+) -> Tuple[Dict[str, Any], Path]:
+    """Parse a sheet, retrying once at 2/3 resolution on an outline mismatch.
+
+    The parser's wall detection is tuned near 200 ppi. On a real 300 ppi sheet
+    it found only half of the ground-floor outline (1245 x 991 px of a
+    1305 x 1412 px building) and refused the correct approved envelope as a
+    mismatched aspect ratio; the same sheet at 200 ppi matches within 3%.
+    Other drawings detect best at 300 ppi, so the full resolution is tried
+    first. The retry changes only the pixels examined, never the dimensions,
+    and the parser's own aspect check still applies to it.
+    """
+    try:
+        return await parser.parse_floor_plan(job_id, str(path), known_width, known_length), path
+    except FloorPlanParseError as exc:
+        if not (known_width and known_length) or "aspect ratio" not in str(exc):
+            raise
+        from PIL import Image
+
+        reduced = path.with_name(f"{path.stem}_2of3{path.suffix}")
+        with Image.open(path) as image:
+            image.resize(
+                (max(1, round(image.width * 2 / 3)), max(1, round(image.height * 2 / 3))),
+                Image.LANCZOS,
+            ).save(reduced)
+        plan = await parser.parse_floor_plan(job_id, str(reduced), known_width, known_length)
+        plan.setdefault("warnings", []).append(
+            f"Outline matched the approved envelope only at reduced resolution ({exc})"
+        )
+        return plan, reduced
+
+
 async def _parse_storey(
     parser: ImprovedFloorPlanParser,
     *,
@@ -158,7 +199,11 @@ async def _parse_storey(
     path = hint.raster_path
     assert path is not None
     job_id = f"{run_id}-s{index}"
-    plan = await parser.parse_floor_plan(job_id, str(path), known_width, known_length)
+    plan, used_path = await _parse_with_resolution_retry(
+        parser, job_id, path, known_width, known_length
+    )
+    # Pixel coordinates in the plan refer to the raster actually parsed.
+    hint.raster_path = used_path
     if plan.get("status") != "completed":
         raise RuntimeError(
             f"{STOREY_NAME_FALLBACK[min(index, 4)]} could not be parsed: "
@@ -405,19 +450,54 @@ async def run_building_reconstruction(
             pct,
             hint.file_name,
         )
-        storey = await _prepare_storey(
-            parser,
-            run_id=run_id,
-            index=index,
-            hint=hint,
-            logs=logs,
-            known_width=known_width if index == 0 else None,
-            known_length=known_length if index == 0 else None,
-            ground_scale=ground_scale,
-            ground_thickness=ground_thickness,
-            style=style,
-            variant=variant,
-        )
+        try:
+            storey = await _prepare_storey(
+                parser,
+                run_id=run_id,
+                index=index,
+                hint=hint,
+                logs=logs,
+                known_width=known_width if index == 0 else None,
+                known_length=known_length if index == 0 else None,
+                ground_scale=ground_scale,
+                ground_thickness=ground_thickness,
+                style=style,
+                variant=variant,
+            )
+        except ScaleConfirmationError as exc:
+            # An upper sheet drawn at its own scale cannot inherit the ground
+            # floor's pixels-per-metre. The founder approved the building's
+            # outer width and length, so use that envelope for this storey too.
+            # The parser still refuses it when this storey's outline has a
+            # different shape, so a set-back upper floor is not stretched.
+            if index == 0 or not (known_width and known_length):
+                raise
+            logs.append(
+                f"{STOREY_NAME_FALLBACK[min(index, 4)]}: {exc} Using the approved building "
+                f"envelope {known_width:.2f} x {known_length:.2f} m for this storey."
+            )
+            try:
+                storey = await _prepare_storey(
+                    parser,
+                    run_id=run_id,
+                    index=index,
+                    hint=hint,
+                    logs=logs,
+                    known_width=known_width,
+                    known_length=known_length,
+                    ground_scale=None,
+                    ground_thickness=None,
+                    style=style,
+                    variant=variant,
+                )
+            except (ScaleConfirmationError, RuntimeError) as retry_exc:
+                raise ScaleConfirmationError(
+                    f"Storey {index + 1} ('{STOREY_NAME_FALLBACK[min(index, 4)]}') does not match "
+                    f"the approved building envelope ({known_width:.2f} x {known_length:.2f} m): "
+                    f"{retry_exc} Confirm this storey's outer width and depth in /ops.",
+                    proposal={"storey": index, "file": hint.file_name, "reason": "envelope_mismatch"},
+                ) from retry_exc
+            storey.plan["scale_source"] = "approved_building_envelope"
         if index == 0:
             ground_scale = storey.plan.get("scale_pixels_per_meter")
             ground_thickness = _reference_thickness(storey.plan)

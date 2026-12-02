@@ -191,10 +191,12 @@ def test_requesting_more_storeys_than_sheets_is_reported(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_upper_storey_at_a_different_scale_requires_confirmation(tmp_path, monkeypatch):
+def test_upper_storey_at_a_different_scale_uses_the_approved_envelope(tmp_path, monkeypatch):
     """The ground floor's verified pixels-per-metre may only be reused on a sheet
-    that is demonstrably drawn at the same scale. A different wall pen thickness
-    must stop the job instead of silently distorting the upper storey."""
+    that is demonstrably drawn at the same scale. When an upper sheet is drawn
+    at another scale, the founder-approved outer width and length are applied
+    to it instead (the parser still checks the outline's shape against them),
+    and the storey records where its scale came from."""
 
     calls = {"count": 0}
 
@@ -205,11 +207,53 @@ def test_upper_storey_at_a_different_scale_requires_confirmation(tmp_path, monke
 
     monkeypatch.setattr(building_pipeline, "_reference_thickness", fake_thickness)
     docs = [sheet_path("01_ground_floor_plan.png"), sheet_path("02_first_floor_plan.png")]
+    result = asyncio.run(
+        run_building_reconstruction(
+            project_id="test-scale-mismatch",
+            run_id="testscalemismatch",
+            document_paths=docs,
+            work_dir=tmp_path / "work",
+            known_width=12.0,
+            known_length=9.0,
+            num_floors=2,
+        )
+    )
+    report = result.validation_report
+    sources = [storey["scale_source"] for storey in report["storeys"]]
+    assert sources[1] == "approved_building_envelope"
+    assert any("approved building envelope" in line for line in result.logs)
+
+
+def test_upper_storey_at_a_different_scale_without_an_envelope_requires_confirmation(
+    tmp_path, monkeypatch
+):
+    calls = {"count": 0}
+
+    def fake_thickness(plan):
+        calls["count"] += 1
+        return 10.0 if calls["count"] == 1 else 40.0
+
+    async def fake_prepare(parser, **kwargs):
+        raise ScaleConfirmationError(
+            "Storey 2 ('First Floor') appears to be drawn at a different scale",
+            proposal={"storey": kwargs["index"]},
+        )
+
+    monkeypatch.setattr(building_pipeline, "_reference_thickness", fake_thickness)
+    real_prepare = building_pipeline._prepare_storey
+
+    async def prepare(parser, **kwargs):
+        if kwargs["index"] == 0:
+            return await real_prepare(parser, **kwargs)
+        return await fake_prepare(parser, **kwargs)
+
+    monkeypatch.setattr(building_pipeline, "_prepare_storey", prepare)
+    docs = [sheet_path("01_ground_floor_plan.png"), sheet_path("02_first_floor_plan.png")]
     with pytest.raises(ScaleConfirmationError) as caught:
         asyncio.run(
             run_building_reconstruction(
                 project_id="test-scale-mismatch",
-                run_id="testscalemismatch",
+                run_id="testscalemismatch2",
                 document_paths=docs,
                 work_dir=tmp_path / "work",
                 known_width=12.0,
@@ -217,5 +261,5 @@ def test_upper_storey_at_a_different_scale_requires_confirmation(tmp_path, monke
                 num_floors=2,
             )
         )
-    assert "different scale" in str(caught.value)
+    assert "approved building envelope" in str(caught.value)
     assert caught.value.proposal.get("storey") == 1
