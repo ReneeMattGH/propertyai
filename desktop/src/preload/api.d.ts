@@ -36,7 +36,7 @@ export interface CrestonBridge {
   };
   update: { status(): Promise<UpdateStatus> };
   build: {
-    next(): Promise<{
+    next(renderer?: "threejs" | "ue5"): Promise<{
       ok: boolean;
       code?: string;
       message?: string;

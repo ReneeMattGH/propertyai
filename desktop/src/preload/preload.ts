@@ -15,7 +15,7 @@ const api = {
   logs: { get: () => ipcRenderer.invoke("logs:get") },
   uploads: { list: () => ipcRenderer.invoke("uploads:list"), drain: () => ipcRenderer.invoke("uploads:drain") },
   update: { status: () => ipcRenderer.invoke("update:status") },
-  build: { next: () => ipcRenderer.invoke("build:next"), cancel: () => ipcRenderer.invoke("build:cancel") },
+  build: { next: (renderer?: "threejs" | "ue5") => ipcRenderer.invoke("build:next", renderer ?? "threejs"), cancel: () => ipcRenderer.invoke("build:cancel") },
   publish: (args: unknown) => ipcRenderer.invoke("publish", args),
   openPath: (p: string) => ipcRenderer.invoke("open:path", p),
   on: (channel: "log" | "job" | "update", fn: (payload: unknown) => void) => {

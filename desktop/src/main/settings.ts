@@ -66,6 +66,7 @@ export function validateSettings(s: Settings): string[] {
   if (!/^[A-Za-z0-9._-]{3,64}$/.test(s.workerId)) problems.push("Worker id must be 3-64 letters, digits, dot, dash or underscore.");
   if (!/^\d+\.\d+\.\d+$/.test(s.blender.version)) problems.push("Pin Blender to an exact version like 4.2.0.");
   if (!/^\d+\.\d+\.\d+$/.test(s.ue5.version)) problems.push("Pin UE5 to an exact version like 5.4.4.");
+  if (s.ue5.streamUrl && !/^https:\/\//.test(s.ue5.streamUrl)) problems.push("The Pixel Streaming URL must start with https://.");
   if (s.leaseSeconds < 120 || s.leaseSeconds > 3600) problems.push("Lease must be between 120 and 3600 seconds.");
   return problems;
 }

@@ -11,6 +11,7 @@ import type { ViewerMetrics } from "./viewerHarness";
 import type { ContractValidator } from "./contracts";
 import type { Sidecar } from "./sidecar";
 import type { UploadQueue } from "./uploadQueue";
+import type { Ue5BuildInput, Ue5BuildResult, Ue5Delivery } from "./ue5";
 
 /**
  * One build, end to end, on this machine:
@@ -32,6 +33,10 @@ export interface RunnerDeps {
   optimize: (glb: string) => Promise<{ before: GlbStats; after: GlbStats }>;
   /** Renders the final GLB in the reference viewer: thumbnail, regression views, metrics. */
   viewerCheck: (glb: string, outDir: string) => Promise<ViewerMetrics>;
+  /** UE5 premium path (optional): external, pinned UnrealEditor-Cmd. */
+  ue5ScriptsDir?: string;
+  runUe5?: (input: Ue5BuildInput) => Promise<Ue5BuildResult>;
+  ue5Delivery?: () => { delivery: Ue5Delivery; streamUrl: string | null };
   log: (jobId: string | null, message: string, level?: "info" | "warn" | "error") => void;
   onJob?: (job: Partial<BuildJob> & { id: string }) => void;
 }
@@ -70,10 +75,15 @@ export class BuildRunner {
     this.current?.abort();
   }
 
-  /** Claims and builds the next approved job. Returns null when the queue is empty. */
-  async buildNext(): Promise<BuildOutcome | null> {
+  /**
+   * Claims and builds the next approved job. Returns null when the queue is
+   * empty. Standard (threejs) and premium (ue5) jobs are separate queues, so
+   * a premium build never holds up a standard one.
+   */
+  async buildNext(renderer: "threejs" | "ue5" = "threejs"): Promise<BuildOutcome | null> {
     if (this.current) throw new Error("A build is already running.");
-    const job = await this.deps.api.claimNext("threejs");
+    if (renderer === "ue5" && !this.deps.runUe5) throw new JobError("RENDERER_FAILED", "UE5 is not configured on this machine.");
+    const job = await this.deps.api.claimNext(renderer);
     if (!job) return null;
     this.current = new AbortController();
     try {
@@ -176,6 +186,9 @@ export class BuildRunner {
         signal,
       });
       if (!blender.passed) throw new JobError("VALIDATION_MISMATCH", "Blender scene does not match the plan.", blender.validation);
+      if (job.renderer === "ue5") {
+        return await this.premium(job, { specPath, spec, engine, blender, blenderOut, root, advance, signal });
+      }
 
       // 4. optimise, render in the reference viewer, quality gate
       const glbPath = blender.outputs["scene.glb"] ?? path.join(blenderOut, "scene.glb");
@@ -242,6 +255,86 @@ export class BuildRunner {
       }
       throw jobErr;
     }
+  }
+
+  /**
+   * UE5 premium build from the same scene_spec and the same Blender-built GLB
+   * (geometry, materials, furniture), in the pinned external editor. Uploads
+   * the packaged build or stream descriptor as its own scene_version with
+   * renderer ue5; the web scene is untouched.
+   */
+  private async premium(
+    job: BuildJob,
+    ctx: {
+      specPath: string;
+      spec: unknown;
+      engine: { assets: Record<string, string>; validation_report: Record<string, unknown> };
+      blender: BlenderBuildResult;
+      blenderOut: string;
+      root: string;
+      advance: (next: JobStage, pct: number, message: string, force?: boolean) => Promise<void>;
+      signal: AbortSignal;
+    },
+  ): Promise<BuildOutcome> {
+    const { log } = this.deps;
+    const s = this.deps.settings();
+    const runUe5 = this.deps.runUe5;
+    if (!runUe5) throw new JobError("RENDERER_FAILED", "UE5 is not configured on this machine.");
+    const { delivery, streamUrl } = this.deps.ue5Delivery?.() ?? { delivery: "packaged" as const, streamUrl: null };
+    const ueOut = path.join(ctx.root, "ue5");
+    await ctx.advance("optimizing", 80, `Unreal ${s.ue5.version}: importing the scene (${delivery})`, true);
+    const ue = await runUe5({
+      pin: s.ue5,
+      scriptsDir: this.deps.ue5ScriptsDir ?? path.join(this.deps.blenderScriptsDir, "..", "ue5"),
+      sceneSpecPath: ctx.specPath,
+      glbPath: ctx.blender.outputs["scene.glb"] ?? path.join(ctx.blenderOut, "scene.glb"),
+      validationPath: ctx.blender.outputs["validation.json"] ?? path.join(ctx.blenderOut, "validation.json"),
+      outDir: ueOut,
+      delivery,
+      streamUrl,
+      onLine: (line) => {
+        if (line.includes("[creston]")) log(job.id, `[ue5] ${line.slice(line.indexOf("[creston]") + 9).trim()}`);
+      },
+      signal: ctx.signal,
+    });
+    log(job.id, `Unreal ${ue.version} built ${ue.level}.`);
+
+    await ctx.advance("validating", 88, "Checking the UE5 outputs", true);
+    const artifact = delivery === "packaged" ? "ue5_build.zip" : "ue5_stream.json";
+    if (!ue.outputs[artifact]) throw new JobError("RENDERER_FAILED", `UE5 wrote no ${artifact}.`);
+    // The premium scene is geometry-identical to the Blender scene, whose plan
+    // conformance already passed; UE5 checks its own import bounds against the plan.
+    const validationReport = {
+      ...ctx.engine.validation_report,
+      passed: ctx.engine.validation_report.geometry_valid === true && ctx.blender.passed,
+      renderer: "ue5",
+      blender: { version: ctx.blender.blenderVersion, ...ctx.blender.validation },
+      ue5: { version: ue.version, level: ue.level, delivery, manifest: ue.manifest },
+    };
+    const validationPath = path.join(ueOut, "validation.json");
+    await fs.writeFile(validationPath, JSON.stringify(validationReport, null, 2));
+    const files: Record<string, string> = { [artifact]: ue.outputs[artifact], "validation.json": validationPath };
+    const preview = path.join(ctx.blenderOut, "preview_cycles.webp");
+    const thumb = (await exists(path.join(ctx.blenderOut, "thumbnail.webp"))) ? path.join(ctx.blenderOut, "thumbnail.webp") : preview;
+    if (await exists(thumb)) files["thumbnail.webp"] = thumb;
+    files["scene_spec.json"] = ctx.specPath;
+
+    await ctx.advance("uploading", 90, "Queueing upload", true);
+    const sceneVersionId = randomUUID();
+    const quality = { passed: validationReport.passed, checks: [], failed_checks: validationReport.passed ? [] : ["plan_conformance"],
+      renderer: "ue5", lighting_preset: s.lightingPreset, material_pack: s.materialPack, quality_tier: "premium" } as unknown as QualityResult;
+    await this.deps.uploads.enqueue({
+      jobId: job.id,
+      projectId: job.project_id,
+      sceneVersionId,
+      files,
+      validationReport,
+      quality: quality as unknown as Record<string, unknown>,
+      sceneSpecVersion: String((ctx.spec as { schema_version?: string }).schema_version ?? "") || null,
+      ue5Delivery: delivery,
+    });
+    await this.deps.uploads.drain();
+    return { jobId: job.id, projectId: job.project_id, sceneVersionId, quality, outDir: ueOut };
   }
 
   private memoFile(): string {

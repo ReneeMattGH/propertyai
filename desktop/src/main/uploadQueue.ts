@@ -18,6 +18,8 @@ export interface UploadTask {
   validationReport: Record<string, unknown>;
   quality: Record<string, unknown>;
   sceneSpecVersion: string | null;
+  /** Set for UE5 premium builds (packaged or pixel_streaming). */
+  ue5Delivery?: string | null;
   attempts: number;
   nextAttemptAt: number;
   lastError: string | null;
@@ -144,6 +146,7 @@ export class UploadQueue {
       validationReport: task.validationReport,
       sceneSpecVersion: task.sceneSpecVersion,
       quality: task.quality,
+      ue5Delivery: task.ue5Delivery ?? null,
     });
     await this.api.mirror(task.jobId).catch(() => undefined);
   }

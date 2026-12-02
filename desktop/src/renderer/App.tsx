@@ -181,6 +181,26 @@ function JobsView({ blocked, logs }: { blocked: boolean; logs: LogLine[] }) {
           >
             {building ? "Building…" : "Claim and build next"}
           </button>
+          <button
+            disabled={building || blocked}
+            title="Claims the next approved UE5 premium job. Needs the pinned Unreal Engine on this machine."
+            onClick={async () => {
+              setBuilding(true);
+              setMessage(null);
+              const res = await bridge().build.next("ue5");
+              setBuilding(false);
+              setMessage(
+                res.ok
+                  ? res.outcome
+                    ? `Built a UE5 premium scene version for ${res.outcome.projectId}.`
+                    : (res.message ?? "No premium jobs are waiting.")
+                  : `${res.code}: ${res.message}`,
+              );
+              await refresh();
+            }}
+          >
+            Build next premium (UE5)
+          </button>
           {building && <button onClick={() => bridge().build.cancel()}>Cancel</button>}
         </div>
         {message && <p>{message}</p>}

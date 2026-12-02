@@ -35,13 +35,13 @@ const job: BuildJob = {
   updated_at: "",
 };
 
-function harness(opts: { blenderPasses?: boolean; sidecarError?: JobError } = {}) {
+function harness(opts: { blenderPasses?: boolean; sidecarError?: JobError; renderer?: "threejs" | "ue5"; withUe5?: boolean } = {}) {
   const work = mkdtempSync(path.join(os.tmpdir(), "br-"));
   const engineOut = path.join(work, "engine-out");
   const calls: string[] = [];
   const stages: string[] = [];
   const api = {
-    claimNext: async () => job,
+    claimNext: async (renderer: string) => (calls.push(`claim:${renderer}`), { ...job, renderer: opts.renderer ?? "threejs" }),
     mirror: async () => calls.push("mirror"),
     advance: async (_id: string, status: string, progress: number) => (stages.push(status), { status, progress }),
     sources: async () => ({ payload: { files: [{ name: "plan.png", signedUrl: "https://signed/plan" }], project: {} } }),
@@ -71,6 +71,7 @@ function harness(opts: { blenderPasses?: boolean; sidecarError?: JobError } = {}
     },
   } as unknown as Sidecar;
   const enqueued: unknown[] = [];
+  const ue5Inputs: Array<Record<string, unknown>> = [];
   const viewerChecked: boolean[] = [];
   const uploads = { enqueue: async (t: unknown) => enqueued.push(t), drain: async () => [] } as unknown as UploadQueue;
   const runner = new BuildRunner({
@@ -93,9 +94,19 @@ function harness(opts: { blenderPasses?: boolean; sidecarError?: JobError } = {}
       viewerChecked.push(true);
       return { ok: true, gpu: "test", softwareRenderer: false, fps: 60, frameMsP95: 17, maxDrawCalls: 10, maxTriangles: 10, textureMemoryBytes: 0, loadMs: 1, lightmaps: 1, views: [], sheetTile: [480, 270, 3] };
     },
+    ue5ScriptsDir: path.join(repo, "ue5"),
+    runUe5: opts.withUe5
+      ? async (input) => {
+          ue5Inputs.push(input);
+          require("node:fs").mkdirSync(input.outDir, { recursive: true });
+          const zip = path.join(input.outDir, "ue5_build.zip");
+          writeFileSync(zip, "zip");
+          return { outputs: { "ue5_build.zip": zip }, version: "5.4.4", level: "/Game/Creston/Scenes/x/L_x", manifest: { counts: { cameras: 7 } } };
+        }
+      : undefined,
     log: () => undefined,
   });
-  return { runner, calls, stages, enqueued, sidecarCalls, viewerChecked };
+  return { runner, calls, stages, enqueued, sidecarCalls, viewerChecked, ue5Inputs };
 }
 
 describe("build runner", () => {
@@ -132,5 +143,28 @@ describe("build runner", () => {
     const h = harness({ blenderPasses: false });
     await expect(h.runner.buildNext()).rejects.toMatchObject({ code: "VALIDATION_MISMATCH" });
     expect(h.calls).toContain("fail:VALIDATION_MISMATCH");
+  });
+
+  it("premium jobs build the same scene_spec in external UE5 and upload a ue5 scene version", async () => {
+    const h = harness({ renderer: "ue5", withUe5: true });
+    const outcome = await h.runner.buildNext("ue5");
+    expect(h.calls).toContain("claim:ue5");
+    const input = h.ue5Inputs[0];
+    expect(input.sceneSpecPath).toBe(path.join(examples, "scene_spec.json"));
+    expect(String(input.glbPath)).toMatch(/blender[\\/]scene\.glb$/);
+    expect(input.delivery).toBe("packaged");
+    // No Three.js viewer pass or GLB quality gate for the UE5 scene.
+    expect(h.viewerChecked).toEqual([]);
+    const task = h.enqueued[0] as { files: Record<string, string>; ue5Delivery: string; validationReport: { renderer: string; passed: boolean } };
+    expect(Object.keys(task.files).sort()).toEqual(["scene_spec.json", "ue5_build.zip", "validation.json"]);
+    expect(task.ue5Delivery).toBe("packaged");
+    expect(task.validationReport).toMatchObject({ renderer: "ue5", passed: true });
+    expect(outcome?.outDir).toMatch(/ue5$/);
+  });
+
+  it("refuses a premium build when UE5 is not configured, before claiming", async () => {
+    const h = harness({ renderer: "ue5" });
+    await expect(h.runner.buildNext("ue5")).rejects.toMatchObject({ code: "RENDERER_FAILED" });
+    expect(h.calls).not.toContain("claim:ue5");
   });
 });

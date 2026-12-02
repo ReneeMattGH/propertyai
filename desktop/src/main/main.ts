@@ -14,6 +14,7 @@ import { evaluateUpdate, type UpdateStatus } from "./updateCheck";
 import { UploadQueue } from "./uploadQueue";
 import { optimizeGlb } from "./optimizeGlb";
 import { runViewerHarness } from "./viewerHarness";
+import { runUe5Build } from "./ue5";
 import { promises as fsp } from "node:fs";
 
 const STAFF_ROLES = new Set(["staff", "founder", "admin"]);
@@ -76,6 +77,9 @@ async function bootstrap() {
       return optimizeGlb(raw, glb);
     },
     viewerCheck: (glb, outDir) => runViewerHarness(path.join(__dirname, "..", "..", "renderer", "harness.html"), glb, outDir),
+    ue5ScriptsDir: path.join(resourcesRoot(), "ue5"),
+    runUe5: runUe5Build,
+    ue5Delivery: () => ({ delivery: settings.ue5.delivery ?? "packaged", streamUrl: settings.ue5.streamUrl ?? null }),
     log,
     onJob: (job) => send("job", job),
   });
@@ -129,13 +133,18 @@ async function bootstrap() {
   ipcMain.handle("uploads:drain", () => uploads.drain());
   ipcMain.handle("update:status", () => updateStatus ?? checkUpdate());
 
-  ipcMain.handle("build:next", async () => {
+  ipcMain.handle("build:next", async (_e, renderer: "threejs" | "ue5" = "threejs") => {
     const status = updateStatus ?? (await checkUpdate());
     if (status.blocked) return { ok: false, code: "INTERNAL", message: status.message };
     const pin = await checkPin("Blender", settings.blender, detectBlenderVersion);
     if (!pin.ok) return { ok: false, code: "RENDERER_VERSION_MISMATCH", message: pin.message };
+    if (renderer === "ue5") {
+      // Premium builds also need the pinned Unreal; standard builds never check it.
+      const uePin = await checkPin("UE5", settings.ue5, detectUe5Version);
+      if (!uePin.ok) return { ok: false, code: "RENDERER_VERSION_MISMATCH", message: uePin.message };
+    }
     try {
-      const outcome = await runner.buildNext();
+      const outcome = await runner.buildNext(renderer === "ue5" ? "ue5" : "threejs");
       return outcome ? { ok: true, outcome } : { ok: true, outcome: null, message: "No approved jobs are waiting." };
     } catch (err) {
       const e = asJobError(err);

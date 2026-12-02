@@ -86,7 +86,13 @@ export interface Settings {
   pythonExecutable: string; // e.g. engineDir\gpu_venv\Scripts\python.exe
   workDir: string;
   blender: RendererPin;
-  ue5: RendererPin & { projectTemplate: string };
+  ue5: RendererPin & {
+    projectTemplate: string;
+    /** Premium delivery: a packaged Windows build (default) or a Pixel Streaming link. */
+    delivery?: "packaged" | "pixel_streaming";
+    /** https URL of the Pixel Streaming player that serves this machine's builds. */
+    streamUrl?: string | null;
+  };
   lightingPreset: LightingPreset;
   materialPack: string;
   qualityTier: QualityTier;

@@ -17,7 +17,7 @@ extraResources:
     filter: ["**/*.py", "**/*.json", "!**/__pycache__/**"]
   - from: ../ue5
     to: ue5
-    filter: ["**/*.py", "**/*.json", "**/*.md", "**/*.uproject"]
+    filter: ["**/*.py", "**/*.json", "**/*.md", "**/*.uproject", "**/*.ini", "!tests/**", "!**/__pycache__/**"]
 asar: true
 win:
   target: [nsis]

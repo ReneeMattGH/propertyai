@@ -1,0 +1,16 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.4",
+	"Category": "",
+	"Description": "Creston Labs premium scene template. Fixed: scenes are generated into it by ue5/creston_import.py from scene_spec.json; nothing is authored by hand per project.",
+	"Plugins": [
+		{ "Name": "PythonScriptPlugin", "Enabled": true },
+		{ "Name": "EditorScriptingUtilities", "Enabled": true },
+		{ "Name": "Interchange", "Enabled": true },
+		{ "Name": "InterchangeEditor", "Enabled": true },
+		{ "Name": "GLTFImporter", "Enabled": false },
+		{ "Name": "PixelStreaming", "Enabled": true },
+		{ "Name": "MovieRenderPipeline", "Enabled": true }
+	],
+	"TargetPlatforms": [ "Windows" ]
+}
