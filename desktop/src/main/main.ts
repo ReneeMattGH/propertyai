@@ -12,6 +12,9 @@ import { SettingsStore, validateSettings } from "./settings";
 import { Sidecar } from "./sidecar";
 import { evaluateUpdate, type UpdateStatus } from "./updateCheck";
 import { UploadQueue } from "./uploadQueue";
+import { optimizeGlb } from "./optimizeGlb";
+import { runViewerHarness } from "./viewerHarness";
+import { promises as fsp } from "node:fs";
 
 const STAFF_ROLES = new Set(["staff", "founder", "admin"]);
 
@@ -67,6 +70,12 @@ async function bootstrap() {
     settings: () => settings,
     blenderScriptsDir: path.join(resourcesRoot(), "blender"),
     runBlender: runBlenderBuild,
+    optimize: async (glb) => {
+      const raw = glb.replace(/\.glb$/, ".unoptimised.glb");
+      await fsp.rename(glb, raw);
+      return optimizeGlb(raw, glb);
+    },
+    viewerCheck: (glb, outDir) => runViewerHarness(path.join(__dirname, "..", "..", "renderer", "harness.html"), glb, outDir),
     log,
     onJob: (job) => send("job", job),
   });

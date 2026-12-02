@@ -463,6 +463,12 @@ def run(args) -> dict:
 
     # views: spawn plus one fixed view per room (regression + thumbnail)
     views = []
+    obstacles = []  # plan-space furniture footprints the camera must not stand in
+    bpy.context.view_layer.update()
+    for f in furniture:
+        pts = np.array([(f.matrix_world @ v.co)[:] for v in f.data.vertices])
+        lo, hi = pts.min(axis=0), pts.max(axis=0)
+        obstacles.append((lo[0] - 0.25, -hi[1] - 0.25, hi[0] + 0.25, -lo[1] + 0.25))
     spawn = spec.get("spawn") or {}
     if spawn.get("position") and spec["rooms"]:
         room0 = next((r for r in spec["rooms"] if r["id"] == spawn.get("room_id")), spec["rooms"][0])
@@ -470,10 +476,10 @@ def run(args) -> dict:
         ys = [p[1] for p in room0["polygon"]]
         cam = tpl.make_camera("Cam_spawn", spawn["position"], ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2), builder.z0(room0["level"]))
         if (Vector(spawn["position"]) - Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2))).length < 0.5:
-            cam = tpl.room_camera(spec, room0, "Cam_spawn")
+            cam = tpl.room_camera(spec, room0, "Cam_spawn", obstacles)
         views.append({"id": "spawn", "room": room0["id"], "camera": cam})
     for r in spec["rooms"]:
-        views.append({"id": f"room-{r['id']}", "room": r["id"], "camera": tpl.room_camera(spec, r, f"Cam_room_{r['id']}")})
+        views.append({"id": f"room-{r['id']}", "room": r["id"], "camera": tpl.room_camera(spec, r, f"Cam_room_{r['id']}", obstacles)})
     bpy.context.view_layer.update()
     view_extras = []
     for v in views:
@@ -507,11 +513,18 @@ def run(args) -> dict:
     preset = tpl.PRESETS[args.preset]
     render_extras = {
         "version": 1, "preset": args.preset, "material_pack": args.material_pack, "quality_tier": args.tier,
-        "toneMapping": "ACESFilmic", "exposure": round(2 ** preset.exposure_ev, 3), "exposureEv": preset.exposure_ev, "outputColorSpace": "srgb",
-        "environment": preset.hdri.replace(".exr", ""), "environmentIntensity": round(min(1.0, preset.hdri_strength), 3),
+        "toneMapping": "ACESFilmic", "exposure": round(2 ** (preset.exposure_ev - 2.7), 3),  # ACES in three.js matched to AgX in Cycles (villa spawn view, mean luminance)
+        "exposureEv": preset.exposure_ev, "outputColorSpace": "srgb",
+        "environment": preset.hdri.replace(".exr", ""), 
         "lightmapPrimary": True, "eyeHeight": tpl.EYE_HEIGHT_M, "fovDeg": tpl.CAMERA_FOV_DEG,
         "views": view_extras, "builder": f"blender {version}",
     }
+    # The environment only stands in for the room's own surfaces in
+    # reflections: scale it to the baked interior light (radiance of a ~0.6
+    # albedo surface under the mean interior irradiance), not to the sky.
+    interior = [r["mean"] for r in lightmap_report if r["room"] >= 0 and r.get("mean")]
+    mean_e = float(np.median(interior)) if interior else 0.1
+    render_extras["environmentIntensity"] = round(min(1.0, max(0.003, mean_e * 0.6 / math.pi / 0.7)), 4)
     glb_stats = patch_glb(glb, pngs, render_extras)
 
     triangles = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in everything)

@@ -71,6 +71,7 @@ function harness(opts: { blenderPasses?: boolean; sidecarError?: JobError } = {}
     },
   } as unknown as Sidecar;
   const enqueued: unknown[] = [];
+  const viewerChecked: boolean[] = [];
   const uploads = { enqueue: async (t: unknown) => enqueued.push(t), drain: async () => [] } as unknown as UploadQueue;
   const runner = new BuildRunner({
     api,
@@ -84,9 +85,17 @@ function harness(opts: { blenderPasses?: boolean; sidecarError?: JobError } = {}
       writeFileSync(path.join(input.outDir, "validation.json"), "{}");
       return { passed: opts.blenderPasses ?? true, outputs: {}, validation: { checks: {} }, blenderVersion: "4.2.0" };
     },
+    optimize: async () => {
+      const stats = { bytes: 1, triangles: 1, primitives: 1, meshes: 1, materials: 1, textures: [], textureMemoryBytes: 0, extensionsUsed: [], lightmapPages: 1, ktx2: false };
+      return { before: stats, after: stats };
+    },
+    viewerCheck: async () => {
+      viewerChecked.push(true);
+      return { ok: true, gpu: "test", softwareRenderer: false, fps: 60, frameMsP95: 17, maxDrawCalls: 10, maxTriangles: 10, textureMemoryBytes: 0, loadMs: 1, lightmaps: 1, views: [], sheetTile: [480, 270, 3] };
+    },
     log: () => undefined,
   });
-  return { runner, calls, stages, enqueued, sidecarCalls };
+  return { runner, calls, stages, enqueued, sidecarCalls, viewerChecked };
 }
 
 describe("build runner", () => {
@@ -107,6 +116,9 @@ describe("build runner", () => {
     expect(task.validationReport.passed).toBe(true);
     expect(task.quality.passed).toBe(false); // candidate still recorded; publish needs an override
     expect(h.sidecarCalls[0][1]).toMatchObject({ known_width: 12, known_length: 9 });
+    expect(h.viewerChecked).toEqual([true]);
+    const gate = h.sidecarCalls.find(([m]) => m === "quality_gate")!;
+    expect(gate[1]).toMatchObject({ viewer_metrics: { fps: 60 } });
   });
 
   it("reports a structured failure and never uploads", async () => {

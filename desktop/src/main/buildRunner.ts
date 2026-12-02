@@ -6,6 +6,8 @@ import type { BuildJob, JobStage, QualityResult, Settings } from "../shared/type
 import { JOB_STAGES } from "../shared/types";
 import type { AdminApi } from "./api";
 import type { BlenderBuildInput, BlenderBuildResult } from "./blender";
+import type { GlbStats } from "./optimizeGlb";
+import type { ViewerMetrics } from "./viewerHarness";
 import type { ContractValidator } from "./contracts";
 import type { Sidecar } from "./sidecar";
 import type { UploadQueue } from "./uploadQueue";
@@ -26,6 +28,10 @@ export interface RunnerDeps {
   settings: () => Settings;
   blenderScriptsDir: string;
   runBlender: (input: BlenderBuildInput) => Promise<BlenderBuildResult>;
+  /** Meshopt-compresses the GLB in place (keeps scene.unoptimised.glb next to it). */
+  optimize: (glb: string) => Promise<{ before: GlbStats; after: GlbStats }>;
+  /** Renders the final GLB in the reference viewer: thumbnail, regression views, metrics. */
+  viewerCheck: (glb: string, outDir: string) => Promise<ViewerMetrics>;
   log: (jobId: string | null, message: string, level?: "info" | "warn" | "error") => void;
   onJob?: (job: Partial<BuildJob> & { id: string }) => void;
 }
@@ -171,11 +177,24 @@ export class BuildRunner {
       });
       if (!blender.passed) throw new JobError("VALIDATION_MISMATCH", "Blender scene does not match the plan.", blender.validation);
 
-      // 4. quality gate
+      // 4. optimise, render in the reference viewer, quality gate
+      const glbPath = blender.outputs["scene.glb"] ?? path.join(blenderOut, "scene.glb");
+      const optimised = await this.deps.optimize(glbPath);
+      log(job.id, `GLB ${(optimised.before.bytes / 1e6).toFixed(1)} MB -> ${(optimised.after.bytes / 1e6).toFixed(1)} MB, ${optimised.after.triangles} triangles.`);
+      await advance("validating", 86, "Rendering in the reference viewer", true);
+      let viewerMetrics: ViewerMetrics | null = null;
+      try {
+        viewerMetrics = await this.deps.viewerCheck(glbPath, blenderOut);
+        log(job.id, `Viewer: ${viewerMetrics.fps ?? "?"} FPS on ${viewerMetrics.gpu}, ${viewerMetrics.maxDrawCalls} draw calls max.`);
+      } catch (err) {
+        // The gate records the missing metrics as a failed check; the build still completes as a candidate.
+        log(job.id, `Viewer check failed: ${(err as Error).message}`, "warn");
+      }
       await advance("validating", 88, "Quality gate", true);
       const quality = await this.deps.sidecar.request<QualityResult>("quality_gate", {
         output_dir: blenderOut,
         previous_dir: previous,
+        viewer_metrics: viewerMetrics,
       });
       quality.lighting_preset = s.lightingPreset;
       quality.material_pack = s.materialPack;

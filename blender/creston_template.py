@@ -252,19 +252,24 @@ def kelvin_to_rgb(k: float) -> tuple[float, float, float]:
     return tuple(c / m for c in rgb)  # type: ignore[return-value]
 
 
-def room_camera(spec: dict, room: dict, name: str) -> bpy.types.Object:
-    """Eye-height camera in the room's far corner looking across its centre."""
+def room_camera(spec: dict, room: dict, name: str, obstacles: list | None = None) -> bpy.types.Object:
+    """Eye-height camera standing in a free corner, looking across the room's
+    centre. Corners occupied by furniture (plan-space boxes) are skipped."""
     level = next((lv for lv in spec["levels"] if lv["index"] == room["level"]), {"elevation_m": 0.0})
     xs = [p[0] for p in room["polygon"]]
     ys = [p[1] for p in room["polygon"]]
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-    # Corner furthest from the room's windows is a fine proxy: use the
-    # polygon vertex furthest from the centre, pulled 0.35 m inwards.
-    far = max(room["polygon"], key=lambda p: (p[0] - cx) ** 2 + (p[1] - cy) ** 2)
-    dx, dy = cx - far[0], cy - far[1]
-    d = math.hypot(dx, dy) or 1.0
-    ex, ey = far[0] + dx / d * 0.35, far[1] + dy / d * 0.35
-    return make_camera(name, (ex, ey), (cx, cy), float(level["elevation_m"]))
+    candidates = []
+    for px, py in room["polygon"]:
+        dx, dy = cx - px, cy - py
+        d = math.hypot(dx, dy) or 1.0
+        pull = min(0.6, d * 0.4)
+        ex, ey = px + dx / d * pull, py + dy / d * pull
+        blocked = any(x0 <= ex <= x1 and y0 <= ey <= y1 for x0, y0, x1, y1 in (obstacles or []))
+        candidates.append((blocked, -d, (ex, ey)))
+    candidates.sort()
+    eye = candidates[0][2] if candidates else (cx, cy)
+    return make_camera(name, eye, (cx, cy), float(level["elevation_m"]))
 
 
 def make_camera(name: str, eye_xy, target_xy, floor_z: float = 0.0) -> bpy.types.Object:

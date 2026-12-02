@@ -128,9 +128,12 @@ class Library:
         bsdf.inputs["Metallic"].default_value = float(spec.get("metallic", 0.0))
         params = spec.get("params") or {}
         if params.get("transmission"):
-            bsdf.inputs["Transmission Weight"].default_value = float(params["transmission"])
+            # Alpha-blended glazing, not KHR_materials_transmission: real-time
+            # transmission re-renders the whole opaque scene (doubles draw calls).
+            bsdf.inputs["Alpha"].default_value = max(0.08, 1.0 - float(params["transmission"]) * 0.92)
             bsdf.inputs["IOR"].default_value = float(params.get("ior", 1.5))
             mat.blend_method = "BLEND"
+            mat["creston_glass"] = True
         if params.get("sheen"):
             bsdf.inputs["Sheen Weight"].default_value = float(params["sheen"])
         if params.get("subsurface"):
